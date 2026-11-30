@@ -1,0 +1,56 @@
+licence,ukpn_grid_supply_point,entries,diagram_node,seimppr23_side,flowsth_side,note
+EPN,Amersham,11,AMERSHAM MAIN,outside,south,
+EPN,Barking 132kV (EPN),1,BARKING,inside,south,
+EPN,Biggleswade,2,,outside,south,No GSP of its own; circuits under Eaton Socon and Wymondley (UKPN LTDS Table 1)
+EPN,Braintree,17,BRAINTREE,outside,south,
+EPN,Bramford,110,BRAMFORD,outside,south,
+EPN,Brimsdown (EPN),9,,unassigned,south,"Off the diagram; shares substations with inside GSPs and with Rye House (outside): unassigned, in-and-out sensitivity"
+EPN,Burwell,39,BURWELL MAIN,outside,south,
+EPN,Eaton Socon,41,EATON SOCON,outside,south,
+EPN,Elstree,19,ELSTREE,inside,south,
+EPN,Mill Hill,3,,inside,south,Off the diagram; shares substations only with inside GSPs (UKPN LTDS Table 1)
+EPN,Norwich,75,NORWICH MAIN,outside,south,
+EPN,Pelham,42,PELHAM,outside,south,
+EPN,Rayleigh,46,RAYLEIGH MAIN,outside,south,
+EPN,Rye House,20,RYE HOUSE,outside,south,
+EPN,Sundon,70,SUNDON,outside,south,
+EPN,Tilbury,24,TILBURY,inside,south,
+EPN,Tottenham,7,TOTTENHAM,inside,south,
+EPN,Walpole,99,WALPOLE,outside,south,
+EPN,Warley,23,WARLEY,inside,south,
+EPN,Watford South,3,WATFORD SOUTH,inside,south,
+EPN,West Thurrock,2,WEST THURROCK,inside,south,
+EPN,Willesden 132kV,1,WILLESDEN,inside,south,
+EPN,Wymondley,29,WYMONDLEY MAIN,outside,south,
+LPN,Barking 132kV (LPN),1,BARKING,inside,south,
+LPN,Barking West 33kV (LPN),9,BARKING,inside,south,Name match to Barking assumed; PROVISIONAL
+LPN,City Road,13,CITY ROAD,inside,south,
+LPN,Hackney 132kV,1,HACKNEY,inside,south,
+LPN,Hackney 66kV,2,HACKNEY,inside,south,
+LPN,Hurst 132kV,3,HURST,inside,south,
+LPN,Islington,3,,inside,south,Off the diagram; shares substations only with inside GSPs (UKPN LTDS Table 1)
+LPN,Littlebrook 132kV (LPN),4,LITTLEBROOK,inside,south,
+LPN,Lodge Road,2,,inside,south,Off the diagram; shares substations only with inside GSPs (UKPN LTDS Table 1)
+LPN,New Cross 132kV,5,NEW CROSS,inside,south,
+LPN,New Cross 66kV,3,NEW CROSS,inside,south,
+LPN,Redbridge Supergrid 33kV,1,REDBRIDGE,inside,south,Name match to Redbridge
+LPN,St Johns Wood,7,ST JOHNS WOOD,inside,south,
+LPN,West Ham,10,WEST HAM,inside,south,
+LPN,Willesden 132kV,4,WILLESDEN,inside,south,
+LPN,Willesden 66kV,1,WILLESDEN,inside,south,
+LPN,Wimbledon 132kV 3 & 4,5,WIMBLEDON,inside,south,
+SPN,Beddington 132kV,11,BEDDINGTON,inside,south,
+SPN,Bolney,46,BOLNEY,inside,south,
+SPN,Canterbury,17,CANTERBURY NORTH,inside,south,
+SPN,Chessington,4,CHESSINGTON,outside,south,
+SPN,Kemsley,28,KEMSLEY,inside,south,
+SPN,Kingsnorth,18,KINGS-NORTH,inside,south,
+SPN,Laleham,3,LALEHAM,outside,south,
+SPN,Little Horsted,3,LITTLE HORSTED,inside,south,
+SPN,Littlebrook 132kV (SPN),4,LITTLEBROOK,inside,south,
+SPN,Ninfield,33,NINFIELD,inside,south,
+SPN,Northfleet East,36,NORTHFLEET EAST,inside,south,
+SPN,Richborough,12,RICHBOROUGH,inside,south,
+SPN,Richborough/Sellindge 132kV,30,,inside,south,"Both nodes inside SEIMPPR23, so its side is clear even though the node is not"
+SPN,Sellindge,6,SELLINDGE A,inside,south,Sellindge A and B are both inside
+SPN,West Weybridge,10,WEST WEYBRIDGE,outside,south,

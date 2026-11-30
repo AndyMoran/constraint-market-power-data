@@ -1,0 +1,186 @@
+tec_connection_site,built_rows,plant_types,diagram_node,seimppr23_side,flowsth_side
+132kV bay at Iron Acton Substation,1,Energy Storage System;PV Array (Photo Voltaic/solar),IRON ACTON,outside,south
+Aberthaw 132kV Substation,1,Energy Storage System,ABERTHAW,outside,south
+Abham GSP,2,CHP (Combined Heat and Power);Energy Storage System,ABHAM,outside,south
+Alverdiscott GSP,1,Energy Storage System,ALVERDISCOTT,outside,south
+Amersham Main 132kV Substation,2,Energy Storage System,AMERSHAM MAIN,outside,south
+BURBO BANK EXTENSION OFFSHORE Substation,1,Wind Offshore,,unassigned,unassigned
+Barrow 132/33kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Beech Street/City Road Substation,1,CHP (Combined Heat and Power),CITY ROAD,inside,south
+Birkenhead 275kV Substation,1,Energy Storage System;Wind Offshore,BIRKENHEAD,outside,north
+Bispham Primary 33kV Substation,1,Energy Storage System,,unassigned,unassigned
+Blyth GSP,1,Biomass,BLYTH,outside,north
+Bolney 132kV Substation,1,Energy Storage System,BOLNEY,inside,south
+Bolney 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),BOLNEY,inside,south
+Braintree GSP,1,Waste,BRAINTREE,outside,south
+Bramford 132kV,1,Energy Storage System,BRAMFORD,outside,south
+Bramford 400kV Substation,2,Biomass;Energy Storage System;PV Array (Photo Voltaic/solar),BRAMFORD,outside,south
+Bramley 400kV Substation,1,Thermal,BRAMLEY,outside,south
+Bramley GSP,1,Energy Storage System,BRAMLEY,outside,south
+Bredbury 275kV Substation,1,Energy Storage System,BREDBURY,outside,north
+Bridgwater 400/132kV Substation,1,OCGT (Open Cycle Gas Turbine),BRIDGWATER TEE,outside,south
+Brimsdown 132kV Substation,1,CCGT (Combined Cycle Gas Turbine),,unassigned,unassigned
+Burwell 132kV Substation,1,Energy Storage System,BURWELL MAIN,outside,south
+Burwell 400kV Substation,1,Energy Storage System;PV Array (Photo Voltaic/solar),BURWELL MAIN,outside,south
+Burwell GSP,1,Biomass,BURWELL MAIN,outside,south
+Burwell Main 400kV Substation,1,PV Array (Photo Voltaic/solar),BURWELL MAIN,outside,south
+Bustleholm 132kV Substation,1,Energy Storage System,BUSTLEHOLM,outside,north
+Bustleholm GSP,1,Energy Storage System,BUSTLEHOLM,outside,north
+Camblesforth 66kV Substation,1,Wind Onshore,,unassigned,unassigned
+Capenhurst 275kV Substation,3,Energy Storage System,CAPENHURST,outside,north
+Capenhurst GSP,1,Gas Reciprocating,CAPENHURST,outside,north
+Carrington GSP (SP Manweb),2,CCGT (Combined Cycle Gas Turbine);Gas Reciprocating,CARRINGTON,outside,north
+Cellarhead 132kV Substation,1,Gas Reciprocating,CELLARHEAD,outside,north
+Chesterfield GSP,1,Energy Storage System,CHESTERFIELD,outside,north
+Chickerell 400kV Substation,1,CHP (Combined Heat and Power),CHICKERELL,outside,south
+Cleve Hill 400kV Substation,1,Demand;Energy Storage System;PV Array (Photo Voltaic/solar),CLEVE HILL,inside,south
+Connah's Quay 400kV Substation,2,CCGT (Combined Cycle Gas Turbine);Energy Storage System;Reactive Compensation,CONNAHS QUAY,outside,north
+Corby 132kV Substation,1,CCGT (Combined Cycle Gas Turbine),,unassigned,unassigned
+Coryton South 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),CORYTON SOUTH,outside,south
+Cottam 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),COTTAM,outside,north
+Coventry 275kV Substation,1,Energy Storage System;PV Array (Photo Voltaic/solar),COVENTRY,outside,north
+Coventry GSP,1,Oil & AGT (Advanced Gas Turbine),COVENTRY,outside,north
+Cowley 400kV Substation,1,Energy Storage System,COWLEY,outside,south
+Cowley GSP,1,OCGT (Open Cycle Gas Turbine),COWLEY,outside,south
+Creyke Beck GSP,2,Energy Storage System,CREYKE BECK,outside,north
+Cwm Rheidol,1,Hydro,,unassigned,unassigned
+Didcot 400kV Substation,2,CCGT (Combined Cycle Gas Turbine);Energy Storage System;OCGT (Open Cycle Gas Turbine),DIDCOT,outside,south
+Didcot GSP,1,Oil & AGT (Advanced Gas Turbine),DIDCOT,outside,south
+Dinorwig 400kV Substation,1,Pump Storage,DINORWIG,outside,north
+Dogger Bank 220kV Offshores,2,Wind Offshore,,unassigned,unassigned
+Drax 132kV Substation,1,Energy Storage System,DRAX,outside,north
+Drax 400kV Substation,1,Biomass,DRAX,outside,north
+Dungeness 275kV Substation,1,Nuclear,DUNGENESS,inside,south
+Dunlop 132kV Substation,1,OCGT (Open Cycle Gas Turbine),,unassigned,unassigned
+Eaton Socon 400kV Substation,1,CCGT (Combined Cycle Gas Turbine);Energy Storage System,EATON SOCON,outside,south
+Enderby 400kV Substation,1,Energy Storage System,ENDERBY,outside,south
+Exeter 132kV Substation,1,Reactive Compensation,EXETER,outside,south
+Exeter GSP,1,CHP (Combined Heat and Power),EXETER,outside,south
+Fawley 400kV Substation,3,CHP (Combined Heat and Power);OCGT (Open Cycle Gas Turbine),FAWLEY,outside,south
+Feckenham GSP,1,CCGT (Combined Cycle Gas Turbine),FECKENHAM,outside,north
+Ferrybridge B 132kV Substation,1,Demand;Energy Storage System,FERRYBRIDGE 'C',outside,north
+Ffestiniog 275kV Substation,1,Pump Storage,FFESTINIOG,outside,north
+Fleet 132KV Substation,1,Oil & AGT (Advanced Gas Turbine),FLEET,outside,south
+Frodsham (Network Rail) GSP,1,Reactive Compensation,FRODSHAM,outside,north
+Gabbard 33/132kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Galloper North 132/33kV Substation,1,Wind Offshore,,unassigned,unassigned
+Grain 400kV Substation,2,CCGT (Combined Cycle Gas Turbine);CCGT (Combined Cycle Gas Turbine);Reactive Compensation,GRAIN,inside,south
+Greystones A 275kV Substation,1,Energy Storage System,GREYSTONES,outside,north
+Grimsby West 132kV Substation,1,CCGT (Combined Cycle Gas Turbine),GRIMSBY WEST,outside,north
+Grimsby West 400/132 GSP,1,Energy Storage System,GRIMSBY WEST,outside,north
+Gunfleet Sands 33/132kV Offshore,2,Wind Offshore,,unassigned,unassigned
+Gwynt y Mor 132/33kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Hams Hall 400kV Substation,1,Energy Storage System,HAMS HALL,outside,north
+Hartlepool 275kV Substation,1,Nuclear,HARTLEPOOL,outside,north
+Hatfield 33kV Substation,1,Energy Storage System,,unassigned,unassigned
+Hatfield GSP,1,Oil & AGT (Advanced Gas Turbine),,unassigned,unassigned
+Hawkers Hill,1,Energy Storage System,,unassigned,unassigned
+Haydock GSP,1,Oil & AGT (Advanced Gas Turbine),,unassigned,unassigned
+Heysham GSP,1,Nuclear,HEYSHAM,outside,north
+High Marnham 275kV Substation,1,CHP (Combined Heat and Power);Energy Storage System;PV Array (Photo Voltaic/solar);Wind Onshore,HIGH MARNHAM,outside,north
+Holes Bay Battery Storage,1,Energy Storage System,,unassigned,unassigned
+Hornsea Platform 1A Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Hornsea Platform 1B Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Hornsea Platform 1C Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Hornsea Platform 2A Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Hornsea Platform 2B Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Hornsea Power Station 2C Offshore platform Substation,1,Wind Offshore,,unassigned,unassigned
+Humber Gateway 33/132kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Humber Refinery 400kV Substation,1,Energy Storage System;Gas Reciprocating,HUMBER REFINERY,outside,north
+Hunningley 132kV Substation,1,Energy Storage System,,unassigned,unassigned
+Hutton 132kV Substation,1,CHP (Combined Heat and Power),HUTTON,outside,north
+Hutton 400kV Substation,1,Energy Storage System,HUTTON,outside,north
+Indian Queens 400kV Substation,1,OCGT (Open Cycle Gas Turbine),INDIAN,outside,south
+Keadby 400kV Substation,3,CCGT (Combined Cycle Gas Turbine),KEADBY,outside,north
+Keadby GSP,1,Biomass,KEADBY,outside,north
+Kearsley 132kV substation,1,CCGT (Combined Cycle Gas Turbine),KEARSLEY,outside,north
+Kemsley 400kV Substation,1,Energy Storage System,KEMSLEY,inside,south
+Kemsley GSP,1,CHP (Combined Heat and Power),KEMSLEY,inside,south
+Killingholme 400kV Substation,1,OCGT (Open Cycle Gas Turbine),KILLINGHOLME,outside,north
+Kingsnorth GSP,1,CCGT (Combined Cycle Gas Turbine),KINGS-NORTH,inside,south
+Lackenby 400kV Substation,1,Wind Offshore,LACKENBY,outside,north
+Landulph GSP,2,CHP (Combined Heat and Power),LANDULPH,outside,south
+Langage 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),LANGAGE,outside,south
+Lincs 33/132kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Lister Drive 132kV Substation,1,Energy Storage System,LISTER DRIVE,outside,north
+Lister Drive 275kV Substation,1,Reactive Compensation,LISTER DRIVE,outside,north
+London Array 33/150kV Offshore Substations,1,Wind Offshore,,unassigned,unassigned
+Lovedean 132KV Substation,1,Oil & AGT (Advanced Gas Turbine),LOVEDEAN,outside,south
+Lovedean 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),LOVEDEAN,outside,south
+Maentwrog GSP,1,Hydro,,unassigned,unassigned
+Marchwood 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),MARCHWOOD,outside,south
+Minety GSP,1,Energy Storage System,MINETY,outside,south
+Monk Fryston 275kV Substation,1,Energy Storage System,MONK FRYSTON,outside,north
+Necton 400kV Substation,1,Wind Offshore,NECTON,outside,south
+Northfleet East 132kV,1,Energy Storage System,NORTHFLEET EAST,inside,south
+Norwich Main 132kV,1,CCGT (Combined Cycle Gas Turbine),NORWICH MAIN,outside,south
+Nursling 132kV Substation,1,Gas Reciprocating,NURSLING,outside,south
+Nursling 400kV Substation,1,Energy Storage System,NURSLING,outside,south
+Nursling GSP,2,Energy Storage System;Gas Reciprocating;Gas Reciprocating,NURSLING,outside,south
+Ocker Hill 275kV Substation,1,Energy Storage System,OCKER HILL,outside,north
+Ormonde 33/132kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Padiham 132kV Substation,1,CCGT (Combined Cycle Gas Turbine),PADIHAM,outside,north
+Pembroke 400kV Substation,1,Demand;Hydrogen,PEMBROKE,outside,south
+Penn GSP,1,Energy Storage System,PENN,outside,north
+Pentir GSP,1,Hydro,PENTIR,outside,north
+Penwortham 400kV Substation,1,Gas Reciprocating,PENWORTHAM,outside,north
+Penwortham GSP,1,Energy Storage System,PENWORTHAM,outside,north
+Platform EA One 220/66kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Port Ham 132kV Substation,1,Thermal,,unassigned,unassigned
+Race Bank 132kV Substation,1,Wind Offshore,,unassigned,unassigned
+Rainhill GSP,1,Energy Storage System,RAINHILL,outside,north
+Rampion 33/132kV Offshore,1,Wind Offshore,,unassigned,unassigned
+Ratcliffe GSP,2,CHP (Combined Heat and Power);Thermal,RATCLIFFE ON SOAR,outside,north
+Ratcliffe-On-Soar 400kV Substation,1,Energy Storage System;OCGT (Open Cycle Gas Turbine),RATCLIFFE ON SOAR,outside,north
+Rhigos 400kV Substation,2,OCGT (Open Cycle Gas Turbine);Wind Onshore,RHIGOS,outside,south
+Richborough 400kV Substation,2,Energy Storage System,RICHBOROUGH,inside,south
+Robin Rigg East 132/33kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Robin Rigg West Offshore Wind Farm Substation,1,Wind Offshore,,unassigned,unassigned
+Rochdale 132kV Substation,1,CCGT (Combined Cycle Gas Turbine),ROCHDALE,outside,north
+Rocksavage 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),ROCKSAVAGE,outside,north
+Roosecote 132kV Substation,1,Energy Storage System,,unassigned,unassigned
+Rye House GSP,1,CCGT (Combined Cycle Gas Turbine),RYE HOUSE,outside,south
+Saltend South 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),SALTEND SOUTH,outside,north
+Seabank 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),SEABANK,outside,south
+Sellindge 132kV Substation,1,CCGT (Combined Cycle Gas Turbine),SELLINDGE A,inside,south
+Severn Connection Node A 132kV Substation,1,Energy Storage System,,unassigned,unassigned
+Sheringham Shoal 33/132kV Offshore Substations,1,Wind Offshore,,unassigned,unassigned
+Sizewell 400kV Substation,1,Nuclear,SIZEWELL,outside,south
+South Humber Bank 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),SOUTH HUMBER BANK,outside,north
+Spalding North 400kV Substation,2,CCGT (Combined Cycle Gas Turbine);Energy Storage System;OCGT (Open Cycle Gas Turbine),SPALDING NORTH,outside,north
+Staythorpe 400kV Substation,1,CCGT (Combined Cycle Gas Turbine);Demand,STAYTHORPE,outside,north
+Sundon 400kV Substation,1,PV Array (Photo Voltaic/solar),SUNDON,outside,south
+Sundon GSP,3,Energy Storage System,SUNDON,outside,south
+Swansea North 132kV Substation,1,OCGT (Open Cycle Gas Turbine),SWANSEA NORTH,outside,south
+Swansea North 400kV Substation,1,Gas Reciprocating,SWANSEA NORTH,outside,south
+Taunton GSP,1,CCGT (Combined Cycle Gas Turbine),TAUNTON,outside,south
+Teeside Connection Node A 132kV Substation,1,Biomass,,unassigned,unassigned
+Thanet 33/132kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Thornton 400kV Substation,1,Energy Storage System;PV Array (Photo Voltaic/solar),THORNTON,outside,north
+Tilbury 132kV Substation,1,Biomass,TILBURY,inside,south
+Tilbury 275kV Substation,2,Energy Storage System;Gas Reciprocating,TILBURY,inside,south
+Trawsfynydd 275kV Substation,1,Hydro,TRAWSFYNYDD,outside,north
+Triton Knoll Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Upperboat 132kV Substation,2,CCGT (Combined Cycle Gas Turbine);Thermal,UPPER BOAT,outside,south
+Uskmouth 132kV Substation,2,CCGT (Combined Cycle Gas Turbine);Energy Storage System,USKMOUTH,outside,south
+Uskmouth 275kV Substation,1,CCGT (Combined Cycle Gas Turbine);Demand,USKMOUTH,outside,south
+Walney 1 33/132kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Walney 2 33/132kV Substation,1,Wind Offshore,,unassigned,unassigned
+Walney 3 Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Walney 4 Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Walpole 132kV Substation,3,CCGT (Combined Cycle Gas Turbine);Oil & AGT (Advanced Gas Turbine),WALPOLE,outside,south
+Walpole 400kV Substation,1,CCGT (Combined Cycle Gas Turbine),WALPOLE,outside,south
+Walpole 400kV substations,1,Energy Storage System;PV Array (Photo Voltaic/solar),WALPOLE,outside,south
+Warley 132kV Substation,2,Energy Storage System,WARLEY,inside,south
+Warley 275kV Substation,1,Energy Storage System;PV Array (Photo Voltaic/solar),WARLEY,inside,south
+Warley GSP,1,Energy Storage System,WARLEY,inside,south
+Washway Farm GSP,1,Energy Storage System,WASHWAY FARM,outside,north
+West Burton 400kV Substation,2,CCGT (Combined Cycle Gas Turbine);Energy Storage System,WEST BURTON,outside,north
+West of Duddon Sands 34/155kV Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Westermost Rough Offshore Substation,1,Wind Offshore,,unassigned,unassigned
+Whitegate 275kV Substation,1,Energy Storage System,WHITE-GATE,outside,north
+Willesden 132kV Substation,1,OCGT (Open Cycle Gas Turbine),WILLESDEN,inside,south
+Willington 132kV Substation,2,CHP (Combined Heat and Power);Thermal,,unassigned,unassigned
+Wilton 66kV Substation,1,CCGT (Combined Cycle Gas Turbine),,unassigned,unassigned
+Wrecclesham 33kV,1,Energy Storage System,,unassigned,unassigned
+Wymondley GSP,1,OCGT (Open Cycle Gas Turbine),WYMONDLEY MAIN,outside,south

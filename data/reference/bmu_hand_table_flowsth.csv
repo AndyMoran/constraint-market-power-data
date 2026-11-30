@@ -1,0 +1,633 @@
+bmu_id,bmrs_name,bmrs_fuel_type,bmrs_gsp_group,generation_capacity_mw,flowsth_side,site,source,side_source,evidence,quality_flag
+C__ESTAT019,C__ESTAT019-AR4-BSP-700,,_E,32.0,unassigned,,none,none,No TEC or DNO entry found; GSP group _E,NO MATCH
+C__LSTAT020,C__LSTAT020-AR4-LSF-700,,_L,62.0,south,GSP group _L,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _L lies wholly south,GROUP RULE
+C__PSMAR001,C__PSMAR001-AAA-ACH-183,WIND,_P,11.282,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+C__PSTAT011,C__PSTAT011-AAA-NAN-184,WIND,_P,40.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_ABERDARE,Aberdare Power Station,,_K,15.4,south,GSP group _K,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _K lies wholly south,GROUP RULE
+E_ABRTW-1,Auchrobert Wind Farm,WIND,_N,36.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_AIRSW-1,Airies,WIND,_N,38.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_ALCOA-1,Alcoa,,_K,40.5,south,Alcoa' @ Swansea North 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog @ Alcoa' @ Swansea North 132kV Substation,FIRM
+E_ARBRB-1,Arbroath Battery Storage,OTHER,_P,34.511,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_ARNKB-1,AR0006-BLOX,,_E,41.66,unassigned,,none,none,No TEC or DNO entry found; GSP group _E,NO MATCH
+E_ARNKB-2,Hutton Battery Storage,,_A,49.0,south,see evidence,Vitreous Labs asset record; UKPN Embedded Capacity Register,ukpn_gsp_sides_draft.csv (every UKPN GSP south),"Hutton Battery Storage at CM13 1BZ. The one ECR entry at that exact postcode, 'Hutton Battery Bank' (10 MW), is under GSP Warley. BMU is 49 MW, and TEC 'Hutton Battery Storage' is 10 MW, so the asset may be a different one, but the postcode gives the GSP",PROVISIONAL: ASSET MISMATCH (GSP by exact postcode stands)
+E_ASHWW-1,Andershaw Wind Farm,WIND,_N,35.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_ASLVW-1,Assel Valley Wind Farm,WIND,_N,26.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_BABAW-1,Baillie Wind Farm,WIND,_P,52.5,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BARNB-1,Hunningley Stairfoot BESS,,_M,44.0,north,Hunningley 132kV Substation,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Hunningley Stairfoot BESS' @ Hunningley 132kV Substation (site off diagram); GSP group _M lies wholly north,GROUP RULE
+E_BENTB-1,Benthead BESS,,_N,31.1,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_BERKB-1,Berkeley BESS,,_E,52.0,unassigned,Severn Connection Node A 132kV Substation,TEC register,none,Project 'Care Power Berkeley BEGA' @ Severn Connection Node A 132kV Substation,NO SIDE: site off diagram in a split group
+E_BERKB-2,Berkeley BESS,,_E,52.0,unassigned,Severn Connection Node A 132kV Substation,TEC register,none,Project 'Care Power Berkeley BEGA' @ Severn Connection Node A 132kV Substation,NO SIDE: site off diagram in a split group
+E_BETHW-1,BETHW-1,WIND,_P,29.75,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BHOLB-1,Holes Bay Battery,,_H,7.12,south,Holes Bay Battery Storage,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Holes Bay' @ Holes Bay Battery Storage (site off diagram); GSP group _H lies wholly south,GROUP RULE
+E_BLARW-1,E_BLARW-1,WIND,_P,35.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BLKPB-1,Blackpool,,_G,25.3,north,Bispham Primary 33kV Substation,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Blackpool BESS' @ Bispham Primary 33kV Substation (site off diagram); GSP group _G lies wholly north,GROUP RULE
+E_BNWKW-1,Burn of Whilk Windfarm,WIND,_P,22.5,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BRDUW-1,Braes of Doune,WIND,_P,74.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BRETB-1,Brentwood BESS,,_A,52.0,south,Warley GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Care Brentwood BEGA' @ Warley GSP,FIRM
+E_BRETB-2,Brentwood BESS,,_A,52.0,south,Warley GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Care Brentwood BEGA' @ Warley GSP,FIRM
+E_BRGG-1,Glanford Brigg,CCGT,_M,50.0,north,Keadby GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Glanford' (BMRS 'Glanford Brigg') @ Keadby GSP,FIRM
+E_BRIDGWTR,Bridgwater Power Station,,_L,10.18,south,GSP group _L,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _L lies wholly south,GROUP RULE
+E_BRNLW-1,Brownieleys,WIND,_P,7.5,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BROAB-1,Broadditch Battery,,_J,11.0,south,Northfleet East 132kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Broadditch BESS' @ Northfleet East 132kV,FIRM
+E_BROFB-1,Brook Farm BESS,OTHER,_A,52.0,south,Bramford 132kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Brook Farm BESS' @ Bramford 132kV,FIRM
+E_BROXB-1,BroxburnBattery,OTHER,_N,50.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_BRYBW-1,Berry Burn Wind Farm,WIND,_P,62.708,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BSPHM-1,Bispham,,_G,20.0,north,Penwortham 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Bispham BEGA' @ Penwortham 400kV Substation,FIRM
+E_BTNHL-1,Barton Hill,,_L,20.92,south,Abham GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Barton Hill' @ Abham GSP,FIRM
+E_BTUIW-2,Beinn An Tuirc 2,WIND,_P,43.7,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BTUIW-3,Beinn an Tuirc III Windfarm,WIND,_P,52.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_BURBO,Burbo Offshore Wind,WIND,_D,90.0,north,Birkenhead 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Burbo Bank Offshore Wind Farm' (original Burbo, 90 MW) @ Birkenhead 275kV Substation",FIRM
+E_BURGH-1,Burghfield Power Station,OCGT,_H,48.0,south,Bramley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Burghfield' @ Bramley 400kV Substation,FIRM
+E_BURWB-1,Burwell Weirs Drove BESS,OTHER,_A,50.533,south,Burwell 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Weirs Drove' @ Burwell 132kV Substation,FIRM
+E_BURWB-2,Burwell 1,,_A,52.0,south,Burwell 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Weirs Drove' @ Burwell 132kV Substation,FIRM
+E_BURWB-3,Burwell 2,,_A,30.0,south,Burwell 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Weirs Drove' @ Burwell 132kV Substation,FIRM
+E_CATHB-1,CathkinBattery,OTHER,_N,49.9,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_CHAPB-1,Chapel Farm BESS,,_A,50.169,south,Sundon GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Chapel Farm Battery Storage Project' @ Sundon GSP,FIRM
+E_CHESP-2,CHESHIRE PS - East,,_D,22.0,north,Capenhurst GSP,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Cheshire', RWE @ Capenhurst GSP",FIRM
+E_CHESP-3,CHESHIRE PS - West,,_D,24.0,north,Capenhurst GSP,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Cheshire', RWE @ Capenhurst GSP",FIRM
+E_CHICK-1,Chickerell Power Station,OCGT,_H,48.0,south,Chickerell 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Chickerell' @ Chickerell 400kV Substation,FIRM
+E_CHTRY-1,Chatterley,,_E,20.0,north,Cellarhead 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Chatterley' @ Cellarhead 132kV Substation,FIRM
+E_CLAC-1,Clachan G1,NPSHYD,_P,43.38,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_CLAYB-1,ClayTye Farm 1 Battery Storage,,_A,49.5,south,Warley 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Projects 'Clay Tye Farm Phase 1 and 2' @ Warley 132kV Substation,FIRM
+E_CLAYB-2,ClayTye Farm 2 Battery Storage,,_A,49.5,south,Warley 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Projects 'Clay Tye Farm Phase 1 and 2' @ Warley 132kV Substation,FIRM
+E_CLDRW-1,CLDRW-1,WIND,_P,39.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_CLFLW-1,Clachan Flats,WIND,_P,15.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_CMSTW-2,Camster II,WIND,_P,36.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_CNCLW-1,Coire Na Cloiche WF,WIND,_P,30.52,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_CONTB-1,Contego Battery,,_J,35.8,south,Bolney 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'CONTEGO  Battery Storage Project' @ Bolney 132kV Substation,FIRM
+E_CORB-1,CORBY POWER LIMITED,CCGT,_B,240.0,unassigned,Corby 132kV Substation,TEC register,none,Project 'Corby' @ Corby 132kV Substation,NO SIDE: site off diagram in a split group
+E_COWE1,Cowes Main Unit 1,OCGT,_H,70.0,south,Fawley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cowes' @ Fawley 400kV Substation,FIRM
+E_COWE2,Cowes Main Unit 2,OCGT,_H,70.0,south,Fawley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cowes' @ Fawley 400kV Substation,FIRM
+E_CRGTW-1,Craig 2 Wind Farm,WIND,_N,4.7,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_CROYD-2,Croydon PS,OCGT,_J,50.0,south,see evidence,UKPN ECR,ukpn_gsp_sides_draft.csv (every UKPN GSP south),'Croydon Energy' OCGT at Beddington 132kV,FIRM
+E_CRSSB-1,Carnegie Road 1,,_D,20.0,unassigned,,none,none,No TEC or DNO entry found; GSP group _D,NO MATCH
+E_CUPAB-1,Coupar Battery Storage,OTHER,_P,41.314,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_CUXTB-1,Cuxton Energy Storage,,_J,49.0,south,Kingsnorth 400kV Substation,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Cuxton 49.5MW BESS' @ Kingsnorth 400kV Substation (site off diagram); GSP group _J lies wholly south,GROUP RULE
+E_CWMD-1,Cwm Dyli,,_D,9.9,north,Trawsfynydd 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cwm Dyli' @ Trawsfynydd 275kV Substation,FIRM
+E_DALMB-1,Dalmarnock_BESS,OTHER,_N,40.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_DALSW-1,Dalswinton Windfarm,WIND,_N,30.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_DANKB-1,E_DANKB-1,,_E,101.4,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Danks Way BESS' at Ocker Hill C 132kV GSP (diagram node OCKER HILL: north); customer Ocker Hill BESS Ltd = BMRS lead party,FIRM
+E_DBFRM-1,Down Barn Farm,,_H,20.0,south,Down Barn Farm' @ Lovedean 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog @ Down Barn Farm' @ Lovedean 400kV Substation,FIRM
+E_DERBY-1,DERBY,OCGT,_B,56.084,unassigned,,none,none,No TEC or DNO entry found; GSP group _B,NO MATCH
+E_DERW-1,Derwent Cogeneration Ltd,,_B,218.0,unassigned,Willington 132kV Substation,TEC register,none,Project 'Derwent' @ Willington 132kV Substation,NO SIDE: site off diagram in a split group
+E_DIDC1G,Didcot OCGT Unit 1,OCGT,_H,25.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot A GTs' @ Didcot 400kV Substation,FIRM
+E_DIDC2G,Didcot OCGT Unit 2,OCGT,_H,25.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot A GTs' @ Didcot 400kV Substation,FIRM
+E_DIDC3G,Didcot OCGT Unit 3,OCGT,_H,25.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot A GTs' @ Didcot 400kV Substation,FIRM
+E_DIDC4G,Didcot OCGT Unit 4,OCGT,_H,25.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot A GTs' @ Didcot 400kV Substation,FIRM
+E_DOLLB-1,Dollymans Storage,OTHER,_A,102.0,south,see evidence,Vitreous Labs asset record; UKPN Embedded Capacity Register,ukpn_gsp_sides_draft.csv (every UKPN GSP south),"Site Doublegate Lane, Wickford SS11 8UA, 132kV to Rayleigh; ECR entry at the same postcode is 99.8 MW storage under GSP Rayleigh (BMU 102 MW)",FIRM (exact postcode; register 99.8 MW vs BMRS 102 MW)
+E_DOWL-1,Dowlais II,OTHER,_K,21.02,south,Upperboat 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dowlais' @ Upperboat 132kV Substation,FIRM
+E_DYCEB-1,DYCE BESS,OTHER,_P,30.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_ERSKB-1,Erskine BESS,,_N,29.9,north,Erskine 132/33kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Care Erskine BEGA' @ Erskine 132/33kV,FIRM
+E_EXETR-2,Exeter,OCGT,_L,50.0,south,Exeter 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Makro Exeter' @ Exeter 132kV Substation,FIRM
+E_FARNB-1,Farnham BESS,,_H,20.0,south,Wrecclesham 33kV,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Farnham BESS' @ Wrecclesham 33kV (site off diagram); GSP group _H lies wholly south,GROUP RULE
+E_FASN-3,Fasnakyle  G3,NPSHYD,_P,24.2,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_FASN-4,Fasnakyle G4,NPSHYD,_P,8.32,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_FAWN-1,Fawley Cogen,CCGT,_H,155.0,south,Fawley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Fawley CHP', Esso @ Fawley 400kV Substation",FIRM
+E_FDUN-1,Fort Dunlop,OCGT,_E,99.0,unassigned,Dunlop 132kV Substation,TEC register,none,Project 'Fort Dunlop' @ Dunlop 132kV Substation,NO SIDE: site off diagram in a split group
+E_FELL-1,E_FELL-1,CCGT,_G,140.0,north,GSP group _G,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _G lies wholly north,GROUP RULE
+E_GDSTW-1,Gordonstown,WIND,_P,13.289,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_GFLDW-1,Goole Fields Wind Farm,,_M,32.8,north,Camblesforth 66kV Substation,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Goole Fields Wind Farm' @ Camblesforth 66kV Substation (site off diagram); GSP group _M lies wholly north,GROUP RULE
+E_GLCHW-1,Glenchamber,WIND,_N,27.44,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_GLOFW-1,Glens of Foudland,WIND,_P,26.7,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_GOSHS-1,Goose House Lane,,_G,20.0,north,Goose House Lane' @ Rochdale 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog @ Goose House Lane' @ Rochdale 132kV Substation,FIRM
+E_GRCRB-1,Gerrards Cross BESS,,_H,20.0,south,GSP group _H,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _H lies wholly south,GROUP RULE
+E_GRFLB-1,E_GRFLB-1,,_A,40.0,south,see evidence,Vitreous Labs asset record; UKPN Embedded Capacity Register,ukpn_gsp_sides_draft.csv (every UKPN GSP south),"Conrad (Flitwick), postcode district MK45; all 8 ECR entries in MK45 are under GSP Sundon (e.g. Green Frog, Westoning Road, 40 MW, 132kV). BMRS gives no name",PROVISIONAL: POSTCODE DISTRICT (all MK45 entries under one GSP); no BMRS name
+E_GRGRW-1,Greengairs East WF-1,WIND,_N,37.649,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_GYAR-1,Great Yarmouth Power Limited,CCGT,_A,420.0,south,Norwich Main 132kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Great Yarmouth' @ Norwich Main 132kV,FIRM
+E_HAWKB-1,HawkersHill  Battery,,_H,20.0,south,GSP group _H,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _H lies wholly south,GROUP RULE
+E_HBHDW-1,HARBURNHEADWF,WIND,_N,51.7,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_HLGLW-1,Hill of Glaschyle,WIND,_P,28.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_HLTWW-1,Hill of Towie,WIND,_P,48.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_HOLMB-1,E_HOLMB-1,,_N,50.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_HRHLW-1,Hare Hill Extension Windfarm,WIND,_N,30.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_HYWDW-1,Hywind Generator BMU1,WIND,_P,30.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_ILMEB-1,Ilmer Lane BESS,,_A,49.5,south,see evidence,UKPN ECR,ukpn_gsp_sides_draft.csv (every UKPN GSP south),'Bumpers Farm Ilmer' battery at Amersham,PROVISIONAL link
+E_JAMBB-1,Jamesfield 1 Battery Storage,OTHER,_P,30.0,north,Abernethy GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Jamesfield Farm Battery Storage' @ Abernethy GSP,FIRM
+E_JAMBB-2,Jamesfield 2 Battery Storage,OTHER,_P,19.0,north,Abernethy GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Jamesfield Farm Battery Storage' @ Abernethy GSP,FIRM
+E_KHLLW-1,Kirk Hill WF,WIND,_N,18.8,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_KINCS-1,Kincraig,OTHER,_P,20.6,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_KINCW-1,Kincardine Offshore Windfarm,WIND,_P,49.6,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_KLYN-A-1,Kings Lynn A,CCGT,_A,392.0,south,Walpole 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Kings Lynn A' @ Walpole 132kV Substation,FIRM
+E_LCHWT-1,Letchworth,,_A,15.0,south,Letchworth' @ Wymondley GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog @ Letchworth' @ Wymondley GSP,FIRM
+E_LITRB-1,Little Raith BESS,OTHER,_N,50.0,north,Glenniston GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Little Raith BES' @ Glenniston GSP,FIRM
+E_LSTWY-1,Lester Way,,_H,12.72,south,Cowley GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog at Lester Way' @ Cowley GSP,FIRM
+E_LYNE1,LYNEMOUTH GENERATOR 1,BIOMASS,_F,140.0,north,Blyth GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Lynemouth Power Station' @ Blyth GSP,FIRM
+E_LYNE2,LYNEMOUTH GENERATOR 2,BIOMASS,_F,140.0,north,Blyth GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Lynemouth Power Station' @ Blyth GSP,FIRM
+E_LYNE3,LYNEMOUTH GENERATOR 3,BIOMASS,_F,140.0,north,Blyth GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Lynemouth Power Station' @ Blyth GSP,FIRM
+E_MANXENR-1,ENRON MANX,,_G,63.74,north,GSP group _G,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _G lies wholly north,GROUP RULE
+E_MARK-1,Rothes Bio-Plant CHP1,BIOMASS,_N,86.139,north,Glenrothes GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Markinch (Rothes) Biomass CHP Plant' @ Glenrothes GSP,FIRM
+E_MDLWH-1,Middlewich,,_D,20.0,north,Carrington GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Middlewich BEGA' @ Carrington GSP (SP Manweb),FIRM
+E_MINSW-1,Minsca Wind Farm,WIND,_N,38.123,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_MORFL-1,Moorfield Drive,,_G,20.0,north,Moorfield Drive' @ Padiham 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog @ Moorfield Drive' @ Padiham 132kV Substation,FIRM
+E_MOYEW-1,Moy Windfarm,WIND,_P,60.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_NEWPB-1,Newport BESS,,_K,20.933,south,GSP group _K,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _K lies wholly south,GROUP RULE
+E_NEWTB-1,Newton wood BESS,OTHER,_B,52.0,north,Chesterfield GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Newtonwood BESS' @ Chesterfield GSP,FIRM
+E_NTAWB-1,North Tawton BESS,,_L,32.0,south,Alverdiscott GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Care North Tawton BEGA' @ Alverdiscott GSP,FIRM
+E_OLDHB-1,Oldham BESS,,_G,20.0,north,GSP group _G,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _G lies wholly north,GROUP RULE
+E_OVRHB-1,Overhill BESS,OTHER,_P,49.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_PETEM1,Peterborough,CCGT,_A,245.0,south,Walpole 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peterborough' @ Walpole 132kV Substation,FIRM
+E_PETEM3,Peterborough Power 3,OTHER,_A,49.227,south,Walpole 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peterborough' @ Walpole 132kV Substation,FIRM
+E_PGBARY,E_PGBARY,,_K,20.318,south,Aberthaw 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Barry' @ Aberthaw 132kV Substation,FIRM
+E_PGBRKL,E_PGBRKL,,_H,20.0,south,Fleet 132KV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Bracknell' @ Fleet 132KV Substation,FIRM
+E_PGCOVE,E_PGCOVE,,_B,6.0,north,Coventry GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'PeakGen BEGA - Coventry' @ Coventry GSP,FIRM
+E_PGDIDC,E_PGDIDC,,_H,6.0,south,Didcot GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'PeakGen BEGA - Didcot' @ Didcot GSP,FIRM
+E_PGEXTR,E_PGEXTR,,_L,20.439,south,Exeter 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Makro Exeter' @ Exeter 132kV Substation,FIRM
+E_PGFARE,E_PGFARE,,_H,20.0,south,Nursling 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Fareham' @ Nursling 132kV Substation,FIRM
+E_PGHATF,E_PGHATF,,_A,6.0,south,see evidence,TEC; UKPN LTDS,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Hatfield GSP; LTDS puts Hatfield Grid under Elstree,FIRM
+E_PGHAYD,E_PGHAYD,,_G,6.398,north,Haydock GSP,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'PeakGen BEGA - Haydock' @ Haydock GSP (site off diagram); GSP group _G lies wholly north,GROUP RULE
+E_PGHVNT,E_PGHVNT,,_H,20.0,south,Lovedean 132KV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Havant' @ Lovedean 132KV Substation,FIRM
+E_PGLLAN,E_PGLLAN,,_K,20.525,south,Swansea North 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Llandarcy' @ Swansea North 400kV Substation,FIRM
+E_PGPETE,Peakgen Power 2,,_A,20.0,south,Walpole 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen BEGA (Peak Gen Power 2)' @ Walpole 132kV Substation,FIRM
+E_PGSOUT,E_PGSOUT,,_H,24.0,south,Nursling GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Southampton' @ Nursling GSP,FIRM
+E_PIBUW-1,Pines Burn Wind Farm,WIND,_N,36.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_PILLB-1,Pillswood 1 Battery Storage,,_M,49.9,north,Creyke Beck GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Pillswood BESS Phase 1' @ Creyke Beck GSP,FIRM
+E_PILLB-2,Pillswood 2 Battery Storage,,_M,49.9,north,Creyke Beck GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Pillswood BESS Phase 1' @ Creyke Beck GSP,FIRM
+E_PLYRK-1,Plymouth Rock,OTHER,_L,15.0,south,Landulph GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Plymouth Rock' @ Landulph GSP,FIRM
+E_POTES-1,Port of Tyne Energy Storage,,_F,35.0,north,GSP group _F,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _F lies wholly north,GROUP RULE
+E_RAKE-1,Rake Lane,,_G,20.0,north,Rake Lane' @ Kearsley 132kV substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog @ Rake Lane' @ Kearsley 132kV substation,FIRM
+E_RASSP-1,Rassau Sync Con  Set,,_K,49.0,excluded,,BMRS name,n/a (excluded),"Not generating plant: BMRS name marks station demand, station supply or a synchronous compensator. Excluded from the Gate 0 MW test only; kept in the event-audit data",EXCLUDED
+E_RDFRB-1,Redfield Road B,,_B,20.0,north,Ratcliffe GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Redfield Road A' @ Ratcliffe GSP,FIRM
+E_RDFRD-1,Redfield Road,,_B,20.5,north,Ratcliffe GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Redfield Road A' @ Ratcliffe GSP,FIRM
+E_RDSCR-1,Redscar,,_G,40.0,north,Penwortham GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Penwortham (Redscar)' @ Penwortham GSP,FIRM
+E_RHEI-1,E_RHEI-1,,_D,50.0,unassigned,,none,none,No TEC or DNO entry found; GSP group _D,NO MATCH
+E_ROARB-1,Roaring Hill BESS,OTHER,_N,50.0,north,Glenrothes GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Roaring Hill Energy Storage Facility' @ Glenrothes GSP,FIRM
+E_ROOSB-1,Roosecote BESS,,_G,49.0,north,Roosecote 132kV Substation,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Roosecote' @ Roosecote 132kV Substation (site off diagram); GSP group _G lies wholly north,GROUP RULE
+E_SEVINGTN,Sevington District Energy,,_J,10.3,south,Sellindge 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sevington' @ Sellindge 132kV Substation,FIRM
+E_SHILB-1,Shilton Lane BESS,OTHER,_N,40.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_SHOS-1,Shoreham Power Station,CCGT,_J,460.0,south,Bolney 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Shoreham' @ Bolney 400kV Substation,FIRM
+E_SKELB-1,Skelmersdale Battery,,_G,49.9,north,GSP group _G,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _G lies wholly north,GROUP RULE
+E_SOLUTIA,Solutia Power Station,,_K,15.8,south,Uskmouth 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Solutia' @ Uskmouth 132kV Substation,FIRM
+E_STALB-1,KXP Immingham BESS,OTHER,_M,80.844,north,Grimsby West 400/132 GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'KXP Immingham' @ Grimsby West 400/132 GSP,FIRM
+E_STRHW-1,Strathrory Wind Farm,WIND,_P,36.667,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_SUDME-1,Sudmeadow,,_E,40.0,unassigned,Port Ham 132kV Substation,TEC register,none,Project 'Sudmeadow' @ Port Ham 132kV Substation,NO SIDE: site off diagram in a split group
+E_SWBKW-1,Solwaybank WF,WIND,_N,34.0,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
+E_SWDNB-1,Swindon,,_H,19.0,south,Minety GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Conrad (Swindon) Limited' @ Minety GSP,FIRM
+E_TAYL2G,E_TAYL2G,OCGT,_C,72.0,south,Willesden 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Taylors Lane' @ Willesden 132kV Substation,FIRM
+E_TAYL3G,E_TAYL3G,OCGT,_C,72.0,south,Willesden 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Taylors Lane' @ Willesden 132kV Substation,FIRM
+E_TDRVE-1,The Drove,OTHER,_L,6.0,south,The Drove' @ Bridgwater 400/132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green frog @ The Drove' @ Bridgwater 400/132kV Substation,FIRM
+E_TGP1,Tilbury Green Power One,,_A,43.0,south,Tilbury 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Tilbury' @ Tilbury 132kV Substation,FIRM
+E_THMRB-1,Thame Road  BESS,,_A,49.5,south,see evidence,Vitreous Labs asset record; UKPN Embedded Capacity Register,ukpn_gsp_sides_draft.csv (every UKPN GSP south),"Thame Road BESS at HP17 8NE. The one ECR entry at that exact postcode, '(ANM) Whirlbush Farm' (36 MW), is under GSP Amersham (Ilmer Grid). BMU is 49.5 MW, so the asset may be a different one, but the postcode gives the GSP",PROVISIONAL: ASSET MISMATCH (GSP by exact postcode stands)
+E_THRNL-1,THORNHILL PS,OCGT,_M,50.0,north,GSP group _M,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _M lies wholly north,GROUP RULE
+E_TLYMW-1,Tullymurdoch Wind Farm,WIND,_P,13.856,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_TOLLB-1,Tollgate Energy Storage,,_A,49.0,south,see evidence,TEC; UKPN ECR; UKPN LTDS,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Tollgate BESS at Hatfield 33kV; ECR GSP Elstree,FIRM
+E_TORQB-1,Torquay,,_L,22.364,south,Abham GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Conrad (Torquay) Limited' @ Abham GSP,FIRM
+E_TRFPK-1,Trafalgar Park,,_B,14.0,unassigned,Willington 132kV Substation,TEC register,none,Project 'Trafalgar Park' @ Willington 132kV Substation,NO SIDE: site off diagram in a split group
+E_TULWW-1,Tullo Windfarm,WIND,_P,17.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_TULWW-2,Tullo Extension,WIND,_P,25.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
+E_VKING-2,Viking,OCGT,_F,50.0,north,GSP group _F,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _F lies wholly north,GROUP RULE
+E_WHTBB-1,Whitebirk BESS,,_G,25.0,north,GSP group _G,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _G lies wholly north,GROUP RULE
+E_WNCHB-1,Winchester,,_H,19.0,south,Nursling GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Conrad (Winchester) Limited' @ Nursling GSP,FIRM
+E_WOLVB-1,Wolverhampton West BESS,,_E,56.0,unassigned,,none,none,No TEC or DNO entry found; GSP group _E,NO MATCH
+E_WTRLN-1,Water Lane,,_L,20.0,south,Exeter GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Water Lane' @ Exeter GSP,FIRM
+E__MDRX001,E__MDRX001,,_M,49.0,north,GSP group _M,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _M lies wholly north,GROUP RULE
+M_CAS-BEU01,Beauly Cascade,NPSHYD,,93.514,north,Aigas Hydro 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Beauly Cascade (4 TEC rows, e.g. Aigas (part of the Beauly Cascade))' at Aigas Hydro 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+M_CAS-CLU01,Clunie Cascade,NPSHYD,,76.2,north,Clunie GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Clunie Cascade (2 TEC rows, e.g. Clunie (part of the Clunie Cascade))' at Clunie GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+M_CAS-CON01,Conon Cascade,NPSHYD,,95.226,north,Luichart GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Conon Cascade (4 TEC rows, e.g. Luichart (part of the Conon Cascade))' at Luichart GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+M_CAS-GAR01,Garry Cascade,NPSHYD,,40.0,north,Invergarry 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Garry Cascade (2 TEC rows, e.g. Invergarry (part of the Garry Cascade))' at Invergarry 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+M_CAS-KIL01,Killin Cascade,NPSHYD,,70.0,north,Cashlie GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Killin Cascade (4 TEC rows, e.g. Cashlie (Part of Killin Cascade Hydro Scheme))' at Cashlie GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+M_CAS-MOR01,Moriston Cascade,NPSHYD,,74.0,north,Ceannacroc GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Moriston Cascade (3 TEC rows, e.g. Ceannacroc (part of the Moriston Cascade))' at Ceannacroc GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+M_SLOY-1,Sloy G1,NPSHYD,,50.0,north,Sloy GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Sloy G1 and G4' at Sloy GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+M_SLOY-4,Sloy G4,NPSHYD,,40.0,north,Sloy GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Sloy G1 and G4' at Sloy GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_ABRBO-1,ABRBO-1,WIND,,99.0,north,Aberdeen Bay 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Aberdeen Offshore Wind Farm' @ Aberdeen Bay 132kV Substation,FIRM
+T_ACHRW-1,AChruach Wind Farm,WIND,,42.6,north,A'Chruach Wind Farm 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'A'Chruach' @ A'Chruach Wind Farm 275kV Substation,FIRM
+T_AFTOW-1,Afton Wind Farm,WIND,,50.0,north,Blackhill 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Afton Wind Farm' at Blackhill 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_AKGLW-2,AIKENGALL II,WIND,,63.84,north,Wester Dod 132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Aikengall II Windfarm' at Wester Dod 132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_AKGLW-3,AIKENGALL2A-W,WIND,,163.4,north,Wester Dod 132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Aikengall II Windfarm' at Wester Dod 132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_ANSUW-1,An Suidhe 1,WIND,,19.36,north,Eredine GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'An Suidhe Wind Farm - Argyll (SRO)' at Eredine GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_ARCHW-1,Arecleoch,WIND,,114.0,north,Arecleoch 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Arecleoch' at Arecleoch 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_BAGE-1,BAGE-1,CCGT,,500.0,excluded,,BMRS name,n/a (excluded),"Out of service before the baseline window: no TEC row in any status (TEC register, 30 Nov 2026); operator Baglan Operating Ltd placed into Official Receivership (Welsh Government written statement, 24 Mar 2021); no output since Feb 2021 (unit 1) and Jul 2020 (unit 2), labelled mothballed (Global Energy Monitor, from ENTSO-E data); Wikipedia says demolished (uncorroborated)",EXCLUDED
+T_BAGE-2,BAGE-2,CCGT,,32.0,excluded,,BMRS name,n/a (excluded),"Out of service before the baseline window: no TEC row in any status (TEC register, 30 Nov 2026); operator Baglan Operating Ltd placed into Official Receivership (Welsh Government written statement, 24 Mar 2021); no output since Feb 2021 (unit 1) and Jul 2020 (unit 2), labelled mothballed (Global Energy Monitor, from ENTSO-E data); Wikipedia says demolished (uncorroborated)",EXCLUDED
+T_BDCHW-1,Bad a Cheo Wind Farm,WIND,,27.0,north,Mybster 3 33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Bad a Cheo Wind Farm' at Mybster 3 33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_BEATO-1,Beatrice Offshore WF 1,WIND,,184.0,north,Beatrice 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Beatrice Sync Comp' at Beatrice 400kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_BEATO-2,Beatrice Offshore WF 2,WIND,,166.0,north,Beatrice 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Beatrice Sync Comp' at Beatrice 400kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_BEATO-3,Beatrice Offshore WF 3,WIND,,166.0,north,Beatrice 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Beatrice Sync Comp' at Beatrice 400kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_BEATO-4,Beatrice Offshore WF 4,WIND,,165.526,north,Beatrice 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Beatrice Sync Comp' at Beatrice 400kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_BEINW-1,Beinneun Wind farm,WIND,,108.8,north,Beinneun 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Beinneun Wind Farm' at Beinneun 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_BENBW-1,Benbrack WF,WIND,,67.0,north,Benbrack Wind Farm 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Benbrack Wind Farm' at Benbrack Wind Farm 132/33kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_BFENB-1,Bicker Fen Battery,,,49.9,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Bicker Fen 1 Solar' (Under Construction/Commissioning) at Bicker Fen 400kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_BFENS-1,Bicker Fen Solar,,,49.9,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Bicker Fen 1 Solar' (Under Construction/Commissioning) at Bicker Fen 400kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_BHLAW-1,Bhlaraidh Windfarm 1,WIND,,108.112,north,Bhlaraidh 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Bhlaraidh Wind Farm' at Bhlaraidh 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_BLHLB-1,T_BLHLB-1,OTHER,,50.0,north,Blackhillock 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Blackhillock' @ Blackhillock 275kV Substation,FIRM
+T_BLHLB-2,T_BLHLB-2,OTHER,,50.42,north,Blackhillock 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Blackhillock' @ Blackhillock 275kV Substation,FIRM
+T_BLHLB-3,T_BLHLB-3,OTHER,,54.0,north,Blackhillock 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Blackhillock' @ Blackhillock 275kV Substation,FIRM
+T_BLHLB-4,T_BLHLB-4,OTHER,,54.42,north,Blackhillock 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Blackhillock' @ Blackhillock 275kV Substation,FIRM
+T_BLHLD-1,T_BLHLD-1,,,0.423,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_BLHLD-2,T_BLHLD-2,,,0.363,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_BLHLD-3,T_BLHLD-3,,,0.367,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_BLKWW-1,Blackcraig Windfarm,WIND,,56.216,north,Blackcraig 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Blackcraig Wind Farm' at Blackcraig 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_BLLA-1,T_BLLA-1,WIND,,118.0,north,Blacklaw Extension 132/33kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Blacklaw Extension' @ Blacklaw Extension 132/33kV,FIRM
+T_BLLA-2,Black Law Windfarm Extension,WIND,,69.0,north,Blacklaw Extension 132/33kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Blacklaw Extension' @ Blacklaw Extension 132/33kV,FIRM
+T_BLPFB-1,Bulphan Fen Warley Green BESS,OTHER,,56.606,south,Warley 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Warley (tertiary)' @ Warley 275kV Substation,FIRM
+T_BLPFS-1,Bulphan Fen Warley Green Solar,OTHER,,50.216,south,Warley 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Warley (tertiary)' @ Warley 275kV Substation,FIRM
+T_BLWNB-1,Thornton Battery,OTHER,,200.0,north,Thornton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Thornton Facility' @ Thornton 400kV Substation,FIRM
+T_BOWLW-1,Barrow Offshore Wind,WIND,,90.0,north,see evidence,tinv.com (Barrow OFTO),diagram node at the written landing point,"Heysham substation, Lancashire",FIRM
+T_BRBEO-1,BURBO_EXTENSION,WIND,,257.7,north,see evidence,"power-technology.com, Burbo Bank Extension",diagram node at the written landing point,400kV Bodelwyddan onshore substation,FIRM
+T_BRCHS-1,T_BRCHS-1,OTHER,,50.0,south,Burwell 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Breach Solar Farm', customer Burwell 11 Solar = BMRS lead party @ Burwell 400kV Substation",FIRM
+T_BREDB-1,BREDBURY BESS,OTHER,,51.99,north,Bredbury 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Bredbury' @ Bredbury 275kV Substation,FIRM
+T_BROCW-1,Broken Cross WF,WIND,,48.0,north,Broken Cross 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Broken Cross Windfarm' at Broken Cross 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_BURWS-1,Beechgreen Energy Farm,OTHER,,49.952,south,Burwell Main 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Beechgreen Energyfarm' @ Burwell Main 400kV Substation,FIRM
+T_BUSTB-1,Pivot Power Bustleholme,OTHER,,52.237,north,Bustleholm GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Bustleholme' @ Bustleholm GSP,FIRM
+T_CAPNB-1,Capenhurst,OTHER,,57.0,north,Capenhurst 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Capenhurst 275KV Substation' @ Capenhurst 275kV Substation,FIRM
+T_CARR-1,Carrington Power Ltd - Unit 1,CCGT,,470.0,north,Carrington GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Carrington Power Station' @ Carrington GSP (SP Manweb),FIRM
+T_CARR-2,Carrington Power Ltd - Unit 2,CCGT,,470.0,north,Carrington GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Carrington Power Station' @ Carrington GSP (SP Manweb),FIRM
+T_CASKD-1,Castner Kellner,,,70.0,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_CDCL-1,T_CDCL-1,CCGT,,445.0,north,Cottam 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'CDCL' @ Cottam 400kV Substation,FIRM
+T_CGTHW-1,Corriegarth WF,WIND,,69.0,north,Corriegarth 132/33kV substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Corriegarth' at Corriegarth 132/33kV substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_CLDCW-1,Clyde Central,WIND,,200.0,north,Clyde North 275/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Clyde North' at Clyde North 275/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CLDNW-1,Clyde North,WIND,,200.0,north,Clyde North 275/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Clyde North' at Clyde North 275/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CLDSW-1,Clyde South,WIND,,150.0,north,Clyde South 275/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Clyde South' at Clyde South 275/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CLVHB-1,Cleve Hill BESS BMU 1,,,37.5,south,Cleve Hill 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cleve Hill Solar Park' @ Cleve Hill 400kV Substation,FIRM
+T_CLVHB-2,Cleve Hill BESS BMU 2,,,37.5,south,Cleve Hill 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cleve Hill Solar Park' @ Cleve Hill 400kV Substation,FIRM
+T_CLVHB-3,Cleve Hill BESS BMU 3,,,37.5,south,Cleve Hill 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cleve Hill Solar Park' @ Cleve Hill 400kV Substation,FIRM
+T_CLVHB-4,Cleve Hill BESS BMU 4,,,37.5,south,Cleve Hill 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cleve Hill Solar Park' @ Cleve Hill 400kV Substation,FIRM
+T_CLVHS-1,Cleve Hill Solar 1,OTHER,,112.0,south,Cleve Hill 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cleve Hill Solar Park' @ Cleve Hill 400kV Substation,FIRM
+T_CLVHS-2,Cleve Hill Solar 2,OTHER,,205.0,south,Cleve Hill 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cleve Hill Solar Park' @ Cleve Hill 400kV Substation,FIRM
+T_CNQPS-1,T_CNQPS-1,CCGT,,351.162,north,Connah's Quay 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Connah's Quay' @ Connah's Quay 400kV Substation,FIRM
+T_CNQPS-2,T_CNQPS-2,CCGT,,355.0,north,Connah's Quay 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Connah's Quay' @ Connah's Quay 400kV Substation,FIRM
+T_CNQPS-3,T_CNQPS-3,CCGT,,350.0,north,Connah's Quay 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Connah's Quay' @ Connah's Quay 400kV Substation,FIRM
+T_CNQPS-4,T_CNQPS-4,CCGT,,356.0,north,Connah's Quay 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Connah's Quay' @ Connah's Quay 400kV Substation,FIRM
+T_COALB-1,COALBURN1 BMU-1,OTHER,,109.423,north,Coalburn 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Coalburn Battery Energy Storage Facility' at Coalburn 400kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_COALB-2,COALBURN1 BMU-2,OTHER,,101.825,north,Coalburn 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Coalburn Battery Energy Storage Facility' at Coalburn 400kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_COALB-3,COALBURN1 BMU-3,OTHER,,101.885,north,Coalburn 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Coalburn Battery Energy Storage Facility' at Coalburn 400kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_COALB-4,COALBURN1 BMU-4,OTHER,,104.152,north,Coalburn 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Coalburn Battery Energy Storage Facility' at Coalburn 400kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_COALB-5,COALBURN1 BMU-5,OTHER,,101.428,north,Coalburn 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Coalburn Battery Energy Storage Facility' at Coalburn 400kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_COSO-1,Coryton Power Station,CCGT,,856.186,south,Coryton South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Coryton' @ Coryton South 400kV Substation,FIRM
+T_COUWW-1,Cour Wind Farm,WIND,,20.5,north,Crossaig 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Cour Wind Farm' at Crossaig 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_COVNB-1,Pivot Power Coventry,OTHER,,50.449,north,Coventry 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Coventry' @ Coventry 275kV Substation,FIRM
+T_COWB-1,Cowley,OTHER,,50.431,south,Cowley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cowley' @ Cowley 400kV Substation,FIRM
+T_COYLB-1,Coylton  Greener Grid  Park,OTHER,,50.0,north,Coylton 275kV substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Coylton 275kV Greener Grid Park' at Coylton 275kV substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CRDEW-1,Crossdykes WF-1,WIND,,24.0,north,Crossdykes 33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Crossdykes' at Crossdykes 33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CRDEW-2,Crossdykes WF-2,WIND,,24.0,north,Crossdykes 33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Crossdykes' at Crossdykes 33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CREAW-1,Creag Riabhach Wind Farm,WIND,,93.0,north,Creag Riabhach 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Creag Riabhach Wind Farm' at Creag Riabhach 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_CRGHW-1,Carraig Gheal Wind Farm,WIND,,46.0,north,Carraig Gheal 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Carraig Gheal Wind Farm' at Carraig Gheal 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_CRMLW-1,Corriemoillie,WIND,,48.0,north,Corriemoillie 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Corriemoillie Wind Farm' at Corriemoillie 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_CRUA-1,T_CRUA-1,PS,,123.0,north,Cruachan 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cruachan' @ Cruachan 275kV Substation,FIRM
+T_CRUA-2,T_CRUA-2,PS,,124.76,north,Cruachan 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cruachan' @ Cruachan 275kV Substation,FIRM
+T_CRUA-3,T_CRUA-3,PS,,101.48,north,Cruachan 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cruachan' @ Cruachan 275kV Substation,FIRM
+T_CRUA-4,T_CRUA-4,PS,,104.0,north,Cruachan 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cruachan' @ Cruachan 275kV Substation,FIRM
+T_CRUAD-1,T_CRUAD-1,,,1.244,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_CRYRW-2,Crystal Rig II Windfarm,WIND,,150.62,north,Crystal Rig 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Crystal Rig III Wind Farm' at Crystal Rig 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CRYRW-3,Crystal Rig III,WIND,,13.8,north,Crystal Rig 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Crystal Rig III Wind Farm' at Crystal Rig 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CRYRW-4,Crystal Rig IV Wind Farm,WIND,,48.2,north,Crystal Rig 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Crystal Rig III Wind Farm' at Crystal Rig 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CUMHW-1,Cumberhead wind energy limited,WIND,,52.0,north,Cumberhead 33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Cumberhead' at Cumberhead 33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_CUMHW-2,T_CUMHW-2,WIND,,126.0,north,Cumberhead 33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Cumberhead' at Cumberhead 33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_DALQW-1,Dalquhandy  Wind Farm,WIND,,42.846,north,Cumberhead Collector 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Dalquhandy Wind Farm' at Cumberhead Collector 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_DAMC-1,Damhead Creek Ltd.,CCGT,,820.0,south,Kingsnorth GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Damhead Creek' @ Kingsnorth GSP,FIRM
+T_DBAWO-1,Dogger Bank A Offshore WF 1,WIND,,302.4,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBAWO-2,Dogger Bank A Offshore WF 2,WIND,,304.0,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBAWO-3,Dogger Bank A Offshore WF 3,WIND,,302.8,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBAWO-4,Dogger Bank A Offshore WF 4,WIND,,152.6,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBAWO-5,Dogger Bank A Offshore WF 5,WIND,,138.2,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBBWO-1,Dogger Bank B Offshore WF 1,WIND,,302.4,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBBWO-2,Dogger Bank B Offshore WF 2,WIND,,304.4,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBBWO-3,Dogger Bank B Offshore WF 3,WIND,,302.3,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBBWO-4,Dogger Bank B Offshore WF 4,WIND,,152.2,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DBBWO-5,Dogger Bank B Offshore WF 5,WIND,,138.7,north,see evidence,"doggerbank.com, onshore construction",diagram node at the written landing point,Creyke Beck substation serves Dogger Bank A and B,FIRM
+T_DDGNO-1,Dudgeon Generator BMU 1,WIND,,108.0,south,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dudgeon' at Necton 400kV,FIRM
+T_DDGNO-2,Dudgeon Generator BMU 2,WIND,,90.0,south,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dudgeon' at Necton 400kV,FIRM
+T_DDGNO-3,Dudgeon Generator BMU 3,WIND,,102.0,south,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dudgeon' at Necton 400kV,FIRM
+T_DDGNO-4,Dudgeon Generator BMU 4,WIND,,102.0,south,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dudgeon' at Necton 400kV,FIRM
+T_DEPKG-1,Deeside Peakers,,,49.9,north,Connah's Quay 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Deeside Power Station' @ Connah's Quay 400kV Substation,FIRM
+T_DIDCB5,Didcot B main unit 5,CCGT,,770.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot B' @ Didcot 400kV Substation,FIRM
+T_DIDCB6,Didcot B main unit 6,CCGT,,720.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot B' @ Didcot 400kV Substation,FIRM
+T_DINO-1,Dinorwig 1,PS,,320.0,north,Dinorwig 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dinorwig' @ Dinorwig 400kV Substation,FIRM
+T_DINO-2,Dinorwig 2,PS,,320.0,north,Dinorwig 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dinorwig' @ Dinorwig 400kV Substation,FIRM
+T_DINO-3,Dinorwig 3,PS,,320.0,north,Dinorwig 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dinorwig' @ Dinorwig 400kV Substation,FIRM
+T_DINO-4,Dinorwig 4,PS,,320.0,north,Dinorwig 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dinorwig' @ Dinorwig 400kV Substation,FIRM
+T_DINO-5,Dinorwig 5,PS,,320.0,north,Dinorwig 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dinorwig' @ Dinorwig 400kV Substation,FIRM
+T_DINO-6,Dinorwig 6,PS,,320.0,north,Dinorwig 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dinorwig' @ Dinorwig 400kV Substation,FIRM
+T_DNGB-D,Dungeness B Station Demand,,,6.368,excluded,,TEC register,n/a (excluded),"Not generating plant: BMRS name marks station demand, station supply or a synchronous compensator. Excluded from the Gate 0 MW test only; kept in the event-audit data",EXCLUDED
+T_DNLWW-1,Dunlaw Extension,WIND,,29.75,north,Dunlaw Extension 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Dunlaw Extension' at Dunlaw Extension 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_DOREW-1,Dorenell Wind Farm One,WIND,,114.0,north,Dorenell 132/33kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dorenell' @ Dorenell 132/33kV Substation,FIRM
+T_DOREW-2,Dorenell Wind Farm Two,WIND,,114.0,north,Dorenell 132/33kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dorenell' @ Dorenell 132/33kV Substation,FIRM
+T_DOUGW-1,T-DOUGW-1,WIND,,45.0,north,Coalburn 400/132kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Douglas West' @ Coalburn 400/132kV,FIRM
+T_DRAXX-1,T_DRAXX-1,BIOMASS,,665.248,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRAXX-10G,T_DRAXX-10G,OCGT,,33.152,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRAXX-12G,T_DRAXX-12G,OCGT,,32.0,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRAXX-2,T_DRAXX-2,BIOMASS,,669.4,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRAXX-3,T_DRAXX-3,BIOMASS,,661.4,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRAXX-4,T_DRAXX-4,BIOMASS,,645.0,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRAXX-5,T_DRAXX-5,COAL,,645.0,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRAXX-6,T_DRAXX-6,COAL,,645.0,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRAXX-9G,T_DRAXX-9G,OCGT,,32.454,north,Drax 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Drax Power Station' @ Drax 400kV Substation,FIRM
+T_DRSLW-1,Dersalloch Windfarm,WIND,,70.9,north,Dersalloch 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Dersalloch Wind Farm' at Dersalloch 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_DUNGW-1,Dunmglass Windfarm 1,WIND,,100.0,north,Dunmaglass 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Dunmaglass' @ Dunmaglass 132kV Substation,FIRM
+T_DWEXW-1,Douglas West Extension,WIND,,65.51,north,Douglas West Extension Windfarm,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Douglas West Extension' at Douglas West Extension Windfarm, hosted by SPT (Scotland)",FIRM (Scotland)
+T_EAAO-1,East Anglia One Offshore 1,WIND,,358.0,south,see evidence,tinv.com (East Anglia One OFTO),diagram node at the written landing point,400kV transmission network at Bramford substation,FIRM
+T_EAAO-2,East Anglia One Offshore 2,WIND,,367.0,south,see evidence,tinv.com (East Anglia One OFTO),diagram node at the written landing point,400kV transmission network at Bramford substation,FIRM
+T_EACWO-1,T_EACWO-1,,,340.0,south,see evidence,East Suffolk Council EA1/EA3 page; TEC register,tec_sites_sides_draft.csv (diagram),"'EA THREE connects at Bramford'. Link: BMRS lead party East Anglia Three Ltd = TEC customer for project 'East Anglia Three' (offshore platform; Consents Approved, 1,320 MW)",FIRM (landing point from a council page)
+T_EACWO-2,T_EACWO-2,,,340.0,south,see evidence,East Suffolk Council EA1/EA3 page; TEC register,tec_sites_sides_draft.csv (diagram),"'EA THREE connects at Bramford'. Link: BMRS lead party East Anglia Three Ltd = TEC customer for project 'East Anglia Three' (offshore platform; Consents Approved, 1,320 MW)",FIRM (landing point from a council page)
+T_EDINW-1,Edinbane Windfarm,WIND,,41.4,north,Edinbane 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Edinbane Windfarm' at Edinbane 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_EECL-1,Enfield Energy Centre Ltd BMU1,CCGT,,444.0,south,see evidence,TEC; UKPN GSP sides,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Brimsdown unassigned for SEIMPPR23 but every UKPN GSP is south of FLOWSTH,FIRM
+T_ELVAD-1,T_ELVAD-1,,,2.0,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_ENDRB-1,Enderby BESS,OTHER,,57.0,south,Enderby 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Enderby (Akira)' @ Enderby 400kV Substation,FIRM
+T_ENHLW-1,Enoch Hill Wind Farm,WIND,,70.0,north,Enoch Hill 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Enoch Hill' at Enoch Hill 132/33kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_ERRO-1,Errochty G1,NPSHYD,,25.3,north,Errochty 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Errochty' at Errochty 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_ERRO-2,Errochty G2,NPSHYD,,25.26,north,Errochty 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Errochty' at Errochty 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_ERRO-3,Errochty G3,NPSHYD,,25.66,north,Errochty 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Errochty' at Errochty 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_EWHLW-1,Ewe Hill II Windfarm,WIND,,38.0,north,Ewehill 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Ewe Hill' at Ewehill 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_EXMOSSD-1,Exxon Mossmoran,,,4.0,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_FALGW-1,Fallago Rig Wind Farm,WIND,,144.0,north,Fallago 400/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Fallago Rig Wind Farm' at Fallago 400/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_FARR-1,Farr Unit 1,WIND,,92.0,north,Beauly GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Farr Wind Farm - Tomatin' at Beauly GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_FARR-2,Farr Unit 2,WIND,,92.0,north,Beauly GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Farr Wind Farm - Tomatin' at Beauly GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_FASN-1,Fasnakyle G1,NPSHYD,,23.04,north,Fasnakyle GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Fasnakyle G1 & G2' at Fasnakyle GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_FASN-2,Fasnakyle  G2,NPSHYD,,23.28,north,Fasnakyle GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Fasnakyle G1 & G2' at Fasnakyle GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_FERGD-1,NR Ferguslie 1,,,5.053,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_FERGD-2,NR Ferguslie 2,,,2.303,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_FERRB-1,Ferrybridge BESS BMU-1,OTHER,,76.0,north,Ferrybridge B 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'SSE Ferrybridge BESS' @ Ferrybridge B 132kV Substation,FIRM
+T_FERRB-2,Ferrybridge BESS BMU-2,OTHER,,76.0,north,Ferrybridge B 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'SSE Ferrybridge BESS' @ Ferrybridge B 132kV Substation,FIRM
+T_FFES-1,Ffestioniog 1,PS,,91.033,north,Ffestiniog 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Ffestiniog' @ Ffestiniog 275kV Substation,FIRM
+T_FFES-2,Ffestioniog 2,PS,,91.875,north,Ffestiniog 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Ffestiniog' @ Ffestiniog 275kV Substation,FIRM
+T_FFES-3,Ffestioniog 3,PS,,90.922,north,Ffestiniog 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Ffestiniog' @ Ffestiniog 275kV Substation,FIRM
+T_FFES-4,Ffestioniog 4,PS,,90.92,north,Ffestiniog 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Ffestiniog' @ Ffestiniog 275kV Substation,FIRM
+T_FIDL-1,Fiddler's Ferry 1,,,68.0,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Fiddlers Ferry projects (Consents Approved) at Fiddlers Ferry 275kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_FIDL-2,Fiddler's Ferry 2,,,20.0,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Fiddlers Ferry projects (Consents Approved) at Fiddlers Ferry 275kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_FIDL-2G,Fiddler's Ferry GT2,,,1.0,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Fiddlers Ferry projects (Consents Approved) at Fiddlers Ferry 275kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_FIDL-3,Fiddler's Ferry 3,,,20.0,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Fiddlers Ferry projects (Consents Approved) at Fiddlers Ferry 275kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_FIDL-3G,Fiddler's Ferry GT 3,,,1.0,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Fiddlers Ferry projects (Consents Approved) at Fiddlers Ferry 275kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_FIDL-4,Fiddler's Ferry 4,,,1.0,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Fiddlers Ferry projects (Consents Approved) at Fiddlers Ferry 275kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_FIDLST1,Fiddler's Ferry ST1,,,20.0,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Fiddlers Ferry projects at Fiddlers Ferry 275kV (diagram: north),"FIRM site, TEC row not yet Built"
+T_FINL-1,Finlarig,NPSHYD,,85.794,north,Killin 132/11kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Finlarig' at Killin 132/11kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_FOYE-1,Foyers G1,PS,,160.0,north,Foyers 275kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Foyers' at Foyers 275kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_FOYE-2,Foyers G2,PS,,160.0,north,Foyers 275kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Foyers' at Foyers 275kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_FOYED-1,Foyers Stn Txs,,,1.04,excluded,,TEC register,n/a (excluded),"Not generating plant: BMRS name marks station demand, station supply or a synchronous compensator. Excluded from the Gate 0 MW test only; kept in the event-audit data",EXCLUDED
+T_FSDLW-1,Freasdail Wind Farm,WIND,,22.2,north,Crossaig 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Freasdail' at Crossaig 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_GANW-11,Galloper OSP 11,WIND,,88.0,south,see evidence,Ofgem Galloper PIM (2016) p.17,diagram node at the written landing point,NGET's Leiston 132kV substation,FIRM
+T_GANW-13,Galloper OSP 13,WIND,,88.0,south,see evidence,Ofgem Galloper PIM (2016) p.17,diagram node at the written landing point,NGET's Leiston 132kV substation,FIRM
+T_GANW-22,Galloper OSP 22,WIND,,385.82,south,see evidence,Ofgem Galloper PIM (2016) p.17,diagram node at the written landing point,NGET's Leiston 132kV substation,FIRM
+T_GANW-24,Galloper OSP 24,WIND,,88.0,south,see evidence,Ofgem Galloper PIM (2016) p.17,diagram node at the written landing point,NGET's Leiston 132kV substation,FIRM
+T_GLEND-1,Dundreggan Station Demand,,,0.1,excluded,,none,n/a (excluded),"Not generating plant: BMRS name marks station demand, station supply or a synchronous compensator. Excluded from the Gate 0 MW test only; kept in the event-audit data",EXCLUDED
+T_GLNDO-1,Glendoe Generator 1,NPSHYD,,100.0,north,Fort Augustus GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Glendoe' at Fort Augustus GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_GLNKW-1,GLEN KYLLACHY WINDFARM,WIND,,52.0,north,Glen Kyllachy Wind Farm Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Glen Kyllachy Wind Farm' at Glen Kyllachy Wind Farm Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_GLWSW-1,Galawhistle Wind Farm,WIND,,55.2,north,Galawhistle 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Galawhistle Wind Farm' at Galawhistle 132/33kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_GNAPW-1,Glen App Windfarm,WIND,,22.0,north,Glen App 33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Glen App Windfarm' at Glen App 33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_GNFSW-1,Gunfleet Sands 1,WIND,,108.0,south,see evidence,tinv.com (OFTO project page); UKPN LTDS Table 1,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Lands on UKPN's 132kV distribution network at Clacton (tinv.com); Clacton Grid 132kV is under GSP Bramford (UKPN LTDS); all EPN GSPs south. Power-technology and Wikipedia name the farm's substation Cooks Green,PROVISIONAL: substation named differently by sources
+T_GNFSW-2,Gunfleet Sands 2,WIND,,64.48,south,see evidence,tinv.com (OFTO project page); UKPN LTDS Table 1,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Lands on UKPN's 132kV distribution network at Clacton (tinv.com); Clacton Grid 132kV is under GSP Bramford (UKPN LTDS); all EPN GSPs south. Power-technology and Wikipedia name the farm's substation Cooks Green,PROVISIONAL: substation named differently by sources
+T_GORDW-1,Gordon Bush,WIND,,86.764,north,Gordonbush GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Gordonbush Wind Farm' @ Gordonbush GSP,FIRM
+T_GORDW-2,Gordonbush WF Extension,WIND,,58.733,north,Gordonbush GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Gordonbush Wind Farm' @ Gordonbush GSP,FIRM
+T_GRAI-6,T_GRAI-6,CCGT,,468.0,south,Grain 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Grain' @ Grain 400kV Substation,FIRM
+T_GRAI-7,T_GRAI-7,CCGT,,468.0,south,Grain 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Grain' @ Grain 400kV Substation,FIRM
+T_GRAI-8,T_GRAI-8,CCGT,,468.0,south,Grain 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Grain' @ Grain 400kV Substation,FIRM
+T_GRAI1G,T_GRAI1G,OCGT,,30.0,south,Grain 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Grain' @ Grain 400kV Substation,FIRM
+T_GRAI4G,T_GRAI4G,OCGT,,29.67,south,Grain 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Grain' @ Grain 400kV Substation,FIRM
+T_GRAISC-1,Grain Synch Comp 1,,,0.57,excluded,,TEC register,n/a (excluded),"Not generating plant: BMRS name marks station demand, station supply or a synchronous compensator. Excluded from the Gate 0 MW test only; kept in the event-audit data",EXCLUDED
+T_GRGBW-1,Greater Gabbard Module 1,WIND,,205.0,south,see evidence,"Greater Gabbard OFTO plc accounts, Mar 2024, p.4",diagram node at the written landing point,Onshore substation at Sizewell (Leiston),FIRM
+T_GRGBW-2,Greater Gabbard Module 2,WIND,,167.0,south,see evidence,"Greater Gabbard OFTO plc accounts, Mar 2024, p.4",diagram node at the written landing point,Onshore substation at Sizewell (Leiston),FIRM
+T_GRGBW-3,Greater Gabbard Module 3,WIND,,167.0,south,see evidence,"Greater Gabbard OFTO plc accounts, Mar 2024, p.4",diagram node at the written landing point,Onshore substation at Sizewell (Leiston),FIRM
+T_GRIFW-1,Griffin Wind Farm 1,WIND,,102.0,north,Griffin 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Griffin Wind Farm' at Griffin 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_GRIFW-2,Griffin Wind Farm 2,WIND,,104.0,north,Griffin 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Griffin Wind Farm' at Griffin 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_GYMR-15,GyM OSPE 15,WIND,,148.0,north,see evidence,"Ofgem, Gwynt y Mor ex ante report (2015) p.4",diagram node at the written landing point,National Grid's Bodelwyddan 400kV substation,FIRM
+T_GYMR-17,GyM OSPE 17,WIND,,148.0,north,see evidence,"Ofgem, Gwynt y Mor ex ante report (2015) p.4",diagram node at the written landing point,National Grid's Bodelwyddan 400kV substation,FIRM
+T_GYMR-26,GyM OSPW 26,WIND,,148.0,north,see evidence,"Ofgem, Gwynt y Mor ex ante report (2015) p.4",diagram node at the written landing point,National Grid's Bodelwyddan 400kV substation,FIRM
+T_GYMR-28,GyM OSPW 28,WIND,,148.0,north,see evidence,"Ofgem, Gwynt y Mor ex ante report (2015) p.4",diagram node at the written landing point,National Grid's Bodelwyddan 400kV substation,FIRM
+T_HADHW-1,Hadyard Hill Wind Farm,WIND,,130.0,north,Maybole 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Hadyard Hill' at Maybole 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_HAGHW-2,Hagshaw Repower 2,WIND,,51.3,north,Hagshaw Hill Wind Farm 33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Hagshaw Hill Phase 2' at Hagshaw Hill Wind Farm 33kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_HAHAW-1,Hagshaw Repower 1,WIND,,30.258,north,Hagshaw Hill Wind Farm 33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Hagshaw Hill Phase 1' at Hagshaw Hill Wind Farm 33kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_HALSW-1,Halsary Windfarm,WIND,,30.0,north,Mybster 3 33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Halsary Wind Farm' at Mybster 3 33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_HAMHB-1,T_HAMHB-1,OTHER,,100.0,north,Hams Hall 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Welbar Energy Storage' @ Hams Hall 400kV Substation,FIRM
+T_HAMHB-2,T_HAMHB-2,OTHER,,100.0,north,Hams Hall 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Welbar Energy Storage' @ Hams Hall 400kV Substation,FIRM
+T_HAMHB-3,T_HAMHB-3,OTHER,,100.0,north,Hams Hall 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Welbar Energy Storage' @ Hams Hall 400kV Substation,FIRM
+T_HAMHB-4,T_HAMHB-4,OTHER,,100.0,north,Hams Hall 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Welbar Energy Storage' @ Hams Hall 400kV Substation,FIRM
+T_HAMHD-1,T_HAMHD-1,,,16.03,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_HEYM11,Heysham 1 Generator 1,NUCLEAR,,610.0,north,Heysham GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Heysham Power Station' @ Heysham GSP,FIRM
+T_HEYM12,Heysham 1 Generator 2,NUCLEAR,,585.0,north,Heysham GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Heysham Power Station' @ Heysham GSP,FIRM
+T_HEYM27,Heysham 2 Generator 7,NUCLEAR,,660.0,north,Heysham GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Heysham Power Station' @ Heysham GSP,FIRM
+T_HEYM28,Heysham 2 Generator 8,NUCLEAR,,676.152,north,Heysham GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Heysham Power Station' @ Heysham GSP,FIRM
+T_HINB-D,Hinkley Point B Station Demand,,,4.0,excluded,,BMRS name,n/a (excluded),"Not generating plant: BMRS name marks station demand, station supply or a synchronous compensator. Excluded from the Gate 0 MW test only; kept in the event-audit data",EXCLUDED
+T_HIRWN-1,Hirwaun 1,OCGT,,299.0,south,Rhigos 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Hirwaun Power Station' @ Rhigos 400kV Substation,FIRM
+T_HMGTO-1,Humber Offshore Wind Farm BMU1,WIND,,108.0,north,see evidence,"tethys.pnnl.gov, Humber Gateway",diagram node at the written landing point,Grid connection point in Hedon (diagram: north),FIRM
+T_HMGTO-2,Humber Offshore Wind Farm BMU2,WIND,,111.0,north,see evidence,"tethys.pnnl.gov, Humber Gateway",diagram node at the written landing point,Grid connection point in Hedon (diagram: north),FIRM
+T_HOWAO-1,HORNSEA_1A,WIND,,400.0,north,see evidence,"Ofgem, Hornsea One initial transfer value letter (2021) p.2",diagram node at the written landing point,Connects to NGET's Killingholme substation,FIRM
+T_HOWAO-2,HORNSEA_1B,WIND,,400.0,north,see evidence,"Ofgem, Hornsea One initial transfer value letter (2021) p.2",diagram node at the written landing point,Connects to NGET's Killingholme substation,FIRM
+T_HOWAO-3,HORNSEA_1C,WIND,,400.0,north,see evidence,"Ofgem, Hornsea One initial transfer value letter (2021) p.2",diagram node at the written landing point,Connects to NGET's Killingholme substation,FIRM
+T_HOWBO-1,HORNSEA_WF_2A,WIND,,440.0,north,see evidence,"Ofgem, Hornsea Two initial transfer value letter (2023) p.2",diagram node at the written landing point,Connects to NGET's Killingholme substation,FIRM
+T_HOWBO-2,HORNSEA_WF_2B,WIND,,440.0,north,see evidence,"Ofgem, Hornsea Two initial transfer value letter (2023) p.2",diagram node at the written landing point,Connects to NGET's Killingholme substation,FIRM
+T_HOWBO-3,HORNSEA_WF_2C,WIND,,440.0,north,see evidence,"Ofgem, Hornsea Two initial transfer value letter (2023) p.2",diagram node at the written landing point,Connects to NGET's Killingholme substation,FIRM
+T_HOWCO-5,Hornsea_3_PPM5,,,330.0,south,see evidence,"Orsted news, Sep 2025",diagram node at the written landing point,Feeds into the National Grid at Norwich Main,FIRM
+T_HOWCO-6,Hornsea_3_PPM6,,,330.0,south,see evidence,"Orsted news, Sep 2025",diagram node at the written landing point,Feeds into the National Grid at Norwich Main,FIRM
+T_HOWCO-7,Hornsea_3_PPM7,,,330.0,south,see evidence,"Orsted news, Sep 2025",diagram node at the written landing point,Feeds into the National Grid at Norwich Main,FIRM
+T_HOWCO-8,Hornsea_3_PPM8,,,330.0,south,see evidence,"Orsted news, Sep 2025",diagram node at the written landing point,Feeds into the National Grid at Norwich Main,FIRM
+T_HRSTB-1,T_HRSTB-1,OTHER,,52.0,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_HRSTW-1,Harestanes,WIND,,142.3,north,Harestanes West Wind Farm 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Harestanes' at Harestanes West Wind Farm 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_HRTL-1,Hartlepool Generator 1,NUCLEAR,,620.0,north,Hartlepool 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Hartlepool' @ Hartlepool 275kV Substation,FIRM
+T_HRTL-2,Hartlepool Generator 2,NUCLEAR,,620.0,north,Hartlepool 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Hartlepool' @ Hartlepool 275kV Substation,FIRM
+T_HUMR-1,HUMR-1,CCGT,,1283.0,north,Humber Refinery 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Immingham, VPI' @ Humber Refinery 400kV Substation",FIRM
+T_HUMR-2,HUMR-2,,,50.0,north,Humber Refinery 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Immingham, VPI' @ Humber Refinery 400kV Substation",FIRM
+T_HUMR-4,T_HUMR-4,OCGT,,299.0,north,Humber Refinery 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Immingham, VPI' @ Humber Refinery 400kV Substation",FIRM
+T_HUMRD-1,HUMRD-1,,,20.0,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_HUNB-7,Hunterston B Generator 7,NUCLEAR,,510.0,north,Hunterston 400/132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Hunterston' at Hunterston 400/132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_HUNB-8,Hunterston B Generator 8,NUCLEAR,,510.0,north,Hunterston 400/132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Hunterston' at Hunterston 400/132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_INCWO-1,T_INCWO-1,WIND,,450.0,north,see evidence,inchcapewind.com,diagram node at the written landing point,"Onshore substation at Cockenzie, East Lothian (Scotland)",FIRM
+T_INCWO-2,T_INCWO-2,WIND,,90.0,north,see evidence,inchcapewind.com,diagram node at the written landing point,"Onshore substation at Cockenzie, East Lothian (Scotland)",FIRM
+T_INCWO-3,T_INCWO-3,WIND,,360.0,north,see evidence,inchcapewind.com,diagram node at the written landing point,"Onshore substation at Cockenzie, East Lothian (Scotland)",FIRM
+T_INCWO-4,T_INCWO-4,WIND,,180.0,north,see evidence,inchcapewind.com,diagram node at the written landing point,"Onshore substation at Cockenzie, East Lothian (Scotland)",FIRM
+T_INDQ-1,Gas Turbine,OCGT,,140.08,south,Indian Queens 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Indian Queens' @ Indian Queens 400kV Substation,FIRM
+T_INDQB-1,INDIAN QUEENS BESS,OTHER,,47.5,south,Indian Queens 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Indian Queens' @ Indian Queens 400kV Substation,FIRM
+T_IRNAB-1,Iron Acton,OTHER,,121.0,south,132kV bay at Iron Acton Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Iron Acton' @ 132kV bay at Iron Acton Substation,FIRM
+T_JGPR-1,High Marnham JGPEARS,BIOMASS,,13.0,north,High Marnham 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'JG Pears' @ High Marnham 275kV Substation,FIRM
+T_KEAD-1,KGL CCGT 1,CCGT,,764.0,north,Keadby 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Keadby II' @ Keadby 400kV Substation,FIRM
+T_KEAD-2,Keadby-2 Main,CCGT,,890.0,north,Keadby 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Keadby II' @ Keadby 400kV Substation,FIRM
+T_KEADGT-3,KGL GT 3,OCGT,,30.0,north,Keadby 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Keadby (GT)' @ Keadby 400kV Substation,FIRM
+T_KEMB-1,Pivot Power Kemsley,OTHER,,50.524,south,Kemsley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Kemsley' @ Kemsley 400kV Substation,FIRM
+T_KENNW-1,Kennoxhead Wind Farm,WIND,,60.0,north,Middlemuir Wind Farm Collector Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Kennoxhead Wind Farm Extension' at Middlemuir Wind Farm Collector Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_KILBW-1,KILBW,WIND,,68.51,north,Kilbraur Wind Farm Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Kilbraur' @ Kilbraur Wind Farm Substation,FIRM
+T_KILLPG-1,T_KILLPG-1,CCGT,,311.0,north,Killingholme 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Killingholme' @ Killingholme 400kV Substation,FIRM
+T_KILLPG-2,T_KILLPG-2,CCGT,,316.0,north,Killingholme 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Killingholme' @ Killingholme 400kV Substation,FIRM
+T_KILSB-1,T_KILSB-1,,,52.952,north,Kilmarnock South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Kilmarnock South' @ Kilmarnock South 400kV Substation,FIRM
+T_KILSB-2,T_KILSB-2,,,51.894,north,Kilmarnock South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Kilmarnock South' @ Kilmarnock South 400kV Substation,FIRM
+T_KILSB-3,T_KILSB-3,,,53.734,north,Kilmarnock South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Kilmarnock South' @ Kilmarnock South 400kV Substation,FIRM
+T_KILSB-4,T_KILSB-4,,,51.904,north,Kilmarnock South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Kilmarnock South' @ Kilmarnock South 400kV Substation,FIRM
+T_KILSB-5,T_KILSB-5,,,50.856,north,Kilmarnock South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Kilmarnock South' @ Kilmarnock South 400kV Substation,FIRM
+T_KILSB-6,T_KILSB-6,,,51.226,north,Kilmarnock South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Zenobe Kilmarnock South' @ Kilmarnock South 400kV Substation,FIRM
+T_KILSD-1,T_KILSD-1,,,0.395,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_KILSD-2,T_KILSD-2,,,0.36,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_KILSD-3,T_KILSD-3,,,0.363,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_KILSD-4,T_KILSD-4,,,0.328,excluded,,TEC register,n/a (excluded),Not generating plant: demand unit at a site whose generation has its own BM unit. Excluded from the Gate 0 MW test only; kept in the event-audit data,EXCLUDED
+T_KLGLW-1,Kilgallioch Windfarm,WIND,,228.0,north,Kilgallioch 275kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Kilgallioch Wind Farm' at Kilgallioch 275kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_KLGLW-2,T_KLGLW-2,WIND,,225.0,north,Kilgallioch 275kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Kilgallioch Wind Farm' at Kilgallioch 275kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_KPMRW-1,KYPE MUIR WIND FARM,WIND,,89.0,north,Coalburn 400/132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Kype Muir' at Coalburn 400/132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_KTHLW-1,KEITH HILL WINDFARM,WIND,,4.54,north,Keith Hill 33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Keith Hill Wind Farm' at Keith Hill 33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_KYPEW-1,KYPE MUIR EXT WIND FARM,WIND,,67.0,north,Coalburn 400/132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Kype Muir' at Coalburn 400/132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_LAGA-1,Langage Power Station,CCGT,,905.0,south,Langage 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Langage' @ Langage 400kV Substation,FIRM
+T_LARKB-1,Larks Green Battery Storage,OTHER,,52.0,south,132kV bay at Iron Acton Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Same site as Larks Green Solar (Iron Acton, 99.4 MW battery plus solar) @ 132kV bay at Iron Acton Substation",PROVISIONAL link
+T_LARKS-1,Larks Green Solar,OTHER,,49.9,south,132kV bay at Iron Acton Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Iron Acton', customer Iron Acton Green = BMRS lead party @ 132kV bay at Iron Acton Substation",FIRM
+T_LARYW-1,London Array BMU1,WIND,,171.0,south,see evidence,londonarray.com,diagram node at the written landing point,Onshore substation at Cleve Hill,FIRM
+T_LARYW-2,London Array BMU2,WIND,,171.0,south,see evidence,londonarray.com,diagram node at the written landing point,Onshore substation at Cleve Hill,FIRM
+T_LARYW-3,London Array BMU3,WIND,,171.0,south,see evidence,londonarray.com,diagram node at the written landing point,Onshore substation at Cleve Hill,FIRM
+T_LARYW-4,London Array BMU4,WIND,,191.099,south,see evidence,londonarray.com,diagram node at the written landing point,Onshore substation at Cleve Hill,FIRM
+T_LBAR-1,Little Barford main unit 1,CCGT,,750.0,south,Eaton Socon 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Little Barford' @ Eaton Socon 400kV Substation,FIRM
+T_LBAR-1G,Little Barford OCGT,OCGT,,25.0,south,Eaton Socon 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Little Barford' @ Eaton Socon 400kV Substation,FIRM
+T_LCLTW-1,Lochluichart Windfarm,WIND,,69.0,north,Corriemoillie 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Lochluichart' at Corriemoillie 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_LIMKW-1,Limekiln Wind Farm,WIND,,106.0,north,Limekilns 132/33kV substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Limekiln' at Limekilns 132/33kV substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_LIONB-1,Wilton BESS,OTHER,,50.0,north,Greystones A 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Wilton Lion BESS' @ Greystones A 275kV Substation,FIRM
+T_LIONB-2,Wilton BESS,OTHER,,50.0,north,Greystones A 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Wilton Lion BESS' @ Greystones A 275kV Substation,FIRM
+T_LIONB-3,Wilton BESS,OTHER,,50.0,north,Greystones A 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Wilton Lion BESS' @ Greystones A 275kV Substation,FIRM
+T_LKSDB-1,Lakeside  BESS,OTHER,,105.0,north,Drax 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Lakeside Energy Drax' @ Drax 132kV Substation,FIRM
+T_LNCSW-1,Lincs wind farm offshore BMU1,WIND,,150.0,south,see evidence,tinv.com (Lincs OFTO),diagram node at the written landing point,"Walpole substation, Norfolk",FIRM
+T_LNCSW-2,Lincs wind farm offshore BMU2,WIND,,150.0,south,see evidence,tinv.com (Lincs OFTO),diagram node at the written landing point,"Walpole substation, Norfolk",FIRM
+T_LRDSC-1,Lister Storage 1,OTHER,,1.003,north,Lister Drive 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Lister Drive' @ Lister Drive 132kV Substation,FIRM
+T_LRDSC-2,Lister Storage 2,OTHER,,0.792,north,Lister Drive 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Lister Drive' @ Lister Drive 132kV Substation,FIRM
+T_MEADD-1,Caledonian Paper,,,22.0,north,Meadowhead GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Caledonian Paper Mill (Meadowhead)' at Meadowhead GSP, hosted by SPT (Scotland)",FIRM (Scotland)
+T_MEDP-1,Medway Power,CCGT,,750.0,south,Grain 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Medway Power Station' @ Grain 400kV Substation,FIRM
+T_MIDMW-1,MIDDLE MUIR WIND FARM,WIND,,51.0,north,Middlemuir 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Middle Muir Wind Farm' at Middlemuir 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_MILWW-1,MILWW,WIND,,65.0,north,Millennium GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Millennium Wind' @ Millennium GSP,FIRM
+T_MKFRB-1,Monk Fryston,OTHER,,57.0,north,Monk Fryston 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Monk Fryston Tertiary Connection' @ Monk Fryston 275kV Substation,FIRM
+T_MKHLW-1,Mark Hill,WIND,,53.0,north,Mark Hill 275/132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Mark Hill Wind Farm' at Mark Hill 275/132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_MLBRK-1,Millbrook1,OCGT,,299.0,south,see evidence,Millbrook DCO Grid Connection Statement (EN010068) p.7,diagram node at the written landing point,Tee-in to the Sundon-Grendon 400kV line; both ends south on the diagram,FIRM
+T_MNFRB-1,Monk Fryston BESS BMU-1,OTHER,,80.0,north,Monk Fryston 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Monk Fryston Tertiary Connection' @ Monk Fryston 275kV Substation,FIRM
+T_MNFRB-2,Monk Fryston BESS BMU-2,OTHER,,80.0,north,Monk Fryston 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Monk Fryston Tertiary Connection' @ Monk Fryston 275kV Substation,FIRM
+T_MNFRB-3,Monk Fryston BESS BMU-3,OTHER,,80.0,north,Monk Fryston 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Monk Fryston Tertiary Connection' @ Monk Fryston 275kV Substation,FIRM
+T_MNFRB-4,Monk Fryston BESS BMU-4,OTHER,,80.0,north,Monk Fryston 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Monk Fryston Tertiary Connection' @ Monk Fryston 275kV Substation,FIRM
+T_MOWEO-1,Moray East OWF1,WIND,,300.0,north,New Deer 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Moray East Offshore Wind Farm' at New Deer 400kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_MOWEO-2,Moray East OWF2,WIND,,300.0,north,New Deer 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Moray East Offshore Wind Farm' at New Deer 400kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_MOWEO-3,Moray East OWF3,WIND,,300.0,north,New Deer 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Moray East Offshore Wind Farm' at New Deer 400kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_MOWWO-1,Moray West OWF1,WIND,,215.0,north,Moray Firth 220/33kV Platform 1 & 2 Offshore Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Moray West Offshore Windfarm' at Moray Firth 220/33kV Platform 1 & 2 Offshore Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_MOWWO-2,Moray West OWF2,WIND,,215.0,north,Moray Firth 220/33kV Platform 1 & 2 Offshore Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Moray West Offshore Windfarm' at Moray Firth 220/33kV Platform 1 & 2 Offshore Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_MOWWO-3,Moray West OWF3,WIND,,143.0,north,Moray Firth 220/33kV Platform 1 & 2 Offshore Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Moray West Offshore Windfarm' at Moray Firth 220/33kV Platform 1 & 2 Offshore Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_MOWWO-4,Moray West OWF4,WIND,,287.0,north,Moray Firth 220/33kV Platform 1 & 2 Offshore Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Moray West Offshore Windfarm' at Moray Firth 220/33kV Platform 1 & 2 Offshore Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_MRWD-1,Marchwood Power Ltd,CCGT,,920.0,south,Marchwood 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Marchwood' @ Marchwood 400kV Substation,FIRM
+T_MYGPW-1,Minnygap Wind Farm,WIND,,25.0,north,Moffat 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Minnygap' at Moffat 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_NANT-1,Nant,NPSHYD,,20.0,north,Nant 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Nant' at Nant 132kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_NLSSC-1,Neilston,,,3.476,north,Neilston 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Neilston 132' at Neilston 132kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_NLSTB-1,Neilston Battery 1,OTHER,,50.0,north,Neilston 132kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Neilston 132' at Neilston 132kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_NNGAO-1,Neart Na Gaiothe WF 1,WIND,,224.0,north,Neart Na Gaoithe 220/66KV Offshore Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Neart Na Gaoithe Offshore Wind Farm' at Neart Na Gaoithe 220/66KV Offshore Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_NNGAO-2,Neart Na Gaiothe WF 2,WIND,,224.0,north,Neart Na Gaoithe 220/66KV Offshore Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Neart Na Gaoithe Offshore Wind Farm' at Neart Na Gaoithe 220/66KV Offshore Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_NOKYW-1,North Kyle Wind Farm-1,WIND,,106.0,north,North Kyle 132/33kV substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'North Kyle New Cumnock' at North Kyle 132/33kV substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_NOKYW-2,North Kyle Wind Farm-2,WIND,,106.0,north,North Kyle 132/33kV substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'North Kyle New Cumnock' at North Kyle 132/33kV substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_NTRVB-1,Native River,OTHER,,57.0,north,Capenhurst 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Native River (Capenhurst)' @ Capenhurst 275kV Substation,FIRM
+T_NURSB-1,Nursling Battery Storage,,,48.976,south,Nursling 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Nursling Tertiary' @ Nursling 400kV Substation,FIRM
+T_NWPTB-1,T_NWPTB-1,,,120.0,south,Uskmouth 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Uskmouth - New Connection', customer AW1 Energy Storage = BMRS lead party @ Uskmouth 132kV Substation",FIRM
+T_OCHLB-1,Ocker Hill,OTHER,,58.0,north,Ocker Hill 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Ocker Hill Tertiary Connection' @ Ocker Hill 275kV Substation,FIRM
+T_OMNDW-1,Ormonde Energy Limited 1,WIND,,150.76,north,see evidence,"offshorewind.biz, 26 Apr 2011",diagram node at the written landing point,Heysham onshore substation,FIRM
+T_PEHE-1,Peterhead Block 1,CCGT,,1200.0,north,Peterhead GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Peterhead' at Peterhead GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_PEMB-11,Pembroke Unit 11,CCGT,,475.0,south,Pembroke 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Pembroke Power Station' @ Pembroke 400kV Substation,FIRM
+T_PEMB-21,Pembroke Unit 21,CCGT,,475.0,south,Pembroke 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Pembroke Power Station' @ Pembroke 400kV Substation,FIRM
+T_PEMB-31,Pembroke Unit 31,CCGT,,475.0,south,Pembroke 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Pembroke Power Station' @ Pembroke 400kV Substation,FIRM
+T_PEMB-41,Pembroke Unit 41,CCGT,,475.0,south,Pembroke 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Pembroke Power Station' @ Pembroke 400kV Substation,FIRM
+T_PEMB-51,Pembroke Unit 51,CCGT,,475.0,south,Pembroke 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Pembroke Power Station' @ Pembroke 400kV Substation,FIRM
+T_PGBIW-1,Pogbie WF,WIND,,10.0,north,Pogbie 33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Pogbie Wind Farm' at Pogbie 33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_PINFB-1,T_PINFB-1,OTHER,,27.08,north,Capenhurst 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Capenhurst 275KV Substation', customer Zenobe Capenhurst = BMRS lead party @ Capenhurst 275kV Substation",FIRM
+T_PINFB-2,T_PINFB-2,OTHER,,26.0,north,Capenhurst 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Capenhurst 275KV Substation', customer Zenobe Capenhurst = BMRS lead party @ Capenhurst 275kV Substation",FIRM
+T_PINFB-3,T_PINFB-3,OTHER,,26.0,north,Capenhurst 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Capenhurst 275KV Substation', customer Zenobe Capenhurst = BMRS lead party @ Capenhurst 275kV Substation",FIRM
+T_PINFB-4,T_PINFB-4,OTHER,,26.0,north,Capenhurst 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Capenhurst 275KV Substation', customer Zenobe Capenhurst = BMRS lead party @ Capenhurst 275kV Substation",FIRM
+T_PLOEW-1,PENCLOE WIND 1,WIND,,81.0,north,Pencloe 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Pencloe Windfarm' at Pencloe 132/33kV Substation, hosted by SPT (Scotland)",FIRM (Scotland)
+T_PNYCW-1,PNYCW-1 Export,WIND,,228.0,south,Rhigos 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Pen Y Cymoedd' @ Rhigos 400kV Substation,FIRM
+T_POOBD-1,T_POOBD-1,,,5.5,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_PRSTW-1,Priestgill WF,WIND,,43.63,north,Elvanfoot substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Priestgill Wind Farm' @ Elvanfoot substation,FIRM
+T_RAVED-1,Corus Dalzell,,,13.85,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_RCBKO-1,RACE_BANK_Z01,WIND,,284.0,south,see evidence,Ofgem Race Bank PIM (2016) p.6,diagram node at the written landing point,Connects to Walpole 400kV,FIRM
+T_RCBKO-2,RACE_BANK_Z02,WIND,,290.0,south,see evidence,Ofgem Race Bank PIM (2016) p.6,diagram node at the written landing point,Connects to Walpole 400kV,FIRM
+T_RICHB-1,Richborough Energy Park 1,OTHER,,49.9,south,Richborough 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Richborough 1' @ Richborough 400kV Substation,FIRM
+T_RICHB-2,Richborough Energy Park 2,OTHER,,49.9,south,Richborough 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Richborough 1' @ Richborough 400kV Substation,FIRM
+T_RMPNO-1,Rampion Offshore Wind BMU 1,WIND,,200.1,south,see evidence,Ofgem Rampion PIM,diagram node at the written landing point,Bolney 400kV,FIRM
+T_RMPNO-2,Rampion Offshore Wind BMU 2,WIND,,213.0,south,see evidence,Ofgem Rampion PIM,diagram node at the written landing point,Bolney 400kV,FIRM
+T_ROCK-1,Rocksavage Power Station,CCGT,,810.0,north,Rocksavage 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Rocksavage' @ Rocksavage 400kV Substation,FIRM
+T_RREW-1,T_RREW-1,WIND,,114.293,north,see evidence,"power-technology.com, Robin Rigg",diagram node at the written landing point,"Connects to the local distribution system near Seaton, Cumbria (North West group, wholly north)",PROVISIONAL
+T_RRWW-1,T_RRWW-1,WIND,,90.838,north,see evidence,"power-technology.com, Robin Rigg",diagram node at the written landing point,as T_RREW,PROVISIONAL
+T_RTHSC-1,Rothienorman,,,2.095,north,Rothienorman 400kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Rothienorman Sync Comp' at Rothienorman 400kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_RYHPS-1,T_RYHPS-1,CCGT,,720.98,south,Rye House GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Rye House' @ Rye House GSP,FIRM
+T_SAKNW-1,Sandy Knowe Wind Farm,WIND,,87.0,north,Sandyknowe 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Sandy Knowe Wind Farm' at Sandyknowe 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_SANDB-1,Sheaf BESS,,,249.0,south,Richborough 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Sheaf Energy', customer Sheaf Energy Ltd = BMRS lead party (TEC status Consents Approved) @ Richborough 400kV Substation",FIRM
+T_SANQW-1,SANQUHAR,WIND,,32.08,north,Sanquhar 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Sanquhar Wind Farm' at Sanquhar 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_SANQW-2,Sanquhar Wind Farm Unit 1,WIND,,83.4,north,Sanquhar 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Sanquhar Wind Farm' at Sanquhar 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_SANQW-3,Sanquhar Wind Farm Unit 2,WIND,,186.0,north,Sanquhar 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Sanquhar Wind Farm' at Sanquhar 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_SCCL-1,Unit 1,CCGT,,408.2,north,Saltend South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Saltend' @ Saltend South 400kV Substation,FIRM
+T_SCCL-2,Unit 2,CCGT,,409.1,north,Saltend South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Saltend' @ Saltend South 400kV Substation,FIRM
+T_SCCL-3,Unit 3,CCGT,,409.3,north,Saltend South 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Saltend' @ Saltend South 400kV Substation,FIRM
+T_SEAB-1,Seabank Power Module,CCGT,,830.0,south,Seabank 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Seabank' @ Seabank 400kV Substation,FIRM
+T_SEAB-2,Seabank Power Module 2,CCGT,,406.0,south,Seabank 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Seabank' @ Seabank 400kV Substation,FIRM
+T_SEEL-1,Spalding Energy Expansion Ltd,OCGT,,300.0,north,Spalding North 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Spalding Energy Expansion' @ Spalding North 400kV Substation,FIRM
+T_SGRWO-1,Seagreen1 Offshore WF 1,WIND,,358.0,north,Tealing 275/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Seagreen 1 Offshore Wind Farm' at Tealing 275/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SGRWO-2,Seagreen1 Offshore WF 2,WIND,,220.0,north,Tealing 275/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Seagreen 1 Offshore Wind Farm' at Tealing 275/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SGRWO-3,Seagreen1 Offshore WF 3,WIND,,374.618,north,Tealing 275/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Seagreen 1 Offshore Wind Farm' at Tealing 275/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SGRWO-4,Seagreen1 Offshore WF 4,WIND,,140.0,north,Tealing 275/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Seagreen 1 Offshore Wind Farm' at Tealing 275/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SGRWO-5,Seagreen1 Offshore WF 5,WIND,,300.0,north,Tealing 275/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Seagreen 1 Offshore Wind Farm' at Tealing 275/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SGRWO-6,Seagreen1 Offshore WF 6,WIND,,380.0,north,Tealing 275/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Seagreen 1 Offshore Wind Farm' at Tealing 275/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SHBA-1,SOUTH HUMBER BANK P/S PHASE 1,CCGT,,821.4,north,South Humber Bank 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'South Humber Bank' @ South Humber Bank 400kV Substation,FIRM
+T_SHBA-2,SOUTH HUMBER BANK P/S PHASE 2,CCGT,,580.0,north,South Humber Bank 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'South Humber Bank' @ South Humber Bank 400kV Substation,FIRM
+T_SHBA-3,T_SHBA-3,,,821.4,north,South Humber Bank 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'South Humber Bank' @ South Humber Bank 400kV Substation,FIRM
+T_SHRSW-1,Sheringham Shoal Unit 1,WIND,,158.4,south,see evidence,sheringhamshoal.co.uk,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Substation at Salle (UKPN EPN area; all EPN GSPs south),PROVISIONAL: Salle GSP not named
+T_SHRSW-2,Sheringham Shoal Unit 2,WIND,,158.4,south,see evidence,sheringhamshoal.co.uk,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Substation at Salle (UKPN EPN area; all EPN GSPs south),PROVISIONAL: Salle GSP not named
+T_SIZB-1,Sizewell B Genrator 1,NUCLEAR,,656.92,south,Sizewell 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sizewell B' @ Sizewell 400kV Substation,FIRM
+T_SIZB-2,Sizewell B Genrator 2,NUCLEAR,,630.0,south,Sizewell 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sizewell B' @ Sizewell 400kV Substation,FIRM
+T_SLOY-2,Sloy G2,NPSHYD,,41.0,north,Sloy GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Sloy G1 and G4' at Sloy GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SLOY-3,Sloy G3,NPSHYD,,41.46,north,Sloy GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Sloy G1 and G4' at Sloy GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SOFOW-11,Sofia Offshore Wind BMU 1,WIND,,457.0,north,Lackenby 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sofia Offshore Wind Farm' @ Lackenby 400kV Substation,FIRM
+T_SOFOW-12,Sofia Offshore Wind BMU 2,WIND,,457.0,north,Lackenby 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sofia Offshore Wind Farm' @ Lackenby 400kV Substation,FIRM
+T_SOFOW-21,Sofia Offshore Wind BMU 3,WIND,,457.0,north,Lackenby 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sofia Offshore Wind Farm' @ Lackenby 400kV Substation,FIRM
+T_SOFOW-22,Sofia Offshore Wind BMU 4,WIND,,457.0,north,Lackenby 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sofia Offshore Wind Farm' @ Lackenby 400kV Substation,FIRM
+T_SOKYW-1,South Kyle Wind Farm,WIND,,426.916,north,New Cumnock 275/132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'South Kyle Wind Farm' at New Cumnock 275/132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_SPLN-1,Spalding Power Station,CCGT,,950.0,north,Spalding North 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Spalding' @ Spalding North 400kV Substation,FIRM
+T_STAY-1,Staythorpe Unit 1,CCGT,,464.0,north,Staythorpe 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Staythorpe C' @ Staythorpe 400kV Substation,FIRM
+T_STAY-2,Staythorpe Unit 2,CCGT,,464.0,north,Staythorpe 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Staythorpe C' @ Staythorpe 400kV Substation,FIRM
+T_STAY-3,Staythorpe Unit 3,CCGT,,464.0,north,Staythorpe 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Staythorpe C' @ Staythorpe 400kV Substation,FIRM
+T_STAY-4,Staythorpe Unit 4,CCGT,,464.0,north,Staythorpe 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Staythorpe C' @ Staythorpe 400kV Substation,FIRM
+T_STLGW-1,Stronelairg Windfarm 1,WIND,,108.0,north,Stronelairg 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Stronelairg' at Stronelairg 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_STLGW-2,Stronelairg Windfarm 2,WIND,,108.0,north,Stronelairg 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Stronelairg' at Stronelairg 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_STLGW-3,Stronelairg Windfarm 3,WIND,,108.0,north,Stronelairg 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Stronelairg' at Stronelairg 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_STRNW-1,Strathy North Wind Farm 1,WIND,,70.0,north,Strathy North 132/33kV Substation,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Strathy North Wind' at Strathy North 132/33kV Substation, hosted by SHET (Scotland)",FIRM (Scotland)
+T_SUNDB-1,SUNDON BESS,OTHER,,50.246,south,Sundon 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sundon Pivoted Power' @ Sundon 400kV Substation,FIRM
+T_SUTB-1,BMUid for Sutton Bridge Power,CCGT,,850.0,south,Walpole 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sutton Bridge' @ Walpole 400kV Substation,FIRM
+T_SUTBS-1,Sutton Bridge Solar Farm,OTHER,,49.419,south,Walpole 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Sutton Bridge' @ Walpole 400kV Substation,FIRM
+T_SVRP-10,Dong Energy Severn Power Ut 10,CCGT,,425.0,south,Uskmouth 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Severn Power' @ Uskmouth 275kV Substation,FIRM
+T_SVRP-20,Dong Energy Severn Power Ut 20,CCGT,,425.0,south,Uskmouth 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Severn Power' @ Uskmouth 275kV Substation,FIRM
+T_TDBNW-1,Toddleburn,WIND,,31.6,north,Toddleburn 33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Toddleburn Wind Farm' at Toddleburn 33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_TEBWB-1,Tebworth BESS Power Park,,,39.9,south,Sundon GSP,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Sundon', 39.9 MW storage = BMRS 39.9 MW; same Tebworth site as T_TEBWS @ Sundon GSP",PROVISIONAL link
+T_TEBWS-1,Tebworth PV Power Park,OTHER,,45.928,south,Sundon GSP,TEC register,tec_sites_sides_draft.csv (diagram),Customer Sundon Green Ltd = BMRS lead party @ Sundon GSP,FIRM
+T_THNTO-1,Thanet Offshore Wind Limited 1,WIND,,287.699,south,see evidence,UKPN ECR,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Thanet at Richborough/Sellindge 132kV,FIRM
+T_THNTO-2,Thanet Offshore Wind Limited 2,WIND,,230.159,south,see evidence,UKPN ECR,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Thanet at Richborough/Sellindge 132kV,FIRM
+T_THUPG-1,T_THUPG-1,OTHER,,180.0,south,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Both 'Thurrock Power Station' rows at Tilbury 275kV; BMU ID THUPG,PROVISIONAL link
+T_THUPG-2,T_THUPG-2,OTHER,,170.0,south,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Both 'Thurrock Power Station' rows at Tilbury 275kV; BMU ID THUPG,PROVISIONAL link
+T_THUPG-3,T_THUPG-3,OTHER,,100.0,south,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Both 'Thurrock Power Station' rows at Tilbury 275kV; BMU ID THUPG,PROVISIONAL link
+T_THURB-1,T_THURB-1,OTHER,,100.0,south,Tilbury 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Thurrock Power Station' @ Tilbury 275kV Substation,FIRM
+T_THURB-2,T_THURB-2,OTHER,,100.0,south,Tilbury 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Thurrock Power Station' @ Tilbury 275kV Substation,FIRM
+T_THURB-3,T_THURB-3,OTHER,,100.0,south,Tilbury 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Thurrock Power Station' @ Tilbury 275kV Substation,FIRM
+T_TKNEW-1,Triton Knoll OSP East 1,WIND,,412.0,north,see evidence,"Siemens news release, 7 Sep 2018",diagram node at the written landing point,Onshore substation at Bicker Fen (diagram: north),FIRM
+T_TKNWW-1,Triton Knoll OSP west 1,WIND,,412.0,north,see evidence,"Siemens news release, 7 Sep 2018",diagram node at the written landing point,as T_TKNEW,FIRM
+T_TODSD-1,BS Tod Point Supply,,,2.0,excluded,,BMRS name,n/a (excluded),"Not generating plant: BMRS name marks station demand, station supply or a synchronous compensator. Excluded from the Gate 0 MW test only; kept in the event-audit data",EXCLUDED
+T_TORN-1,Torness Generator 1,NUCLEAR,,652.0,north,Torness 400/132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Torness' at Torness 400/132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_TORN-2,Torness Generator 2,NUCLEAR,,700.0,north,Torness 400/132kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Torness' at Torness 400/132kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_TRLGW-1,T_TRLGW-1,WIND,,18.742,unassigned,,none,none,No TEC or DNO entry found; GSP group None,NO MATCH
+T_TSREP-1,MGT TEESIDE TEESREP MAIN,BIOMASS,,285.0,north,see evidence,TEC register,diagram nodes around an off-diagram site,"Project 'Tees Renewable Energy Plant' (MGT Teesside) at Teeside Connection Node A 132kV, a site not on the diagram; every Teesside node drawn (Greystones, Lackenby, Saltholme, Tod Point) is north",OFF-DIAGRAM SITE
+T_TWSHW-1,Twenty Shilling Wind Farm,WIND,,37.8,north,Glenglass 132/33kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Twentyshilling Wind Farm' @ Glenglass 132/33kV,FIRM
+T_TYLNB-1,Tye Lane BESS,OTHER,,59.152,south,Bramford 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Same Tye Lane site as T_TYLNS @ Bramford 400kV Substation,PROVISIONAL link
+T_TYLNS-1,Tye Lane Solar,OTHER,,49.9,south,Bramford 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Bramford (Tertiary)', customer Damsongreen Energyfarm = BMRS lead party @ Bramford 400kV Substation",FIRM
+T_USKM-13,Uskmouth 13,BIOMASS,,14.0,south,Uskmouth 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Uskmouth' @ Uskmouth 132kV Substation,FIRM
+T_USKMB-2,Uskmouth Battery Unit 2,OTHER,,57.5,south,Uskmouth 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Uskmouth' @ Uskmouth 132kV Substation,FIRM
+T_USKMB-3,Uskmouth Battery Unit 3,OTHER,,57.5,south,Uskmouth 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Uskmouth' @ Uskmouth 132kV Substation,FIRM
+T_USKMB-4,Uskmouth Battery Unit 4,OTHER,,57.5,south,Uskmouth 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Uskmouth' @ Uskmouth 132kV Substation,FIRM
+T_USKMB-5,Uskmouth Battery Unit 5,OTHER,,57.5,south,Uskmouth 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Uskmouth' @ Uskmouth 132kV Substation,FIRM
+T_VKNGW-1,Viking Energy Windfarm BMU-1,WIND,,121.8,north,Kergord GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Viking Wind Farm' at Kergord GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_VKNGW-2,Viking Energy Windfarm BMU-2,WIND,,121.8,north,Kergord GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Viking Wind Farm' at Kergord GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_VKNGW-3,Viking Energy Windfarm BMU-3,WIND,,121.8,north,Kergord GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Viking Wind Farm' at Kergord GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_VKNGW-4,Viking Energy Windfarm BMU-4,WIND,,121.8,north,Kergord GSP,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Viking Wind Farm' at Kergord GSP, hosted by SHET (Scotland)",FIRM (Scotland)
+T_WBUGT-1,West Burton GT 01,OCGT,,21.94,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBUGT-4,West Burton GT 04,OCGT,,21.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBUPS-1,West Burton Unit 01,COAL,,484.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBUPS-2,West Burton Unit 02,COAL,,503.7,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBUPS-3,West Burton Unit 03,COAL,,503.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBUPS-4,West Burton Unit 04,COAL,,489.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBURB-1,West Burton B Unit 1,CCGT,,470.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBURB-2,West Burton B Unit 2,CCGT,,470.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBURB-3,West Burton B Unit 3,CCGT,,470.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBURB-41,West Burton B Battery,OTHER,,31.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WBURB-43,West Burton B Battery,OTHER,,31.0,north,West Burton 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'West Burton B' @ West Burton 400kV Substation,FIRM
+T_WDNSO-1,West of Duddon Sands Offshore1,WIND,,197.0,north,see evidence,westofduddonsands.co.uk,diagram node at the written landing point,Heysham substation,FIRM
+T_WDNSO-2,West of Duddon Sands Offshore2,WIND,,201.0,north,see evidence,westofduddonsands.co.uk,diagram node at the written landing point,Heysham substation,FIRM
+T_WDRGW-1,Windy Rig Wind Farm,WIND,,42.8,north,Blackhill 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Windy Rig Wind Farm' at Blackhill 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_WHIHW-1,Whiteside Hill WF,WIND,,27.52,north,Glenglass 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Whiteside Hill Wind Farm' at Glenglass 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_WHILW-1,T_WHILW-1,WIND,,309.0,north,Whitelee Extension 275/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Whitelee Extension' at Whitelee Extension 275/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_WHILW-2,Whitelee Extension,WIND,,206.0,north,Whitelee Extension 275/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Whitelee Extension' at Whitelee Extension 275/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_WHLWB-1,Whitelee 1 Battery,,,50.2,north,Whitelee 275/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Whitelee' at Whitelee 275/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_WILCT-1,ETOL - Wilton Site,BIOMASS,,182.0,north,see evidence,TEC register,diagram nodes around an off-diagram site,"Project 'Wilton' (Sembcorp) at Wilton 66kV, a site not on the diagram; Wilton Lion BESS on the same site is at Greystones A 275kV (north)",OFF-DIAGRAM SITE
+T_WISHB-1,Wishaw BESS,OTHER,,51.0,north,Wishaw 400/275kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Wishaw Energy Storage Facility' at Wishaw 400/275kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_WISHD-1,Wishaw Demand BMU,,,1.0,excluded,,TEC register,n/a (excluded),"Not generating plant: BMRS name marks station demand, station supply or a synchronous compensator. Excluded from the Gate 0 MW test only; kept in the event-audit data",EXCLUDED
+T_WISTW-2,Brockloch Rig 2 WF Exp A,WIND,,61.5,north,Dun Hill 132/33kV,TEC register,Scotland: north of FLOWSTH by construction,"Linked by hand to TEC project 'Windy Standard II (Brockloch Rig) Wind Farm' at Dun Hill 132/33kV, hosted by SPT (Scotland)",FIRM (Scotland)
+T_WLNYO-2,WALNEY_2,WIND,,183.6,north,see evidence,Ofgem Walney Extension PIM (2016) p.5,diagram node at the written landing point,"Middleton 400kV at Heysham (Walney 3 and 4); Walney 2 at Stanah 132kV (offshorewind.biz, 20 Sep 2011), also north",FIRM
+T_WLNYO-3,WALNEY_3,WIND,,345.22,north,see evidence,Ofgem Walney Extension PIM (2016) p.5,diagram node at the written landing point,"Middleton 400kV at Heysham (Walney 3 and 4); Walney 2 at Stanah 132kV (offshorewind.biz, 20 Sep 2011), also north",FIRM
+T_WLNYO-4,WALNEY_4,WIND,,330.0,north,see evidence,Ofgem Walney Extension PIM (2016) p.5,diagram node at the written landing point,"Middleton 400kV at Heysham (Walney 3 and 4); Walney 2 at Stanah 132kV (offshorewind.biz, 20 Sep 2011), also north",FIRM
+T_WLNYO-4,WALNEY_4,WIND,,330.0,north,see evidence,Ofgem Walney Extension PIM (2016) p.5,diagram node at the written landing point,"Middleton 400kV at Heysham (Walney 3 and 4); Walney 2 at Stanah 132kV (offshorewind.biz, 20 Sep 2011), also north",FIRM
+T_WLNYW-1,WALNEY_1,WIND,,182.0,north,see evidence,"Ofgem, KEMA Walney I report (2009) p.13",diagram node at the written landing point,National Grid's 132kV Heysham substation,FIRM
+T_WTGTB-1,Whitegate,OTHER,,58.0,north,Whitegate 275kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Whitegate Tertiary Connection' @ Whitegate 275kV Substation,FIRM
+T_WTMSO-1,WESTERMOST_ROUGH,WIND,,205.0,north,see evidence,Ofgem Westermost Rough PIM (2014) p.2,diagram node at the written landing point,275kV NGET substation at Hedon,FIRM
+T__KYELT003,ASW tremorfa,,,2.0,south,see evidence,NESO GSP-Gnode lookup,diagram node at the written landing point,"Direct connect T__KYELT003 at gnode TREM (Tremorfa, diagram south)",FIRM

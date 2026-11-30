@@ -1,6 +1,6 @@
 # PLAN — What Public Data Can and Cannot Show About Gas Market Power Behind GB Constraints (`constraint-market-power-data`)
 
-*v2.1.3, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
+*v2.1.5, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
 
 Owner: Andy Moran (Heaviside Analytics)
 
@@ -79,7 +79,7 @@ Grades as of 28 November 2026. Rows that cite `dispatch-realisation` take its fi
 
 ### 3.4 Evidence and timing
 
-Gate 0 (§8) supplies two of the grades as numbers: the share of registered MW the hand mapping assigns to a side (row 1b), and the share of near-limit periods with complete records. Both are counts, not values. Part 1 is written after Gate 0 and published before the freeze, so nothing in it can depend on outcome data.
+Gate 0 (§8) supplies two numbers for the grades: the share of registered MW the hand mapping assigns to a side (row 1b), and the share of the baseline window's half-hours with exactly one forecast row for each group (row 1a). Both are counts, not values. Coverage of BMRS records is checked at the scoring run (§8), so Part 1 states it as a later check. Part 1 is written after Gate 0 and published before the freeze, so nothing in it can depend on outcome data.
 
 ### 3.5 Output
 
@@ -117,10 +117,10 @@ Each definition is fixed in `config/preregistration.yaml` before the gate it gov
 Constraint groups come from NESO's **Day Ahead Constraint Flows and Limits** dataset. It gives one forecast flow and one limit per group for each half-hour, made the day before. NESO's network diagrams draw each group's boundary and its positive flow direction.
 
 - **Constraint group:** the units on the side of the boundary that must raise output, or cut demand, when the boundary is near its limit. This is the **relief side**.
-- **Primary group: SEIMPPR23,** an import constraint around London and the South East, as drawn on NESO's October 2026 England and Wales diagram. Its relief side lies inside the boundary. The code runs from 21 April 2024 to date, so it covers both winters (§6) under one definition. Three related codes are excluded: SEIMPPR21 (13–22 June 2024) and SEIMPPR33 (13 August 2025), which were one-offs, and SEIMP, which ended on 20 April 2024. The code and its dates were checked on 28 November 2026. Its boundary, relief side and sign convention stay PROVISIONAL until Gate 0.
+- **Primary group: SEIMPPR23,** an import constraint around London and the South East, as drawn on NESO's October 2026 England and Wales diagram. Its relief side lies inside the boundary. The code runs from 21 April 2024 to date, so it covers both winters (§6) under one definition. Three related codes are excluded: SEIMPPR21 (13–22 June 2024) and SEIMPPR33 (13 August 2025), which were one-offs, and SEIMP, which ended on 20 April 2024. The code and its dates were checked on 28 November 2026. Gate 0 fixed its boundary from the diagram's vector drawing, its relief side and its sign convention (§8).
 - **Negative control: FLOWSTH,** a north–south boundary across England. Its relief side is most of southern England and Wales, so one gas portfolio should almost never be pivotal there. It tests that the pipeline does not find pivotality where none should exist. If FLOWSTH shows a pivotal share above 1% under V0, the pipeline is checked before any other result is reported.
 - **Other groups** in the dataset are export constraints, whose relief side is the rest of the country, or did not exist in the baseline winter. They are not scored.
-- **Direction.** Each group is scored in one direction: the one in which its relief side must raise output. At Gate 0, the dataset's sign convention for each group is recorded from the diagram's arrows, with one example period, before any period is classified.
+- **Direction.** Each group is scored in one direction: the one in which its relief side must raise output. At Gate 0, the dataset's sign convention for each group is fixed from the diagram's arrows alone, a written source (`PIPELINE_RULES.md` §9). Both arrows point into the relief side, so both groups are scored on positive flow. One example period for each group is shown when the method window opens (§5.7, step 7), as an illustration, not as evidence. If the example contradicts the arrows, the arrows are re-read and NESO asked. The sign changes only if a written source shows the first reading was wrong, by a logged decision before the freeze. Whether the dataset's `Limit_MW` is written in the same positive sense stays PROVISIONAL until that example or NESO's reply.
 - **Near-limit period:** a half-hour in which the group's forecast flow, in its scoring direction, is at least 98% of its forecast limit. This is not evidence that the constraint bound on the day; NESO calls the data a day-ahead snapshot that does not track later changes. Because the forecast is fixed before dispatch, NESO's actions on the day cannot change it. NESO publishes no actual half-hourly flows, and no public record ties an action to a named constraint. If such evidence appears before the freeze, it replaces this definition through a logged change. From 22 April 2024 the forecast leaves out NESO's expected relief actions; every period in every window falls after that date.
 - **Missing rows:** a half-hour with no row for the group is missing data, not a half-hour below the limit. It is excluded from every denominator and counted with its reason. On 13–22 June 2024, SEIMPPR23 has no rows on exactly the days its variant SEIMPPR21 ran, so a missing row can mean that another code covered the day. If NESO states that it publishes a group only on days it expects the group to be active, a logged change before the freeze may revise this rule.
 - **Time field:** `Date_ Time GMT_BST` is UK local time. SEIMPPR23's rows per day, counted on 30 November 2026, give 46 on the spring clock changes of 2025 and 2026 and 50 on the autumn change of 2025, as local time requires. Two rules follow:
@@ -187,7 +187,17 @@ No view adjusts for unseen reserve or response contracts. Those contracts would 
 - **peaker:** open-cycle gas turbine or gas reciprocating engine;
 - **not a peaker:** combined-cycle gas turbine.
 
-Gate 0 fixes the tagging rule from BMRS fuel type and plant records, never from output in either window. Whether BMRS separates gas engines from other fuel types is PROVISIONAL. A **peaker portfolio** is a gas portfolio whose gas capacity in the group is all peaking plant. Mixed portfolios count only in the all-gas metric.
+The tag comes from the register entry that Gate 0's hand table links each unit to, never from output in any window:
+
+| Source field | Value | Tag |
+|---|---|---|
+| TEC register, Plant Type | "OCGT (Open Cycle Gas Turbine)", "Gas Reciprocating" | Peaker |
+| TEC register, Plant Type | "CCGT (Combined Cycle Gas Turbine)" | Not a peaker |
+| DNO register, Energy Conversion Technology 1, with Energy Source 1 "Fossil - Gas" | "Gas turbine (OCGT)", "Engine (combustion / reciprocating)" | Peaker |
+| DNO register, as above | "Steam-gas turbine (CCGT)" | Not a peaker |
+| Any | CHP, "Other", "Oil & AGT", or a type list mixing gas with storage | Not tagged; listed with its reason; counts in the all-gas metric only |
+
+BMRS fuel type is a cross-check only. BMRS has no gas-engine type, and most embedded units carry no fuel type (checked 30 November 2026). Where BMRS and the register disagree, the unit is listed and resolved by hand, never by choosing one source. One disagreement was found at Gate 0. Grain's two auxiliary GTs (T_GRAI1G, 30 MW, and T_GRAI4G, 29.67 MW) are OCGT in BMRS. The hand table links both to TEC's Grain project, which is listed as CCGT. They are resolved as not peakers: they are auxiliary GTs within a CCGT complex, not standalone peaking plant. A **peaker portfolio** is a gas portfolio whose gas capacity in the group is all peaking plant. Mixed portfolios count only in the all-gas metric.
 
 ### 5.5 Pivotality
 
@@ -252,7 +262,7 @@ This is the project's own definition of a battery passed over, not NESO's skip m
 4. **Tests fixed.** The event definition and tests E1–E8 are fixed, with every threshold, and committed.
 5. **First prediction.** The expected count of events in each result, for the method window, is written down and committed.
 6. **Window opened.** `method_development.enabled` is set to true by a logged decision. The access module then allows value reads inside that window only, and refuses to start if it overlaps any plan window (`PIPELINE_RULES.md` §16).
-7. **Worked examples.** The method runs on the window. What it teaches may change the event audit's method, by a logged decision before the freeze. It never changes §5.1–5.6 or Gate 0's mapping rules.
+7. **Worked examples.** The method runs on the window. What it teaches may change the event audit's method, by a logged decision before the freeze. One example period for each group shows the sign convention fixed at Gate 0 (§5.1). It never changes §5.1–5.6 or Gate 0's mapping rules, except a sign shown wrong by a written source, as §5.1 states.
 8. **Second prediction, and freeze.** The expected counts for the confirmatory window are written down, saying what the method window taught. Both are frozen with the rest (§8).
 9. **One run** in the scoring run.
 
@@ -281,6 +291,28 @@ This is the project's own definition of a battery passed over, not NESO's skip m
 - NESO's October 2026 England and Wales network diagram.
 
 **Seen for this project, on 30 November 2026:** NESO's skip-rate dataset's file list; the field names of its two Skips Behind Constraints files; and SEIMPPR23's rows per day from 21 April 2024 to 28 November 2026. The day counts show which days in every window, the confirmatory one included, have rows. No flow, limit or skip volume was read.
+
+**Also seen on 30 November 2026, for Gate 0:**
+
+- the forecast dataset's row count for each half-hour of the baseline window, for SEIMPPR23 and FLOWSTH (timestamps and counts only);
+- the vector geometry and labels of NESO's October 2026 diagram;
+- the TEC register: sites, plant types, status and, as reference data, registered MW;
+- UK Power Networks' Embedded Capacity Register and LTDS circuit table; SSEN's Embedded Capacity Register and SEPD LTDS (grid supply points and bus names only);
+- BMRS BM unit reference data, including registered generation capacity;
+- NESO's GSP–Gnode lookup (2018);
+- published landing points of offshore wind farms.
+
+No flow, limit, offer, PN, MEL, MDO, MDB, accepted or metered volume was read.
+
+SEIMPPR23 has 43,784 rows from 21 April 2024 to 28 November 2026. Days with no rows, which §5.1 treats as missing data:
+
+| Window | Days with no rows | Dates |
+|---|---|---|
+| Method development | 9 | 6–13 Nov 2024; 23 Feb 2025 |
+| Baseline | 1 | 16 Nov 2025 |
+| Confirmatory, to 28 Nov 2026 | 3 | 11–13 Nov 2026 |
+
+**Forecast coverage, Gate 0 (30 November 2026).** Rows per half-hour, baseline window. SEIMPPR23 has exactly one row in 6,958 of 7,006 half-hours (99.31%), and FLOWSTH in 6,872 (98.09%). No half-hour has more than one row. FLOWSTH has no rows on 10 and 14 December 2025, or from 00:00 to 18:30 on 26 March 2026.
 
 **Not seen:** any flow or limit value, any unit's BOD, any gas unit's data, and any data after 16 November 2026 beyond the day counts above. The confirmatory window is frozen before any of its data are pulled.
 
@@ -312,20 +344,79 @@ Settings and seeds are committed before the first run. A missed band stops real 
 ## 8. Gates
 
 1. **Gate 0, data feasibility.** Confirm each of these:
-   - **Groups:** the reading of SEIMPPR23 and FLOWSTH, and each one's sign convention from the diagram's arrows, with one example period.
-   - **Substation list:** every transmission substation near each boundary, assigned to a side from NESO's diagram, fixed and committed before any unit is mapped.
-   - **Unit assignment:** transmission-connected units by their connection site in the TEC register. Distribution-connected units, secondary units included, by grid supply point where it can be found; otherwise by grid supply point group, but only where the whole group lies on one side. At least 95% of each group's registered MW must be assigned; the rest are listed.
+   - **Groups:** the reading of SEIMPPR23 and FLOWSTH, and each one's sign convention from the diagram's arrows. The example period follows in the method window (§5.1).
+   - **Substation list:** every transmission substation near each boundary, assigned to a side from NESO's diagram, fixed and committed before any unit is mapped. Boundary lines are taken from the PDF's vector strokes. A substation takes the side of its symbol's centre, never its label.
+   - **Unit assignment:** each BM unit is linked by hand to a register entry, which gives it a site and then a side. There is no fuzzy matching. In order:
+     - Transmission units, by their TEC connection site. Offshore wind, by the onshore landing point named in a written source: an Ofgem OFTO document, the OFTO's or developer's page, or a DCO document.
+     - Distribution units, by the grid supply point in the DNO's Embedded Capacity Register.
+     - A distribution unit whose site postcode comes from a written source (an asset record or the Capacity Market register) takes the GSP of any DNO register entry at the same full postcode. The postcode, not the asset, gives the GSP. Where entries at that postcode sit under different GSPs, the unit is unassigned. Where the register entry's capacity differs from BMRS's, the placement is flagged `PROVISIONAL: ASSET MISMATCH`, but the GSP stands. Where only the postcode district is known, the placement is provisional (`PROVISIONAL: POSTCODE DISTRICT`) and requires every register entry in the district to be under one GSP.
+     - A grid supply point not drawn on the diagram takes the side of the grid supply points it shares substations with in the DNO's LTDS, when all of those agree. Otherwise it is unassigned.
+     - Otherwise, a unit takes its GSP group's side, but only where every GSP that NESO's GSP–Gnode lookup lists in that group, and that the diagram draws, lies on one side.
+       - This holds for six groups wholly south of FLOWSTH and five wholly north, but for none across SEIMPPR23.
+       - East Midlands (`_B`) and Midlands (`_E`) straddle FLOWSTH.
+       - Merseyside & North Wales (`_D`) is not used. The 2018 lookup lists Imperial Park (Newport, South Wales) in it, which is taken to be an error in the lookup, not a placement.
+       - Convention: a GSP not drawn on the diagram, in a group that passes the test, is assumed to lie on the group's side. This is a convention, not a finding.
+     - A transmission unit whose TEC site is not on the diagram, where every node drawn near that site lies on one side, takes that side. It is flagged as an off-diagram site.
+     - A unit with no register entry whose BMRS name is the name of a diagram node takes that node's side, flagged as name-only. This is a weaker written source than a register entry. Adopted but unused at Gate 0: no unit depends on it.
+     - Not counted at all, and listed:
+       - interconnectors and supplier, secondary and virtual units (`I_`, `2__`, `S_`, `V_`, `G_`), which are not plant;
+       - units that are not generating plant, where the BMRS name marks station demand, station supply or a synchronous compensator, or the unit is the demand unit of a site whose generation has its own BM unit. Batteries and pumped storage are generating plant and are never excluded under this heading;
+       - units with no TEC row in any status that a written source shows out of service since before the baseline window.
+
+     These exclusions apply to the Gate 0 MW test only. The units stay in the data used for the event audit (§5.7), where a synchronous compensator such as Rassau may explain an action taken for voltage or inertia.
+
+     **The test.** The share is computed over candidate registered MW: units placed on the relief side plus unassigned units. Units placed off the relief side cannot be on it, so they are left out. At least 95% must be on the relief side. Capacity is BMRS `generationCapacity`, read as reference data.
+
+     **Sensitivities, reported with every result:**
+     - group-rule placements counted as unassigned;
+     - off-diagram-site and name-only placements counted as unassigned;
+     - both together;
+     - each excluded closed or out-of-service unit counted as unassigned;
+     - excluded demand and synchronous-compensator units counted as unassigned at their registered MW;
+     - provisional landing points counted as unassigned.
+
+     The report names every placement or exclusion without which a group fails, and states the margin in MW.
+   - **Bracketed unit (SEIMPPR23).** Enfield (T_EECL-1, 444 MW CCGT, Brimsdown 132kV) has no side, because Brimsdown's circuits run to substations on both sides of SEIMPPR23. It is left out of the 95% and 5% shares. Placed inside, SEIMPPR23 has 99.16% assigned; placed outside, 99.11%. Both pass. Counted as unassigned, it gives 93.62% and fails, so SEIMPPR23's Gate 0 pass depends on the bracket. From the scoring run on, every SEIMPPR23 result is computed twice, once with Enfield inside and once outside, and a result is reported as holding only if it holds in both runs. If a written source later places Brimsdown, that run becomes the main one and the other is kept as a sensitivity.
    - **NESO's mapping:** if NESO shares its own unit-to-group mapping, the hand mapping is compared with it and every difference reported.
-   - **Coverage:** over the baseline winter, at least 95% of near-limit periods must have complete records. A complete record has the forecast flow and limit; BOALF, BOD, PN and MEL for every assigned unit; and MDO for every adopted battery. The rest are listed, never filled. Only counts are read, no values. The confirmatory window is checked the same way, to the same threshold, at the scoring run.
+   - **Forecast coverage:** over the baseline window, at least 95% of half-hours must have exactly one forecast row for each group. The count uses timestamps only. Missing and duplicated half-hours are listed with their reason (§5.1), never filled. Gate 0 counts over all half-hours, not near-limit periods, because finding near-limit periods needs flow and limit values.
+   - **BMRS coverage** is not checked at Gate 0. BMRS has no request that counts records without returning their values, and the access module reads NESO's datasets only. It is checked at the scoring run (item 6).
    - **Unassigned capacity:** at most 5% of each group's registered MW. The scoring run reports a sensitivity with every unassigned unit placed first on the relief side and then off it.
    - **Peaker tags:** the tagging rule (§5.4).
+
+   **Gate 0 results (30 November 2026).**
+
+   | Item | SEIMPPR23 | FLOWSTH |
+   |---|---|---|
+   | Sign convention | Positive flow (arrow into the boundary) | Positive flow (arrow south) |
+   | Substations on the relief side | 40 | 117 |
+   | Forecast coverage | 99.31%, pass | 98.09%, pass |
+   | Relief-side MW assigned | 99.11%, pass (Enfield bracketed; 99.16% with Enfield inside) | 96.42%, pass |
+   | Unassigned MW | 0.89%, pass | 3.58%, pass |
+   | Margin before failing | about 330 MW | about 476 MW |
+   | Excluded, listed | 6.9 MW (Grain synchronous compensator; Dungeness B station demand) | 636 MW (Baglan Bay 532 MW, out of service; Rassau 49 MW; demand units 55 MW) |
+   | Peaker tags | Rule fixed (§5.4) | Rule fixed (§5.4) |
+
+   | Sensitivity | SEIMPPR23 | FLOWSTH |
+   |---|---|---|
+   | Group-rule placements as unassigned | 99.11% (none used) | 93.83%, fails |
+   | Off-diagram-site and name-only placements as unassigned | 99.11% (none used) | 95.03% |
+   | Both | 99.11% | 92.51%, fails |
+   | Baglan Bay counted as unassigned | n/a | 94.84%, fails |
+   | Off-diagram-site placements and Baglan both as unassigned | n/a | 93.49%, fails |
+   | Not-generating units as unassigned at registered MW | 99.02% | 96.10% |
+   | East Anglia Three (landing point from a council page) as unassigned | n/a | 94.29%, fails |
+   | Provisional landing points (Sheringham Shoal, Gunfleet Sands) as unassigned | n/a | 94.89%, fails |
+   | Provisional postcode placements as unassigned (SEIMPPR23: Hutton, the only one on its relief side; FLOWSTH: Hutton, Flitwick, Thame Road) | 98.47% | 95.98% |
+   | Enfield counted as unassigned instead of bracketed | 93.62%, fails | n/a |
+
+   Both groups pass, and both passes rest on stated judgments. SEIMPPR23's pass depends on bracketing Enfield. FLOWSTH's pass depends on the GSP-group rule, on excluding Baglan Bay as out of service, and on East Anglia Three's landing point. Without any one of them, FLOWSTH fails. It also fails if both provisional landing points are refused. FLOWSTH would fail with about 476 MW more unassigned, and SEIMPPR23 with about 330 MW more. Neither group's pass depends on the postcode rule: without it, SEIMPPR23 has 96.04%, and FLOWSTH keeps 96.42%, with those units placed by the GSP-group rule instead.
 
    If SEIMPPR23 fails, version 1 stops at FLOWSTH and reports why. If FLOWSTH fails, version 1 stops.
 2. **Part 1 published.** The answerability note (§3), with Gate 0's counts, before the freeze.
 3. **Event-audit method** (§5.7, steps 3–8): Part 2's definitions committed, tests fixed, first prediction written, window opened by a logged decision, worked examples run, second prediction written. The worked examples are published as Part 1's addendum.
 4. **Gate 1, known answers.** Every band in §7 passes.
 5. **Freeze.** `config/preregistration.yaml` is locked and tagged, with a Zenodo DOI, before any confirmatory data are pulled.
-6. **One scoring run,** after the confirmatory window closes on 31 March 2027, including the event audit.
+6. **One scoring run,** after the confirmatory window closes on 31 March 2027, including the event audit. It starts with a coverage check of the baseline and confirmatory windows: at least 95% of near-limit periods must have complete records. A complete record has the forecast flow and limit; BOALF, BOD, PN and MEL for every assigned unit; and MDO for every adopted battery. The rest are listed, never filled. A group that falls short is handled as a Gate 0 failure: if SEIMPPR23 fails, version 1 reports FLOWSTH alone and says why; if FLOWSTH fails, version 1 stops.
 
 ## 9. Confounders, and how each is handled
 
@@ -384,17 +475,17 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 
 | Source | Use | Status |
 |---|---|---|
-| BMRS: BOD, BOALF with system-action flag, MEL, PN, MDO and MDB, reference data | Offers, acceptances, declarations, units | Checked in `dispatch-realisation`, except BOD and use of the system-action flag |
+| BMRS: BOD, BOALF with system-action flag, MEL, PN, MDO and MDB, reference data | Offers, acceptances, declarations, units | Checked in `dispatch-realisation`, except BOD and use of the system-action flag. Coverage counted at the scoring run (§8) |
 | NESO Day Ahead Constraint Flows and Limits (time field in UK local time, §5.1) | Near-limit periods | Half-hourly day-ahead forecasts of flow and limit for about ten groups at a time; three past years and the current one online. SEIMPPR23 and FLOWSTH cover both windows (codes and dates checked 28 Nov 2026) |
-| NESO network diagrams, England and Wales (Oct 2026) and Scotland | Boundary paths and positive flow direction | Read for the code list; the sides of substations near each boundary to be fixed at Gate 0 |
+| NESO network diagrams, England and Wales (Oct 2026) and Scotland | Boundary paths and positive flow direction | Read 30 Nov 2026. Boundary lines from vector strokes; substation sides fixed at Gate 0 (`data/reference/substation_sides.csv`) |
 | NESO constraint-level skip-rate methodology v1.0 (15 Oct 2026) | Shows NESO maps units to constraints from its Balancing Mechanism constraint definitions | Mapping not published; requested from NESO |
-| Grid supply point and location of each unit | Side of boundary | PROVISIONAL: rule fixed at Gate 0 |
-| NESO boundary definitions (Electricity Ten Year Statement) and TEC register connection sites | Side of smaller boundaries | PROVISIONAL: confirm they allow units to be assigned |
-| BMRS fuel type and plant records | Peaker tag | PROVISIONAL: confirm open-cycle turbines and gas engines can be told apart |
+| Grid supply point and location of each unit | Side of boundary | Rules fixed at Gate 0 (§8). UKPN and SSEN registers and LTDS read for grid supply points; NESO GSP–Gnode lookup (2018) for GSP groups |
+| NESO boundary definitions (Electricity Ten Year Statement) and TEC register connection sites | Side of smaller boundaries | TEC register read 30 Nov 2026 (sites, plant types, registered MW as reference). 185 built England and Wales sites; 134 on the diagram |
+| BMRS fuel type and plant records | Peaker tag | Read 30 Nov 2026. BMRS has no gas-engine type; the tag comes from the register (§5.4) |
 | Company ownership evidence | Parent sensitivity | To be graded, as in I4 |
 | NESO Constraint Breakdown (daily, by category) | Matrix row 1d; context for Part 2's non-energy confounder | Checked 28 Nov 2026 |
 | NESO in-merit files for winter 2024–25 | Cross-check for the event audit's own definition (§5.7) | Checked 30 Nov 2026 by listing the dataset's files: monthly files from December 2024, none for November 2024, so the cross-check covers 1 December 2024 to 31 March 2025. Files up to October 2025 were replaced on 18 November 2025 (`dispatch-realisation` R8); the version read is recorded |
-| NESO, Skips Behind Constraints, unit-level and constraint-level files (published 17 Sept 2026) | Row 1b's basis; context for the event audit | Field names checked 30 Nov 2026. Unit-level: unit, fuel type, month, bid or offer, volumes; no constraint. Constraint-level: constraint and month, with volumes. Both monthly, so neither can cross-check a half-hour. Names and months read 30 Nov 2026 (`cmpd.probe skip-constraints`): December 2024 to August 2026, so the method and baseline windows but not yet the confirmatory one. SEIMPPR23 and FLOWSTH match the forecast dataset's codes; four differ only by separator (GM+SNOW5A, SSE+GRMO, SSE-SP2, SSEN-S for GM_SNOW5A, SSE_GRMO, SSE_SP2, SSEN_S). An explicit name table is fixed at Gate 0, never fuzzy matching (`PIPELINE_RULES.md` §9). An OTHER bucket holds skips NESO assigns to no named constraint |
+| NESO, Skips Behind Constraints, unit-level and constraint-level files (published 17 Sept 2026) | Row 1b's basis; context for the event audit | Name table fixed at Gate 0 (below), plus the existing text |
 | BMRS BOD, BOALF, PN and MEL for winter 2024–25 | Event audit, method window | PROVISIONAL: availability from Elexon's documentation, not by querying |
 | BMRS dynamic data (SEL, NDZ, MZT, MNZT and others) and run rates | Event-audit test E2 | Public through Elexon's API; history to check |
 | NESO skip-rate datasets | Context only | Published at 30-minute, not 5-minute, resolution |
@@ -402,6 +493,7 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | Ofgem TCLC guidance (10 June 2024) and IOLC decision (31 Aug 2023) | Licence context (§10) | Checked 28 Nov 2026 |
 | `dispatch-realisation` `DATA_SOURCES.md` and `ASSUMPTIONS.md` (R5a, P4a, R27, I4) | Matrix rows 2a, 2b and 2d | Checked there; cited, not re-derived |
 | `LITERATURE.md` | Prior work | Checked 28 Nov 2026; unchecked entries marked PROVISIONAL |
+| Offshore landing points (Ofgem OFTO documents, OFTO and developer pages) | Side of offshore wind farms | Read 30 Nov 2026 for 26 farms; Gunfleet Sands and Sheringham Shoal provisional |
 
 ## 13. Timeline
 
@@ -411,7 +503,7 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | Feb 2027 | Part 1 written from Gate 0 and published. Event-audit tests fixed; first prediction; method window opened; worked examples. Synthetic groups and known-answer tests; Gate 1 |
 | Mar 2027 | Part 1 addendum: the worked examples. Second prediction |
 | Before any confirmatory pull | Freeze, tag and DOI |
-| Apr 2027 | Pull confirmatory and baseline data; one scoring run |
+| Apr 2027 | Pull confirmatory and baseline data; coverage check; one scoring run |
 | May 2027 | Write-up |
 
 ## 14. Decision log
@@ -438,3 +530,25 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | 2026-11-30 | v2.1.1: the event audit's cross-check with NESO's skip measure covers the method window from 1 December 2024, since NESO publishes no November 2024 file; the window itself is unchanged. NESO's Skips Behind Constraints files added to the sources, to check by field names. The access module gains a counts-per-day query, and the probe `days` and `fields` commands | File listing of 30 November. The window keeps its dates so that it mirrors the confirmatory window; the event audit's own definition does not depend on NESO's files |
 | 2026-11-30 | v2.1.2: a missing row for a group is missing data, excluded and counted, not a half-hour below the limit. The clock of the constraint dataset's time field is PROVISIONAL until Gate 0. Row 1b's basis records that NESO's unit-level skips file names no constraint. §6 records the metadata read on 30 November, including which confirmatory-window days have rows. The probe lists partial and over days, and reads the constraint names in NESO's skips file | Day counts of 30 November: SEIMPPR23's rows are missing on the exact days its variant ran, so a missing row is not evidence of a quiet day. Two days with more rows than expected fit a fixed 48 rows a day. The confirmatory-window day counts show presence only, and Gate 0 needs them |
 | 2026-11-30 | v2.1.3: the constraint dataset's time field is UK local time. The repeated autumn hour is excluded and counted, as is every duplicated half-hour. NESO's skips file covers December 2024 to August 2026; its constraint names are matched to the forecast codes by an explicit table fixed at Gate 0 | Rows per day, listed on 30 November: 46 on both spring changes and 50 on the 2025 autumn change, as local time requires. This refutes the reading in v2.1.2 that the dataset writes 48 rows every day: its two "over" days were whole days written twice (96 rows), not clock changes. Choosing between duplicate rows would mean reading values, so none is chosen. Four skips-file names differ from the forecast codes only by separator |
+| 2026-11-30 | v2.1.4: BMRS coverage moves from Gate 0 to the scoring run, under the same 95% rule and the same stopping rule. Gate 0 counts forecast coverage over all half-hours in the baseline window, not over near-limit periods | Gate 0 reads counts only. BMRS has no request that counts records without returning their values, and the access module reads NESO's datasets only. Finding near-limit periods needs flow and limit values. Not adopted: (a), a count-only BMRS reader that never stores, logs or prints a value. Values would still reach the process before the freeze, so the guard would mean "values not kept" rather than "values not requested". `dispatch-realisation` has shown that BMRS serves BOALF, PN, MEL and MDO; BOD's history is still to be confirmed from Elexon's documentation (§5.7, step 1). Cost: a coverage failure is now found only after the freeze. The stopping rule is fixed here, so it cannot be tuned to the result |
+| 2026-11-30 | v2.1.4: §6 records SEIMPPR23's 43,784 rows from 21 April 2024 to 28 November 2026, and its days with no rows by window | Counted on 30 November and cited in the handover, but missing from the plan. The plan is the record (`WRITING.md` rule 10) |
+| 2026-11-30 | v2.1.5: Gate 0 forecast coverage counted per half-hour, not per day, by a count-only request (`HalfHourCounts`) and `cmpd.probe coverage`. The 95% minimum is held in `config/preregistration.yaml`. Both groups pass: SEIMPPR23 99.31%, FLOWSTH 98.09% | A day's row count cannot tell a complete day from one with one half-hour missing and another doubled. The new request returns timestamps and counts only, and its reply is rejected if it carries any other field |
+| 2026-11-30 | Each group's sign convention is fixed from the diagram's arrows alone. Both arrows point into the relief side, so both groups are scored on positive flow. The example period moves to the method window (§5.7, step 7), as an illustration. A contradiction there is resolved from a written source, never from the data | The dataset's description states that the arrows show the positive direction of flow. An example period needs a flow value, which the pre-freeze guard refuses outside an opened method window. `PIPELINE_RULES.md` §9 and `CODING.md` §3.3 already take a sign from a written source only. Not adopted: dropping the example, which loses an early check on a misread arrow; showing it after the freeze, which finds a misreading only when the plan can no longer change |
+| 2026-11-30 | Substation sides read from NESO's October 2026 diagram, from the PDF's vector strokes. A substation takes the side of its symbol's centre, never its label. SEIMPPR23: 40 substations inside. FLOWSTH: 117 south | Labels sit wherever there is room: Sutton Bridge's and Market Harborough's lie on the other side of the line from their symbols. Not adopted: treating symbols that touch a line as unassigned, because each one's centre lies clearly on one side |
+| 2026-11-30 | Registered capacity in a register is reference data, readable before the freeze through a `REFERENCE` field role and `ReferenceRows`, which refuses any value field | §8's 95% test needs registered MW. Registered capacity is contracted or declared once, not measured or offered in a half-hour, so it cannot reveal an outcome. Value fields stay behind the guard unchanged |
+| 2026-11-30 | A grid supply point whose node is not on the diagram takes the side of the GSPs it shares substations with in the DNO's LTDS, when all of those lie on one side; otherwise it is unassigned. Brimsdown is unassigned. Mill Hill, Islington and Lodge Road are inside SEIMPPR23. Biggleswade and North Hyde are outside | The LTDS is the only written source that ties these GSPs to their neighbours. Shared substations are mostly normally-open ties, so the rule is a convention, stated as one. Not adopted: asking NESO first, because the unassigned sensitivity already covers a mixed case |
+| 2026-11-30 | The skips-file name table is fixed: 15 names, 11 exact and 4 differing only by separator, with OTHER mapped to no code. A name not in the table stops the run | An explicit table, not fuzzy matching, so a new or renamed constraint is caught rather than guessed |
+| 2026-11-30 | Peaker tags come from TEC Plant Type or the DNO register's technology field, through the hand table. BMRS fuel type is a cross-check only | BMRS has no gas-engine fuel type, and 2,546 of 3,160 units carry no fuel type, so BMRS cannot tag peakers by itself |
+| 2026-11-30 | Unit assignment as in §8: TEC site, written landing point, DNO grid supply point, off-diagram GSP rule, then GSP group. The 95% test is computed over relief-side plus unassigned MW | Every placement has a written source. The denominator leaves out units placed off the relief side, because they cannot be on it |
+| 2026-11-30 | GSP-group rule read as: every GSP that NESO's GSP–Gnode lookup (2018) lists in the group, and that the diagram draws, lies on one side. Off-diagram GSPs in such a group are assumed to share its side, as a convention. `_D` is not used, because the lookup lists Imperial Park in it, taken to be a lookup error. Group-rule placements are carried as a sensitivity. FLOWSTH passes only with this rule (93.83% without) | BMRS gives a unit's GSP group, not its GSP. The lookup is the written source for membership, and only drawn GSPs can be placed on a side. Not adopted: a diagram-only reading, which drops the lookup; a reading over all GSPs, drawn or not, which cannot be tested |
+| 2026-11-30 | A transmission unit whose TEC site is not on the diagram takes the side of the nodes drawn around that site, when all agree, flagged as an off-diagram site. Applies to Teesside REP and Wilton (467 MW, north) | Both have built TEC rows at Teesside sites not drawn on the diagram; every Teesside node drawn is north. Placing them north only removes them from the denominator. On its own the rule is not binding: without it, FLOWSTH has 95.03%. It becomes binding if Baglan is also counted as unassigned (93.49%). Not adopted: leaving such units unassigned, although every node drawn near them lies on one side |
+| 2026-11-30 | Adopted, unused, non-binding: a unit with no register entry whose BMRS name is the name of a diagram node takes that node's side, flagged as name-only. No unit depends on it after Gate 0's searches | It was needed at first for Baglan Bay (532 MW), now excluded as out of service, and for Bicker Fen and Fiddlers Ferry, now linked to TEC rows not yet built. Kept so that a unit found later with only a name has a stated rule rather than an ad hoc one. Not adopted: dropping the rule, which would leave such a unit unassigned with no better source available; the cost of keeping it is one code path no Gate 0 case exercises |
+| 2026-11-30 | Excluded from the Gate 0 MW test, and listed: (a) units that are not generating plant: station demand, station supply, synchronous compensators, and demand units of sites whose generation has its own BM unit; (b) units with no TEC row in any status that a written source shows out of service since before the baseline window. Batteries and pumped storage are never excluded under (a), and none was. The exclusion applies to the Gate 0 MW test only: the units stay in the event-audit data, where a synchronous compensator such as Rassau may explain an action taken for voltage or inertia. FLOWSTH: 636 MW excluded (Baglan Bay 532 MW; Rassau 49 MW; 15 demand units 55 MW). SEIMPPR23: 6.9 MW (Grain synchronous compensator; Dungeness B station demand) | None of these units can raise output on the relief side, so counting them would test the register, not the mapping. Baglan Bay (T_BAGE-1/2) has no TEC row in any status (TEC register, read 30 Nov 2026). Its operator, Baglan Operating Ltd, was placed into Official Receivership (Welsh Government written statement, 24 March 2021). Global Energy Monitor, from ENTSO-E data, shows no output since February 2021 (unit 1) and July 2020 (unit 2) and labels the plant mothballed. Wikipedia says it was demolished, which the other sources do not confirm, so the rule says out of service, not closed. Search limits: the out-of-service search covered Baglan only, the one large unit without a TEC row that was otherwise placed by name. Units placed by a built TEC row were taken as in service. Units placed by a DNO register or the GSP-group rule were not checked for closure; if any are closed, the share is overstated. The not-plant screen scanned all 632 BMRS names for demand, supply, synchronous-compensator and station-transformer wording. Site demand units were picked by hand from unit IDs, after a suffix pattern wrongly caught Keadby and Marchwood. The FLOWSTH pass depends on excluding Baglan: counted as unassigned, FLOWSTH has 94.84%. Sensitivity: demand and synchronous-compensator units counted as unassigned at registered MW give FLOWSTH 96.10% and SEIMPPR23 99.02%, both passes, so their exclusion is not binding. That is not the main treatment, because demand cannot raise output on the relief side. Not adopted: keeping Baglan in the denominator as unassigned, which treats a plant with no grid connection as if its side were unknown |
+| 2026-11-30 | Grain's auxiliary GTs (T_GRAI1G, T_GRAI4G; about 60 MW together) are tagged not peakers. TEC lists their project as CCGT; BMRS lists them as OCGT. Resolved to the register, as §5.4 requires | They are auxiliary GTs within the Grain CCGT complex. The stakes are low: about 60 MW, in a portfolio whose 1,404 MW of CCGT is untagged either way. Not adopted: leaving them unresolved, which §5.4 forbids |
+| 2026-11-30 | Enfield (T_EECL-1, 444 MW) is bracketed for SEIMPPR23: left out of the Gate 0 shares, and every SEIMPPR23 study result computed with Enfield inside and outside, holding only if it holds in both. With Enfield inside, 99.16% is assigned; outside, 99.11%. Counted as unassigned as a sensitivity, 93.62%, a fail. The bracket is binding for Gate 0 | Brimsdown has no written side, but its side is known to be one of two. Both of those runs pass Gate 0; only treating it as having no side at all fails. Not adopted: holding Gate 0 open until NESO replies; recording a fail |
+| 2026-11-30 | Eleven SEIMPPR23 inside units (1,005 MW) added to the hand table after a cross-check against the FLOWSTH table: Thurrock T_THUPG-1/2/3 (450 MW), Sheaf BESS (249 MW), Cleve Hill batteries T_CLVHB-1 to 4 (150 MW), Richborough Energy Park 1 and 2 (100 MW), Bulphan Fen battery (57 MW). Thurrock's T_THUPG units take the same peaker treatment as T_THURB (untagged: gas mixed with storage; counted in the all-gas metric). SEIMPPR23 rose to 96.04% assigned | The SEIMPPR23 table was drawn up before customer-name matching was added for FLOWSTH, so it missed units whose BMRS name does not match a TEC project. The TEC project 'Thurrock Power Station' has 750 MW cumulative, which equals T_THURB (300) plus T_THUPG (450). The T_THUPG link is provisional; its side is firm, because both candidate projects are at Tilbury 275kV. The step for later gates: build every group's candidate list from the full set of BM units, never from one group's table |
+| 2026-11-30 | Gunfleet Sands (T_GNFSW-1/2, 172 MW) placed south of FLOWSTH and outside SEIMPPR23, provisionally. It lands on UKPN's 132kV network at Clacton (tinv.com OFTO page), and Clacton Grid 132kV is under GSP Bramford (UKPN LTDS Table 1). Power-technology and Wikipedia name the farm's substation Cooks Green | Both names are in the Clacton area of UKPN's EPN licence area, and every EPN GSP is south of FLOWSTH. Bramford is outside SEIMPPR23. Provisional because the sources name the substation differently. Counted as unassigned, FLOWSTH has 95.88%; with Sheringham Shoal also unassigned, 94.89% |
+| 2026-11-30 | East Anglia Three (T_EACWO-1/2, 680 MW) is south of FLOWSTH, at Bramford. The link is by lead party: BMRS lead party East Anglia Three Ltd is the TEC customer for project 'East Anglia Three'. The landing point comes from East Suffolk Council's EA1/EA3 page | The FLOWSTH pass depends on this placement: counted as unassigned, FLOWSTH has 94.29%. The council page is a written source but not a register. NESO's TEC row names only the offshore platform. A stronger source, such as the DCO or an OFTO document, would firm it up |
+| 2026-11-30 | A distribution unit whose site postcode comes from a written source takes the GSP of any DNO register entry at the same full postcode. The postcode, not the asset, gives the GSP. Entries at that postcode under different GSPs leave the unit unassigned. A capacity mismatch is flagged `PROVISIONAL: ASSET MISMATCH`, and the GSP stands. A match on the postcode district alone needs every register entry in the district under one GSP, and is flagged `PROVISIONAL: POSTCODE DISTRICT`. Applied to five SEIMPPR23 batteries whose sites come from asset records (Vitreous Labs), the Capacity Market register and Open Infrastructure Map. Dollymans (102 MW): outside, at Rayleigh, firm (exact postcode; register 99.8 MW). Hutton (49 MW): inside, at Warley, asset mismatch (the one entry at CM13 1BZ is 10 MW). Thame Road (49.5 MW): outside, at Amersham, asset mismatch (the one entry at HP17 8NE is 36 MW). Flitwick (40 MW): outside, at Sundon, postcode district (all 8 entries in MK45 under Sundon). Gerrards Cross (20 MW): no register entry at its postcode, so it gets no GSP. For FLOWSTH it takes its GSP group's side (`_H`, south) under the group rule. For SEIMPPR23 it is unassigned, because no GSP group lies wholly on one side of SEIMPPR23 | The five batteries are the units the event audit asks about: a battery near a gas peaker that ran. Placing them now avoids a second mapping later. A postcode is an exact key for the GSP, though not for the asset at that postcode; a postcode district can straddle two GSPs, so it is provisional. All five are batteries, so they stay in the denominator and carry no peaker tag. The rule is not binding: without it, SEIMPPR23 has 96.04% and FLOWSTH keeps 96.42% through the group rule. Sensitivity: the provisional placements counted as unassigned give SEIMPPR23 98.47% (Hutton is the only one on its relief side) and FLOWSTH 95.98%. Not adopted: dropping the rule, which leaves units with known sites unplaced for the event audit; waiting for SSEN's and NGED's registers |
+| 2026-11-30 | Fixed in the FLOWSTH hand table: a fallback placed units north when every TEC row sharing a name word with the unit was hosted in Scotland. It now applies only to units with no BMRS GSP group, and only through a TEC project confirmed by hand (137 units, all Scottish; the SSE hydro cascades link through TEC rows 'part of the <X> Cascade'). GSP groups are read per unit, not per station | The old fallback was a word match, against the no-fuzzy-matching rule. It placed Gerrards Cross (Buckinghamshire) and Wolverhampton West (Midlands) north, and Viking (North East) by a Shetland wind farm. After the fix, Gerrards Cross is south by the group rule, Wolverhampton West (56 MW) is unassigned, and Viking is north by the group rule. E_ARNKB-2 was read with its sibling's group (`_E`); its own is `_A` |
+| 2026-11-30 | Both hand tables carry `side_source`, the source of the side, separate from `source`, the source of the site. They also carry `site` and `quality_flag`, from a fixed list: FIRM, PROVISIONAL with its reason, GROUP RULE, OFF-DIAGRAM SITE, NAME ONLY, NO SIDE with its reason (a known site that gets no side), NO MATCH, BRACKETED, EXCLUDED | The site and its side often come from different sources: a register gives the site, and the diagram gives the side. With thin margins, each placement's confidence must be auditable from the table alone |

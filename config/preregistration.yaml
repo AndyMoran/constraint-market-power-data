@@ -30,3 +30,58 @@ method_development:
 # half-hours must have exactly one forecast row for each group.
 gate0:
   forecast_coverage_min_share: 0.95
+
+  unit_assignment:
+    min_assigned_share: 0.95
+    max_unassigned_share: 0.05
+    denominator: relief_side_plus_unassigned
+    capacity_field: bmrs.generationCapacity   # reference data
+    substation_side: symbol_centre            # never the label
+    rules_in_order:
+      - tec_connection_site
+      - offshore_landing_point_written_source
+      - dno_ecr_grid_supply_point
+      - site_postcode_to_ecr_gsp              # postcode gives the GSP; split postcode = unassigned; capacity mismatch = PROVISIONAL: ASSET MISMATCH; district only = PROVISIONAL: POSTCODE DISTRICT
+      - off_diagram_gsp_by_ltds_neighbours    # unanimous, else unassigned
+      - gsp_group_if_all_drawn_gsps_one_side  # NESO GSP-Gnode lookup 2018
+      - off_diagram_tec_site_by_drawn_neighbours
+      - name_only_diagram_node
+    gsp_group_rule:
+      lookup: NESO GSP-Gnode-Direct Connect-Region Lookup 20181031
+      groups_excluded: {_D: "lookup lists Imperial Park (Newport) in _D; taken as a lookup error"}
+      off_diagram_gsp_convention: "assumed to share the group's side"
+    not_counted:
+      prefixes: [I_, 2__, S_, V_, G_]
+      not_generating_plant: "station demand, station supply, synchronous compensator, site demand unit; never batteries or pumped storage"
+      out_of_service: "no TEC row in any status, and a written source shows no output since before the baseline window"
+      scope: gate0_mw_test_only            # units stay in event-audit data
+    bracketed_units:
+      SEIMPPR23: [T_EECL-1]                 # out of the Gate 0 shares; study results computed inside and outside, must hold in both
+    sensitivities: [group_rule_as_unassigned, off_diagram_and_name_only_as_unassigned, both, out_of_service_as_unassigned, not_generating_at_registered_mw, provisional_landing_points_as_unassigned, postcode_placements_as_unassigned]
+    hand_table_columns:                    # every column the MW test and the peaker tag read
+      reference: [bmu_id, bmrs_name, bmrs_fuel_type, bmrs_gsp_group, generation_capacity_mw]
+      placement: [side, site, source, side_source, evidence, quality_flag]
+      peaker: [register_plant_type, peaker_tag]   # SEIMPPR23 table; FLOWSTH needs no peaker tag
+    quality_flags: [FIRM, "PROVISIONAL: <reason>", GROUP RULE, OFF-DIAGRAM SITE, NAME ONLY, "NO SIDE: <reason>", NO MATCH, BRACKETED, EXCLUDED]
+    report_binding_judgments: true         # name each placement or exclusion without which a group fails
+  hand_tables:
+    SEIMPPR23: data/reference/bmu_hand_table_seimppr23.csv
+    FLOWSTH: data/reference/bmu_hand_table_flowsth.csv
+
+skips_name_table:
+  BOLSELEX1: BOLSELEX1
+  CANDUNEX: CANDUNEX
+  DRESHEX1: DRESHEX1
+  ESTEX: ESTEX
+  ESTEX4: ESTEX4
+  FLOWSTH: FLOWSTH
+  GM+SNOW5A: GM_SNOW5A
+  HARSPNBLY: HARSPNBLY
+  NKILGRMO: NKILGRMO
+  SCOTEX: SCOTEX
+  SEIMPPR23: SEIMPPR23
+  SSE+GRMO: SSE_GRMO
+  SSE-SP2: SSE_SP2
+  SSEN-S: SSEN_S
+  SSHARN3: SSHARN3
+  OTHER: null
