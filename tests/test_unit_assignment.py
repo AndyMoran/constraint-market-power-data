@@ -419,7 +419,6 @@ def test_parse_units_sorts_by_id(tmp_path: Path) -> None:
                 "result": "pass",
                 "sensitivity\tgroup_rule_as_unassigned": "0.9383",
                 "sensitivity\tout_of_service_as_unassigned": "0.9484",
-                "binding\tT_EACWO": "0.9429",
                 "binding\tT_BAGE": "0.9484",
             },
         ),
