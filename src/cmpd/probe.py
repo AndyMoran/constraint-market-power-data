@@ -13,6 +13,7 @@ Run from the repository root:
     uv run python -m cmpd.probe files <dataset-id>
     uv run python -m cmpd.probe skip-constraints
     uv run python -m cmpd.probe tec
+    uv run python -m cmpd.probe unit-assignment SEIMPPR23
 """
 
 from __future__ import annotations
@@ -42,6 +43,13 @@ from cmpd.access import (
     urllib_transport,
 )
 from cmpd.coverage import assess, count_rows, format_report, read_min_share
+from cmpd.unit_assignment import (
+    GROUP_SIDES,
+    read_hand_table,
+    read_settings,
+)
+from cmpd.unit_assignment import assess as assess_units
+from cmpd.unit_assignment import format_report as format_units
 
 CONFIG = Path("config/preregistration.yaml")
 RANGE_KEYS = ("Constraint Group", "first_time", "last_time", "n_rows")
@@ -154,7 +162,7 @@ def main(
     transport: Transport = urllib_transport,
     out: TextIO = sys.stdout,
 ) -> int:
-    """Print metadata: groups' time ranges, rows per day, field names or files."""
+    """Print metadata, or run Gate 0's unit-assignment check from the hand tables."""
     parser = argparse.ArgumentParser(prog="cmpd.probe")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("groups", help="time range and row count per group")
@@ -175,12 +183,23 @@ def main(
     commands.add_parser(
         "tec", help="NESO's TEC register: sites, projects and registered MW"
     )
+    units = commands.add_parser(
+        "unit-assignment",
+        help="Gate 0: the 95% assigned check from a group's hand table (no network)",
+    )
+    units.add_argument("group", choices=sorted(GROUP_SIDES))
     commands.add_parser(
         "skip-constraints",
         help="constraint names in NESO's skips-behind-constraints file, with months",
     )
     args = parser.parse_args(argv)
 
+    if args.command == "unit-assignment":
+        settings = read_settings(repo_root / CONFIG, args.group, repo_root)
+        unit_report = assess_units(read_hand_table(settings), settings)
+        for line in format_units(unit_report):
+            print(line, file=out)
+        return 0
     policy = read_policy(repo_root / CONFIG, repo_root)
     if args.command == "groups":
         request = TimeRangeByCode(CONSTRAINT_FLOWS, "Constraint Group", TIME)
