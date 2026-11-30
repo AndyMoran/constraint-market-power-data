@@ -339,3 +339,78 @@ def test_coverage_command_queries_each_month_for_counts_only(repo: Path) -> None
     assert lines[-1] == "result\tpass"
     assert len(seen) == 2
     assert all("Flow_MW" not in u and "Limit_MW" not in u for u in seen)
+
+
+# --- Reference rows: registered capacity, never a value --------------------------
+
+
+def test_reference_rows_allowed_before_freeze() -> None:
+    from cmpd.access import TEC_REGISTER, ReferenceRows
+
+    request = ReferenceRows(TEC_REGISTER, ("Connection Site", "MW Connected"))
+    prepared = prepare(request, NOT_FROZEN)
+    assert _sql(prepared.url) == (
+        'SELECT "Connection Site", "MW Connected" '
+        'FROM "17becbab-e3e8-473f-b303-3806f43a6a10"'
+    )
+    assert prepared.expected_fields == {"Connection Site", "MW Connected"}
+
+
+def test_reference_rows_refuse_a_value_field_even_after_freeze() -> None:
+    from cmpd.access import ReferenceRows, ValueReadBeforeFreeze
+
+    frozen = AccessPolicy(FreezeState(True, "v1.0-freeze", True), None)
+    request = ReferenceRows(CONSTRAINT_FLOWS, ("Constraint Group", "Flow_MW"))
+    with pytest.raises(ValueReadBeforeFreeze):
+        prepare(request, frozen)
+
+
+@pytest.mark.parametrize("fields", [(), ("Not A Field",)])
+def test_reference_rows_refuse_empty_or_unknown_fields(
+    fields: tuple[str, ...],
+) -> None:
+    from cmpd.access import TEC_REGISTER, ReferenceRows
+
+    with pytest.raises(AccessError):
+        prepare(ReferenceRows(TEC_REGISTER, fields), NOT_FROZEN)
+
+
+def test_reference_reply_with_an_unrequested_field_rejected() -> None:
+    from cmpd.access import TEC_REGISTER, ReferenceRows
+
+    prepared = prepare(ReferenceRows(TEC_REGISTER, ("Connection Site",)), NOT_FROZEN)
+    body = json.dumps(
+        {
+            "success": True,
+            "result": {
+                "fields": [{"id": "Connection Site"}, {"id": "MW Connected"}],
+                "records": [],
+            },
+        }
+    ).encode()
+    with pytest.raises(AccessError, match="unrequested"):
+        parse(body, prepared)
+
+
+def test_tec_command_prints_sorted_rows(repo: Path) -> None:
+    from cmpd.probe import TEC_KEYS
+
+    record = {k: "x" for k in TEC_KEYS}
+    body = json.dumps(
+        {
+            "success": True,
+            "result": {"fields": [{"id": k} for k in TEC_KEYS], "records": [record]},
+        }
+    ).encode()
+    seen: list[str] = []
+
+    def transport(url: str, timeout_s: float) -> Response:
+        seen.append(url)
+        return Response(200, body)
+
+    out = io.StringIO()
+    assert main(["tec"], repo, transport, out) == 0
+    lines = out.getvalue().splitlines()
+    assert lines[0].split("\t") == list(TEC_KEYS)
+    assert len(lines) == 2
+    assert "17becbab" in urllib.parse.unquote(seen[0])

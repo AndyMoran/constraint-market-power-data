@@ -14,10 +14,14 @@ fails, so no request can be made at all.
 CODING §5.10: every query to NESO's CKAN API is built here, from a small set
 of patterns. The distinct-code and time-range patterns ran against NESO's API
 on 28 November 2026, and the dataset-file listing (CKAN's package_show) on
-30 November. Three are not yet recorded as run against it: the daily-count
-query, the half-hour count query and the dated value-row query. Each is
-recorded in DATA_SOURCES.md at its first live use, and any new pattern is
-added here and tested first.
+30 November. Four are not yet recorded as run against it: the daily-count
+query, the half-hour count query, the reference-row query and the dated
+value-row query. Each is recorded in DATA_SOURCES.md at its first live use,
+and any new pattern is added here and tested first.
+
+Registered capacity in a register (the TEC register's MW fields) is reference
+data, not a value column, and may be read before the freeze (PLAN §8, Gate 0's
+share of registered MW). Its fields carry the REFERENCE role.
 """
 
 from __future__ import annotations
@@ -76,6 +80,9 @@ class FieldRole(Enum):
     CODE = "code"
     TIME = "time"
     VALUE = "value"
+    # Registered capacity from a register, not a measured or offered quantity:
+    # readable before the freeze (PLAN §8, Gate 0's share of registered MW).
+    REFERENCE = "reference"
 
 
 @dataclass(frozen=True)
@@ -129,6 +136,33 @@ SKIPS_BEHIND_CONSTRAINTS = ResourceSchema(
         "in_merit_volume_mwh": FieldRole.VALUE,
         "skipped_volume_mwh": FieldRole.VALUE,
         "skip_rate": FieldRole.VALUE,
+    },
+)
+
+
+# NESO, TEC Register. Field names as returned on 30 November 2026. One row
+# per project and stage; MW fields are registered (contracted) capacity, so
+# REFERENCE (PLAN §8, Gate 0 unit assignment).
+TEC_REGISTER = ResourceSchema(
+    name="tec_register",
+    resource_id="17becbab-e3e8-473f-b303-3806f43a6a10",
+    fields={
+        "_id": FieldRole.CODE,
+        "Project Name": FieldRole.CODE,
+        "Customer Name": FieldRole.CODE,
+        "Connection Site": FieldRole.CODE,
+        "Stage": FieldRole.CODE,
+        "MW Connected": FieldRole.REFERENCE,
+        "MW Increase / Decrease": FieldRole.REFERENCE,
+        "Cumulative Total Capacity (MW)": FieldRole.REFERENCE,
+        "MW Effective From": FieldRole.TIME,
+        "Project Status": FieldRole.CODE,
+        "Agreement Type": FieldRole.CODE,
+        "HOST TO": FieldRole.CODE,
+        "Plant Type": FieldRole.CODE,
+        "Project ID": FieldRole.CODE,
+        "Project Number": FieldRole.CODE,
+        "Gate": FieldRole.CODE,
     },
 )
 
@@ -333,6 +367,19 @@ class HalfHourCounts:
 
 
 @dataclass(frozen=True)
+class ReferenceRows:
+    """Every row of named code, time and reference fields. Never a value field.
+
+    PLAN §8, Gate 0: registers such as the TEC register, read whole before the
+    freeze. A VALUE field is refused whatever the freeze state; value rows go
+    through ValueRows.
+    """
+
+    schema: ResourceSchema
+    fields: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class DatasetFiles:
     """The files (resources) a CKAN dataset holds: names and dates, no contents."""
 
@@ -345,6 +392,7 @@ Request = (
     | TimeRangeByCode
     | DailyCounts
     | HalfHourCounts
+    | ReferenceRows
     | ValueRows
     | DatasetFiles
 )
@@ -487,6 +535,22 @@ def prepare(request: Request, policy: AccessPolicy) -> PreparedRequest:
             _sql_url(sql),
             frozenset({"slot", "n_rows"}),
             f"{schema.name}: rows per half-hour for {request.code}",
+        )
+    if isinstance(request, ReferenceRows):
+        if not request.fields:
+            raise AccessError(f"{schema.name}: no fields requested")
+        for field in request.fields:
+            if schema.role(field) is FieldRole.VALUE:
+                raise ValueReadBeforeFreeze(
+                    f"{schema.name}: {field!r} is a value field; "
+                    "reference reads never return one"
+                )
+        columns = ", ".join(_quote_identifier(f) for f in request.fields)
+        sql = f"SELECT {columns} FROM {table}"  # noqa: S608  names checked against schema, quoted
+        return PreparedRequest(
+            _sql_url(sql),
+            frozenset(request.fields),
+            f"{schema.name}: reference rows",
         )
     # ValueRows: the only request that can return a value column.
     for field in request.fields:

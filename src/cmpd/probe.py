@@ -12,6 +12,7 @@ Run from the repository root:
     uv run python -m cmpd.probe fields <resource-id>
     uv run python -m cmpd.probe files <dataset-id>
     uv run python -m cmpd.probe skip-constraints
+    uv run python -m cmpd.probe tec
 """
 
 from __future__ import annotations
@@ -27,10 +28,12 @@ from zoneinfo import ZoneInfo
 from cmpd.access import (
     CONSTRAINT_FLOWS,
     SKIPS_BEHIND_CONSTRAINTS,
+    TEC_REGISTER,
     DailyCounts,
     DatasetFiles,
     FieldNames,
     HalfHourCounts,
+    ReferenceRows,
     ResourceSchema,
     TimeRangeByCode,
     Transport,
@@ -44,6 +47,19 @@ CONFIG = Path("config/preregistration.yaml")
 RANGE_KEYS = ("Constraint Group", "first_time", "last_time", "n_rows")
 SKIP_RANGE_KEYS = ("constraint", "first_time", "last_time", "n_rows")
 FILE_KEYS = ("name", "created", "last_modified", "id")
+TEC_KEYS = (
+    "Connection Site",
+    "Project Name",
+    "Customer Name",
+    "Plant Type",
+    "Project Status",
+    "Stage",
+    "MW Connected",
+    "Cumulative Total Capacity (MW)",
+    "MW Effective From",
+    "HOST TO",
+    "Project ID",
+)
 UK = ZoneInfo("Europe/London")
 TIME = "Date_ Time GMT_BST"
 
@@ -140,6 +156,9 @@ def main(
     files = commands.add_parser("files", help="a NESO dataset's file names and dates")
     files.add_argument("dataset_id")
     commands.add_parser(
+        "tec", help="NESO's TEC register: sites, projects and registered MW"
+    )
+    commands.add_parser(
         "skip-constraints",
         help="constraint names in NESO's skips-behind-constraints file, with months",
     )
@@ -178,6 +197,9 @@ def main(
     elif args.command == "files":
         result = query(DatasetFiles(args.dataset_id), policy, transport)
         lines = format_rows(result.records, FILE_KEYS)
+    elif args.command == "tec":
+        result = query(ReferenceRows(TEC_REGISTER, TEC_KEYS), policy, transport)
+        lines = format_rows(result.records, TEC_KEYS)
     else:
         ranged = TimeRangeByCode(SKIPS_BEHIND_CONSTRAINTS, "constraint", "month")
         records = query(ranged, policy, transport).records
