@@ -67,9 +67,26 @@ TIME = "Date_ Time GMT_BST"
 def format_rows(
     records: Sequence[Mapping[str, object]], keys: tuple[str, ...]
 ) -> list[str]:
-    """Format records as tab-separated lines with a header, sorted."""
-    rows = sorted(tuple(str(record.get(k)) for k in keys) for record in records)
+    """Format records as tab-separated lines with a header, sorted.
+
+    A backslash, tab, carriage return or line feed inside a value is escaped
+    as \\\\, \\t, \\r or \\n, so every record stays on one line with its
+    columns in place.
+    """
+    rows = sorted(
+        tuple(escape_field(str(record.get(k))) for k in keys) for record in records
+    )
     return ["\t".join(keys), *("\t".join(r) for r in rows)]
+
+
+def escape_field(text: str) -> str:
+    """Escape backslash, tab, carriage return and line feed for TSV output."""
+    return (
+        text.replace("\\", "\\\\")
+        .replace("\t", "\\t")
+        .replace("\r", "\\r")
+        .replace("\n", "\\n")
+    )
 
 
 def half_hours_in(day: date) -> int:

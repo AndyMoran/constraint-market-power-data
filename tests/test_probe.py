@@ -180,3 +180,12 @@ def test_skip_constraints_reads_names_and_months_only(repo: Path) -> None:
     assert main(["skip-constraints"], repo, transport, out) == 0
     assert out.getvalue().splitlines()[-1] == "SEIMPPR23\t2025-01\t2026-08\t20"
     assert "skipped_volume" not in seen[0] and "skip_rate" not in seen[0]
+
+
+def test_format_rows_escapes_tabs_and_line_breaks() -> None:
+    """A value holding a tab or line break stays in its own column, on one line."""
+    lines = format_rows(
+        [{"a": "x\ty", "b": "p\nq\r"}, {"a": "back\\slash", "b": "plain"}], ("a", "b")
+    )
+    assert lines == ["a\tb", "back\\\\slash\tplain", "x\\ty\tp\\nq\\r"]
+    assert all(len(line.split("\t")) == 2 for line in lines)
