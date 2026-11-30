@@ -1,6 +1,6 @@
 # PLAN — What Public Data Can and Cannot Show About Gas Market Power Behind GB Constraints (`constraint-market-power-data`)
 
-*v2.1.7, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
+*v2.1.8, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
 
 Owner: Andy Moran (Heaviside Analytics)
 
@@ -349,6 +349,7 @@ Settings and seeds are committed before the first run. A missed band stops real 
    - **Unit assignment:** each BM unit is linked by hand to a register entry, which gives it a site and then a side. There is no fuzzy matching. In order:
      - Transmission units, by their TEC connection site. Offshore wind, by the onshore landing point named in a written source: an Ofgem OFTO document, the OFTO's or developer's page, or a DCO document.
      - Distribution units, by the grid supply point in the DNO's Embedded Capacity Register.
+     - A transmission-contracted unit whose TEC site is a DNO substation takes the grid supply point that the DNO's register gives that substation. Where the register lists the TEC site itself as a grid supply point, the placement is firm. Where the register names the substation only at a lower voltage, the placement is flagged `PROVISIONAL: VIA ECR SUBSTATION`.
      - A distribution unit whose site postcode comes from a written source (an asset record or the Capacity Market register) takes the GSP of any DNO register entry at the same full postcode. The postcode, not the asset, gives the GSP. Where entries at that postcode sit under different GSPs, the unit is unassigned. Where the register entry's capacity differs from BMRS's, the placement is flagged `PROVISIONAL: ASSET MISMATCH`, but the GSP stands. Where only the postcode district is known, the placement is provisional (`PROVISIONAL: POSTCODE DISTRICT`) and requires every register entry in the district to be under one GSP.
      - A grid supply point not drawn on the diagram takes the side of the grid supply points it shares substations with in the DNO's LTDS, when all of those agree. Otherwise it is unassigned.
      - Otherwise, a unit takes its GSP group's side, but only where every GSP that NESO's GSP–Gnode lookup lists in that group, and that the diagram draws, lies on one side.
@@ -374,12 +375,13 @@ Settings and seeds are committed before the first run. A missed band stops real 
      - each excluded closed or out-of-service unit counted as unassigned;
      - excluded demand and synchronous-compensator units counted as unassigned at their registered MW;
      - provisional landing points counted as unassigned;
-     - postcode placements flagged provisional counted as unassigned.
+     - postcode placements flagged provisional counted as unassigned;
+     - placements through a register substation at a lower voltage counted as unassigned.
 
      A sensitivity counts a refused placement as unassigned whichever side it was on, so a refused placement off the relief side enters the denominator.
 
      The report names every placement or exclusion without which a group fails, and states the margin in MW. Firm placements larger than the margin are counted, not named. `python -m cmpd.probe unit-assignment <group>` recomputes every figure here from the committed hand tables and the config.
-   - **Bracketed unit (SEIMPPR23).** Enfield (T_EECL-1, 444 MW CCGT, Brimsdown 132kV) has no side, because Brimsdown's circuits run to substations on both sides of SEIMPPR23. It is left out of the 95% and 5% shares. Placed inside, SEIMPPR23 has 99.16% assigned; placed outside, 99.11%. Both pass. Counted as unassigned, it gives 93.62% and fails, so SEIMPPR23's Gate 0 pass depends on the bracket. From the scoring run on, every SEIMPPR23 result is computed twice, once with Enfield inside and once outside, and a result is reported as holding only if it holds in both runs. If a written source later places Brimsdown, that run becomes the main one and the other is kept as a sensitivity.
+   - **Bracketed unit (SEIMPPR23).** Enfield (T_EECL-1, 444 MW CCGT, Brimsdown 132kV) has no side, because Brimsdown's circuits run to substations on both sides of SEIMPPR23. It is left out of the 95% and 5% shares. Placed inside or outside, SEIMPPR23 has 100.00% assigned, because no other unit is unassigned. Both pass. Counted as unassigned, it gives 94.41% and fails, so SEIMPPR23's Gate 0 pass depends on the bracket. From the scoring run on, every SEIMPPR23 result is computed twice, once with Enfield inside and once outside, and a result is reported as holding only if it holds in both runs. If a written source later places Brimsdown, that run becomes the main one and the other is kept as a sensitivity.
    - **NESO's mapping:** if NESO shares its own unit-to-group mapping, the hand mapping is compared with it and every difference reported.
    - **Forecast coverage:** over the baseline window, at least 95% of half-hours must have exactly one forecast row for each group. The count uses timestamps only. Missing and duplicated half-hours are listed with their reason (§5.1), never filled. Gate 0 counts over all half-hours, not near-limit periods, because finding near-limit periods needs flow and limit values.
    - **BMRS coverage** is not checked at Gate 0. BMRS has no request that counts records without returning their values, and the access module reads NESO's datasets only. It is checked at the scoring run (item 6).
@@ -393,25 +395,26 @@ Settings and seeds are committed before the first run. A missed band stops real 
    | Sign convention | Positive flow (arrow into the boundary) | Positive flow (arrow south) |
    | Substations on the relief side | 40 | 117 |
    | Forecast coverage | 99.31%, pass | 98.09%, pass |
-   | Relief-side MW assigned | 99.11%, pass (Enfield bracketed; 99.16% with Enfield inside) | 96.42%, pass |
-   | Unassigned MW | 0.89%, pass | 3.58%, pass |
-   | Margin before failing | about 330 MW | about 476 MW |
+   | Relief-side MW assigned | 100.00%, pass (Enfield bracketed; 100.00% with Enfield inside) | 98.19%, pass |
+   | Unassigned MW | 0.00%, pass | 1.81%, pass |
+   | Margin before failing | about 395 MW | about 1,060 MW |
    | Excluded, listed | 6.9 MW (Grain synchronous compensator; Dungeness B station demand) | 636 MW (Baglan Bay 532 MW, out of service; Rassau 49 MW; demand units 55 MW) |
    | Peaker tags | Rule fixed (§5.4) | Rule fixed (§5.4) |
 
    | Sensitivity | SEIMPPR23 | FLOWSTH |
    |---|---|---|
-   | Group-rule placements as unassigned | 99.11% (none used) | 93.83%, fails |
-   | Off-diagram-site and name-only placements as unassigned | 99.11% (none used) | 95.03% |
-   | Both | 99.11% | 92.51%, fails |
-   | Baglan Bay counted as unassigned | n/a | 94.84%, fails |
-   | Off-diagram-site placements and Baglan both as unassigned | n/a | 93.49%, fails |
-   | Not-generating units as unassigned at registered MW | 99.02% | 96.10% |
-   | Provisional landing points (Sheringham Shoal, Gunfleet Sands, Robin Rigg) as unassigned | n/a | 94.28%, fails |
-   | Provisional postcode placements (Hutton, Flitwick, Thame Road) as unassigned | 97.32% | 95.98% |
-   | Enfield counted as unassigned instead of bracketed | 93.62%, fails | n/a |
+   | Group-rule placements as unassigned | 100.00% (none used) | 95.75% |
+   | Off-diagram-site and name-only placements as unassigned | 100.00% (none used) | 96.76% |
+   | Both | 100.00% | 94.38%, fails |
+   | Baglan Bay counted as unassigned | n/a | 96.56% |
+   | Off-diagram-site placements and Baglan both as unassigned | n/a | 95.18% |
+   | Not-generating units as unassigned at registered MW | 99.91% | 97.86% |
+   | Provisional landing points (Sheringham Shoal, Gunfleet Sands, Robin Rigg) as unassigned | n/a | 96.02% |
+   | Provisional postcode placements (Hutton, Flitwick, Thame Road) as unassigned | 98.18% | 97.75% |
+   | Register-substation placements (Corby, Fort Dunlop) as unassigned | n/a | 97.12% |
+   | Enfield counted as unassigned instead of bracketed | 94.41%, fails | n/a |
 
-   Both groups pass, and both passes rest on stated judgments. SEIMPPR23's pass depends on bracketing Enfield. FLOWSTH's pass depends on the GSP-group rule and on excluding Baglan Bay as out of service. Without either of them, FLOWSTH fails. It also fails if the provisional landing points are refused. FLOWSTH would fail with about 476 MW more unassigned, and SEIMPPR23 with about 330 MW more. Neither group's pass depends on the postcode rule: without it, SEIMPPR23 has 96.04%, and FLOWSTH keeps 96.42%, with those units placed by the GSP-group rule instead.
+   Both groups pass. SEIMPPR23's pass depends on bracketing Enfield. No single judgment decides FLOWSTH's pass: it fails only if the GSP-group rule and the off-diagram-site and name-only placements are refused together. FLOWSTH would fail with about 1,060 MW more unassigned, and SEIMPPR23 with about 395 MW more. Neither group's pass depends on the postcode rule: without it, SEIMPPR23 has 96.87%, and FLOWSTH keeps 98.19%, with those units placed by the GSP-group rule instead.
 
    If SEIMPPR23 fails, version 1 stops at FLOWSTH and reports why. If FLOWSTH fails, version 1 stops.
 2. **Part 1 published.** The answerability note (§3), with Gate 0's counts, before the freeze.
@@ -556,3 +559,4 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | 2026-11-30 | Both hand tables carry `side_source`, the source of the side, separate from `source`, the source of the site. They also carry `site` and `quality_flag`, from a fixed list: FIRM, PROVISIONAL with its reason, GROUP RULE, OFF-DIAGRAM SITE, NAME ONLY, NO SIDE with its reason (a known site that gets no side), NO MATCH, BRACKETED, EXCLUDED | The site and its side often come from different sources: a register gives the site, and the diagram gives the side. With thin margins, each placement's confidence must be auditable from the table alone |
 | 2026-11-30 | v2.1.6: Gate 0's unit-assignment figures are recomputed by `cmpd.probe unit-assignment` from the committed hand tables. Two sensitivity figures are corrected. Provisional landing points as unassigned: 94.28% for FLOWSTH, not 94.89%, because Robin Rigg (205 MW, north, provisional) was left out by hand. Postcode placements as unassigned: 97.32% for SEIMPPR23, not 98.47%, because a refused placement counts as unassigned whichever side it was on, as every other sensitivity counts it; Flitwick and Thame Road are outside SEIMPPR23, so refusing them adds 89.5 MW to its denominator. Both results are unchanged: the first still fails, and the second still passes. A duplicate row for T_WLNYO-4 (north, 330 MW), copied from BMRS, is removed from the FLOWSTH hand table; it was off the relief side, so no share changes | The figures were computed by hand-written scripts outside the repository. A single command applies one rule to every sensitivity, so a hand selection can no longer drift from the rule. Not adopted: keeping the Hutton-only figure, which would treat the SEIMPPR23 postcode sensitivity differently from FLOWSTH's off-diagram and group-rule sensitivities, both of which move units off the relief side into the denominator |
 | 2026-11-30 | v2.1.7: East Anglia Three (T_EACWO-1/2, 680 MW) is placed FIRM at Bramford, south of FLOWSTH. The source is the Secretary of State's decision letter on the East Anglia THREE Development Consent Order (EN010056, 7 August 2017). Paragraph 1.3 places its onshore substations adjacent to the existing National Grid substation at Bramford, and paragraph 5.12 refers to the agreed National Grid connection at Bramford. Iberdrola's East Anglia THREE page (September 2026) also names Bramford. The East Suffolk Council page is no longer the source. FLOWSTH's binding judgments are now the GSP-group rule and the Baglan Bay exclusion | A decision letter on a made Order is a primary consenting document, and the developer's current page agrees with it. The link from BM unit to project is unchanged: BMRS lead party East Anglia Three Ltd is the TEC customer for project 'East Anglia Three'. Not checked: the grid voltage, and Schedule 1 of the Order, which could not be read |
+| 2026-11-30 | v2.1.8: units placed from NGED's Embedded Capacity Register (August 2026) and SSEN's (November 2026, 1 MW and over). FLOWSTH: Derwent (218 MW) and Trafalgar Park (14 MW), whose TEC site Willington 132kV is listed by NGED as a grid supply point, are placed north (WILLINGTON EAST). Corby (240 MW) is placed south and Fort Dunlop (99 MW) north, provisionally: NGED lists Corby 33kV under Grendon and Dunlop 33/6.6kV under Berkswell, while the TEC sites are at 132kV. Both groups: Holes Bay and Hawkers Hill (Mannington), Farnham BESS (Wrecclesham, under Bramley (Flee)) and Gerrards Cross (Iver 132kV, two SSEN entries) are placed outside SEIMPPR23 and south of FLOWSTH from SSEN's entries, replacing NO SIDE, NO MATCH and GROUP RULE. A new rule places a TEC site through the DNO substation the register names, and a new sensitivity refuses the lower-voltage links. SEIMPPR23 rises to 100.00% (margin about 395 MW), FLOWSTH to 98.19% (about 1,060 MW). Baglan Bay and the GSP-group rule no longer decide FLOWSTH's pass alone | Each placement is a hand link from a TEC project or asset record to a named register entry, checked against capacity, voltage and location; no name matching across registers. Still unassigned in FLOWSTH, 18 units and 573 MW: in NGED's area, Sudmeadow (Port Ham GSP, off the diagram; NGED's LTDS not read), Berkeley BESS (Severn Connection Node A, not in NGED's register), Derby, Wolverhampton West BESS and two units with no register entry (Wolverhampton West's name matches a substation under Penn, which is not used); two units in Merseyside & North Wales, a group not used; and nine transmission units with no TEC match. Not adopted: placing Wolverhampton West by that name |

@@ -41,6 +41,10 @@ NOT_GENERATING = "Not generating plant"
 # Flag texts that mark a postcode placement (PLAN §8, postcode rule).
 POSTCODE_MARKS = ("ASSET MISMATCH", "POSTCODE DISTRICT")
 
+# Flag text that marks a TEC site placed through a DNO substation the register
+# names only at a lower voltage (PLAN §8, register substation rule).
+ECR_SUBSTATION_MARK = "VIA ECR SUBSTATION"
+
 # Firm flags that carry no judgment about the side: a register site on the
 # diagram, a Scottish unit, or a firm side with only the asset link in doubt.
 # Every other flag, and every exclusion, is a judgment the binding search tests.
@@ -410,6 +414,8 @@ def sensitivity_units(name: str, units: Sequence[Unit]) -> frozenset[str]:
         return _ids(
             u for u in provisional if any(m in u.flag_text for m in POSTCODE_MARKS)
         )
+    if name == "ecr_substation_links_as_unassigned":
+        return _ids(u for u in provisional if ECR_SUBSTATION_MARK in u.flag_text)
     raise UnitAssignmentError(f"unknown sensitivity {name!r}")
 
 

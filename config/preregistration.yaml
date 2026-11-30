@@ -57,7 +57,7 @@ gate0:
       scope: gate0_mw_test_only            # units stay in event-audit data
     bracketed_units:
       SEIMPPR23: [T_EECL-1]                 # out of the Gate 0 shares; study results computed inside and outside, must hold in both
-    sensitivities: [group_rule_as_unassigned, off_diagram_and_name_only_as_unassigned, both, out_of_service_as_unassigned, not_generating_at_registered_mw, provisional_landing_points_as_unassigned, postcode_placements_as_unassigned]
+    sensitivities: [group_rule_as_unassigned, off_diagram_and_name_only_as_unassigned, both, out_of_service_as_unassigned, not_generating_at_registered_mw, provisional_landing_points_as_unassigned, postcode_placements_as_unassigned, ecr_substation_links_as_unassigned]
     hand_table_columns:                    # every column the MW test and the peaker tag read
       reference: [bmu_id, bmrs_name, bmrs_fuel_type, bmrs_gsp_group, generation_capacity_mw]
       placement: [side, site, source, side_source, evidence, quality_flag]

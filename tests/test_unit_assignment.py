@@ -50,6 +50,7 @@ SENSITIVITIES = [
     "not_generating_at_registered_mw",
     "provisional_landing_points_as_unassigned",
     "postcode_placements_as_unassigned",
+    "ecr_substation_links_as_unassigned",
 ]
 FLAGS = [
     "FIRM",
@@ -229,6 +230,7 @@ def _sensitivity_table(tmp_path: Path) -> Settings:
         _row("E_P-1", "5", "south", "PROVISIONAL: ASSET MISMATCH (GSP stands)"),
         _row("E_Q-1", "4", "north", "PROVISIONAL: POSTCODE DISTRICT"),
         _row("E_L-1", "3", "south", "PROVISIONAL link"),
+        _row("E_S-1", "2", "north", "PROVISIONAL: VIA ECR SUBSTATION (lower voltage)"),
         _row("T_X-1", "50", "excluded", "EXCLUDED", evidence="Out of service: no TEC"),
         _row("T_D-1", "6", "excluded", "EXCLUDED", evidence="Not generating plant: x"),
         _row("T_U-1", "10", "unassigned", "NO MATCH"),
@@ -247,6 +249,7 @@ def test_each_sensitivity_moves_its_units(tmp_path: Path) -> None:
         "not_generating_at_registered_mw": {"T_D-1"},
         "provisional_landing_points_as_unassigned": {"T_W-1"},
         "postcode_placements_as_unassigned": {"E_P-1", "E_Q-1"},
+        "ecr_substation_links_as_unassigned": {"E_S-1"},
     }
     for name, ids in expected.items():
         assert sensitivity_units(name, units) == frozenset(ids), name
@@ -406,20 +409,22 @@ def test_parse_units_sorts_by_id(tmp_path: Path) -> None:
         (
             "SEIMPPR23",
             {
-                "assigned_share": "0.9911",
+                "assigned_share": "1.0000",
                 "result": "pass",
-                "bracket\tT_EECL-1 on relief side": "0.9916",
-                "bracket\tT_EECL-1 unassigned": "0.9362",
+                "bracket\tT_EECL-1 on relief side": "1.0000",
+                "bracket\tT_EECL-1 unassigned": "0.9441",
+                "sensitivity\tpostcode_placements_as_unassigned": "0.9818",
             },
         ),
         (
             "FLOWSTH",
             {
-                "assigned_share": "0.9642",
+                "assigned_share": "0.9819",
                 "result": "pass",
-                "sensitivity\tgroup_rule_as_unassigned": "0.9383",
-                "sensitivity\tout_of_service_as_unassigned": "0.9484",
-                "binding\tT_BAGE": "0.9484",
+                "sensitivity\tgroup_rule_as_unassigned": "0.9575",
+                "sensitivity\tboth": "0.9438",
+                "sensitivity\tout_of_service_as_unassigned": "0.9656",
+                "sensitivity\tecr_substation_links_as_unassigned": "0.9712",
             },
         ),
     ],
@@ -427,7 +432,10 @@ def test_parse_units_sorts_by_id(tmp_path: Path) -> None:
 def test_committed_tables_reproduce_gate0_results(
     group: str, expected: dict[str, str]
 ) -> None:
-    """PLAN §8, Gate 0 results of 30 November 2026, from the committed tables."""
+    """PLAN §8, Gate 0 results of 30 November 2026, from the committed tables.
+
+    Neither group has a single binding placement: no one judgment, refused
+    alone, makes it fail."""
     out = io.StringIO()
     assert main(["unit-assignment", group], repo_root=REPO, out=out) == 0
     lines = out.getvalue().splitlines()
@@ -435,3 +443,4 @@ def test_committed_tables_reproduce_gate0_results(
         hits = [line for line in lines if line.startswith(key + "\t")]
         assert len(hits) == 1, key
         assert value in hits[0].split("\t"), (key, hits[0])
+    assert not [line for line in lines if line.startswith("binding\t")]

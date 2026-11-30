@@ -18,7 +18,7 @@ E_BENTB-1,Benthead BESS,,_N,31.1,north,GSP group _N,BMRS GSP group,Scotland: nor
 E_BERKB-1,Berkeley BESS,,_E,52.0,unassigned,Severn Connection Node A 132kV Substation,TEC register,none,Project 'Care Power Berkeley BEGA' @ Severn Connection Node A 132kV Substation,NO SIDE: site off diagram in a split group
 E_BERKB-2,Berkeley BESS,,_E,52.0,unassigned,Severn Connection Node A 132kV Substation,TEC register,none,Project 'Care Power Berkeley BEGA' @ Severn Connection Node A 132kV Substation,NO SIDE: site off diagram in a split group
 E_BETHW-1,BETHW-1,WIND,_P,29.75,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
-E_BHOLB-1,Holes Bay Battery,,_H,7.12,south,Holes Bay Battery Storage,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Holes Bay' @ Holes Bay Battery Storage (site off diagram); GSP group _H lies wholly south,GROUP RULE
+E_BHOLB-1,Holes Bay Battery,,_H,7.12,south,Holes Bay (SSEN),"TEC register; SSEN Embedded Capacity Register, November 2026 (1 MW and over)",sepd_gsp_sides.csv (diagram),"TEC project 'Holes Bay'. SSEN ECR: 'HOLES BAY BATTERY STORAGE', BH15 2AL, primary HOLES BAY, connected 7.125 MW, GSP MANNINGTON",FIRM
 E_BLARW-1,E_BLARW-1,WIND,_P,35.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_BLKPB-1,Blackpool,,_G,25.3,north,Bispham Primary 33kV Substation,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Blackpool BESS' @ Bispham Primary 33kV Substation (site off diagram); GSP group _G lies wholly north,GROUP RULE
 E_BNWKW-1,Burn of Whilk Windfarm,WIND,_P,22.5,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
@@ -55,7 +55,7 @@ E_CLFLW-1,Clachan Flats,WIND,_P,15.0,north,GSP group _P,BMRS GSP group,Scotland:
 E_CMSTW-2,Camster II,WIND,_P,36.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_CNCLW-1,Coire Na Cloiche WF,WIND,_P,30.52,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_CONTB-1,Contego Battery,,_J,35.8,south,Bolney 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'CONTEGO  Battery Storage Project' @ Bolney 132kV Substation,FIRM
-E_CORB-1,CORBY POWER LIMITED,CCGT,_B,240.0,unassigned,Corby 132kV Substation,TEC register,none,Project 'Corby' @ Corby 132kV Substation,NO SIDE: site off diagram in a split group
+E_CORB-1,CORBY POWER LIMITED,CCGT,_B,240.0,south,Corby 132kV Substation,"TEC register; NGED Embedded Capacity Register, August 2026",nged_gsp_sides.csv (diagram),Project 'Corby' @ Corby 132kV Substation. The ECR has no Corby 132kV entry; its 'Corby 33Kv S Stn' bulk supply point is under 'Grendon 132Kv S Stn' in all 32 entries,PROVISIONAL: VIA ECR SUBSTATION (register names the site at a lower voltage)
 E_COWE1,Cowes Main Unit 1,OCGT,_H,70.0,south,Fawley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cowes' @ Fawley 400kV Substation,FIRM
 E_COWE2,Cowes Main Unit 2,OCGT,_H,70.0,south,Fawley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Cowes' @ Fawley 400kV Substation,FIRM
 E_CRGTW-1,Craig 2 Wind Farm,WIND,_N,4.7,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
@@ -69,7 +69,7 @@ E_DALSW-1,Dalswinton Windfarm,WIND,_N,30.0,north,GSP group _N,BMRS GSP group,Sco
 E_DANKB-1,E_DANKB-1,,_E,101.4,north,see evidence,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Danks Way BESS' at Ocker Hill C 132kV GSP (diagram node OCKER HILL: north); customer Ocker Hill BESS Ltd = BMRS lead party,FIRM
 E_DBFRM-1,Down Barn Farm,,_H,20.0,south,Down Barn Farm' @ Lovedean 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog @ Down Barn Farm' @ Lovedean 400kV Substation,FIRM
 E_DERBY-1,DERBY,OCGT,_B,56.084,unassigned,,none,none,No TEC or DNO entry found; GSP group _B,NO MATCH
-E_DERW-1,Derwent Cogeneration Ltd,,_B,218.0,unassigned,Willington 132kV Substation,TEC register,none,Project 'Derwent' @ Willington 132kV Substation,NO SIDE: site off diagram in a split group
+E_DERW-1,Derwent Cogeneration Ltd,,_B,218.0,north,Willington 132kV Substation,"TEC register; NGED Embedded Capacity Register, August 2026",nged_gsp_sides.csv (diagram),"Project 'Derwent' @ Willington 132kV Substation. The ECR lists 'Willington 132Kv S Stn' as a grid supply point (151 entries), drawn as WILLINGTON EAST",FIRM (TEC site is an NGED grid supply point)
 E_DIDC1G,Didcot OCGT Unit 1,OCGT,_H,25.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot A GTs' @ Didcot 400kV Substation,FIRM
 E_DIDC2G,Didcot OCGT Unit 2,OCGT,_H,25.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot A GTs' @ Didcot 400kV Substation,FIRM
 E_DIDC3G,Didcot OCGT Unit 3,OCGT,_H,25.0,south,Didcot 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Didcot A GTs' @ Didcot 400kV Substation,FIRM
@@ -79,22 +79,22 @@ E_DOWL-1,Dowlais II,OTHER,_K,21.02,south,Upperboat 132kV Substation,TEC register
 E_DYCEB-1,DYCE BESS,OTHER,_P,30.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_ERSKB-1,Erskine BESS,,_N,29.9,north,Erskine 132/33kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Care Erskine BEGA' @ Erskine 132/33kV,FIRM
 E_EXETR-2,Exeter,OCGT,_L,50.0,south,Exeter 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Peak Gen Makro Exeter' @ Exeter 132kV Substation,FIRM
-E_FARNB-1,Farnham BESS,,_H,20.0,south,Wrecclesham 33kV,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Farnham BESS' @ Wrecclesham 33kV (site off diagram); GSP group _H lies wholly south,GROUP RULE
+E_FARNB-1,Farnham BESS,,_H,20.0,south,Wrecclesham 33kV (SSEN),"TEC register; SSEN Embedded Capacity Register, November 2026 (1 MW and over)",sepd_gsp_sides.csv (diagram),"TEC project 'Farnham BESS' @ Wrecclesham 33kV. SSEN ECR: 'WRECCLESHAM BATT STOR 7516', GU10 4JU, connected 20.000 MW, 33kV, GSP BRAMLEY (FLEE); BRAMLEY and FLEET are on the same side of both groups",FIRM
 E_FASN-3,Fasnakyle  G3,NPSHYD,_P,24.2,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_FASN-4,Fasnakyle G4,NPSHYD,_P,8.32,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_FAWN-1,Fawley Cogen,CCGT,_H,155.0,south,Fawley 400kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),"Project 'Fawley CHP', Esso @ Fawley 400kV Substation",FIRM
-E_FDUN-1,Fort Dunlop,OCGT,_E,99.0,unassigned,Dunlop 132kV Substation,TEC register,none,Project 'Fort Dunlop' @ Dunlop 132kV Substation,NO SIDE: site off diagram in a split group
+E_FDUN-1,Fort Dunlop,OCGT,_E,99.0,north,Dunlop 132kV Substation,"TEC register; NGED Embedded Capacity Register, August 2026",nged_gsp_sides.csv (diagram),Project 'Fort Dunlop' @ Dunlop 132kV Substation. The ECR has no Dunlop 132kV entry; its 'Dunlop 33 6 6Kv S Stn' primary is under 'Berkswell 132Kv S Stn' (1 entry),PROVISIONAL: VIA ECR SUBSTATION (register names the site at a lower voltage)
 E_FELL-1,E_FELL-1,CCGT,_G,140.0,north,GSP group _G,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _G lies wholly north,GROUP RULE
 E_GDSTW-1,Gordonstown,WIND,_P,13.289,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_GFLDW-1,Goole Fields Wind Farm,,_M,32.8,north,Camblesforth 66kV Substation,TEC register; GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),Project 'Goole Fields Wind Farm' @ Camblesforth 66kV Substation (site off diagram); GSP group _M lies wholly north,GROUP RULE
 E_GLCHW-1,Glenchamber,WIND,_N,27.44,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
 E_GLOFW-1,Glens of Foudland,WIND,_P,26.7,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_GOSHS-1,Goose House Lane,,_G,20.0,north,Goose House Lane' @ Rochdale 132kV Substation,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Green Frog @ Goose House Lane' @ Rochdale 132kV Substation,FIRM
-E_GRCRB-1,Gerrards Cross BESS,,_H,20.0,south,GSP group _H,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _H lies wholly south,GROUP RULE
+E_GRCRB-1,Gerrards Cross BESS,,_H,20.0,south,Gerrards Cross (SSEN),"SSEN Embedded Capacity Register, November 2026 (1 MW and over)",sepd_gsp_sides.csv (diagram),"Field Energy asset (asset record gives SL9 7BQ). SSEN ECR: 'GERRARDS CROSS BATTERY', SL9 7AW, connected 20.000 MW, 33kV, GSP IVER 132KV; a second entry 'GERRARDS CROSS BATTERY STORAGE' (19 MW) is also under IVER 132KV","FIRM side (two register entries, both under Iver)"
 E_GRFLB-1,E_GRFLB-1,,_A,40.0,south,see evidence,Vitreous Labs asset record; UKPN Embedded Capacity Register,ukpn_gsp_sides_draft.csv (every UKPN GSP south),"Conrad (Flitwick), postcode district MK45; all 8 ECR entries in MK45 are under GSP Sundon (e.g. Green Frog, Westoning Road, 40 MW, 132kV). BMRS gives no name",PROVISIONAL: POSTCODE DISTRICT (all MK45 entries under one GSP); no BMRS name
 E_GRGRW-1,Greengairs East WF-1,WIND,_N,37.649,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
 E_GYAR-1,Great Yarmouth Power Limited,CCGT,_A,420.0,south,Norwich Main 132kV,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Great Yarmouth' @ Norwich Main 132kV,FIRM
-E_HAWKB-1,HawkersHill  Battery,,_H,20.0,south,GSP group _H,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _H lies wholly south,GROUP RULE
+E_HAWKB-1,HawkersHill  Battery,,_H,20.0,south,Hawkers Hill (SSEN),"TEC register; SSEN Embedded Capacity Register, November 2026 (1 MW and over)",sepd_gsp_sides.csv (diagram),"TEC project 'Hawkers Hill Energy Park'. SSEN ECR: 'HAWKERS HILL', SP7 9NP, connected 19.000 MW, GSP MANNINGTON; the site's second entry (accepted, 99.9 MW) is also under MANNINGTON. BMRS 20 MW",FIRM side (register capacity 19 MW against BMRS 20 MW)
 E_HBHDW-1,HARBURNHEADWF,WIND,_N,51.7,north,GSP group _N,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _N,FIRM
 E_HLGLW-1,Hill of Glaschyle,WIND,_P,28.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_HLTWW-1,Hill of Towie,WIND,_P,48.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
@@ -171,7 +171,7 @@ E_THRNL-1,THORNHILL PS,OCGT,_M,50.0,north,GSP group _M,GSP group rule,GSP group 
 E_TLYMW-1,Tullymurdoch Wind Farm,WIND,_P,13.856,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_TOLLB-1,Tollgate Energy Storage,,_A,49.0,south,see evidence,TEC; UKPN ECR; UKPN LTDS,ukpn_gsp_sides_draft.csv (every UKPN GSP south),Tollgate BESS at Hatfield 33kV; ECR GSP Elstree,FIRM
 E_TORQB-1,Torquay,,_L,22.364,south,Abham GSP,TEC register,tec_sites_sides_draft.csv (diagram),Project 'Conrad (Torquay) Limited' @ Abham GSP,FIRM
-E_TRFPK-1,Trafalgar Park,,_B,14.0,unassigned,Willington 132kV Substation,TEC register,none,Project 'Trafalgar Park' @ Willington 132kV Substation,NO SIDE: site off diagram in a split group
+E_TRFPK-1,Trafalgar Park,,_B,14.0,north,Willington 132kV Substation,"TEC register; NGED Embedded Capacity Register, August 2026",nged_gsp_sides.csv (diagram),"Project 'Trafalgar Park' @ Willington 132kV Substation. The ECR lists 'Willington 132Kv S Stn' as a grid supply point (151 entries), drawn as WILLINGTON EAST",FIRM (TEC site is an NGED grid supply point)
 E_TULWW-1,Tullo Windfarm,WIND,_P,17.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_TULWW-2,Tullo Extension,WIND,_P,25.0,north,GSP group _P,BMRS GSP group,Scotland: north of FLOWSTH by construction,Scottish GSP group _P,FIRM
 E_VKING-2,Viking,OCGT,_F,50.0,north,GSP group _F,GSP group rule,GSP group rule (NESO GSP-Gnode lookup 2018 + diagram),GSP group _F lies wholly north,GROUP RULE
