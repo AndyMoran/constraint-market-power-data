@@ -120,7 +120,9 @@ def test_summarise_days_classifies_each_day() -> None:
         "partial\t1",
         "absent\t1",
         "over\t1",
-        "absent\t2025-03-27",
+        "partial\t2025-03-29\t20 of 48",
+        "absent\t2025-03-27\t0 of 48",
+        "over\t2025-03-31\t49 of 48",
     ]
 
 
@@ -150,3 +152,31 @@ def test_fields_command_prints_names_only(repo: Path) -> None:
     resource = "26f3a3de-e5fd-43e5-9d8a-d89a9c786812"
     assert main(["fields", resource], repo, lambda u, t: Response(200, body), out) == 0
     assert out.getvalue().splitlines() == ["bmu", "constraint"]
+
+
+def test_skip_constraints_reads_names_and_months_only(repo: Path) -> None:
+    body = _reply(
+        {
+            "fields": [
+                {"id": k} for k in ("constraint", "first_time", "last_time", "n_rows")
+            ],
+            "records": [
+                {
+                    "constraint": "SEIMPPR23",
+                    "first_time": "2025-01",
+                    "last_time": "2026-08",
+                    "n_rows": 20,
+                }
+            ],
+        }
+    )
+    seen: list[str] = []
+
+    def transport(url: str, timeout_s: float) -> Response:
+        seen.append(url)
+        return Response(200, body)
+
+    out = io.StringIO()
+    assert main(["skip-constraints"], repo, transport, out) == 0
+    assert out.getvalue().splitlines()[-1] == "SEIMPPR23\t2025-01\t2026-08\t20"
+    assert "skipped_volume" not in seen[0] and "skip_rate" not in seen[0]

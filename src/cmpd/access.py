@@ -116,6 +116,22 @@ CONSTRAINT_FLOWS = ResourceSchema(
 )
 
 
+# NESO, Skips Behind Constraints, constraint-level file. Field names as
+# returned on 30 November 2026; monthly, one row per constraint and month.
+SKIPS_BEHIND_CONSTRAINTS = ResourceSchema(
+    name="skips_behind_constraints_constraint_level",
+    resource_id="a88adc4c-d3a6-440d-946b-4e5a3e7ea1c5",
+    fields={
+        "_id": FieldRole.CODE,
+        "constraint": FieldRole.CODE,
+        "month": FieldRole.TIME,
+        "in_merit_volume_mwh": FieldRole.VALUE,
+        "skipped_volume_mwh": FieldRole.VALUE,
+        "skip_rate": FieldRole.VALUE,
+    },
+)
+
+
 @dataclass(frozen=True)
 class FreezeState:
     """Whether the plan is frozen: config flag, tag name, tag present."""

@@ -10,6 +10,7 @@ Run from the repository root:
     uv run python -m cmpd.probe days SEIMPPR23 2024-11-06 2025-03-31
     uv run python -m cmpd.probe fields <resource-id>
     uv run python -m cmpd.probe files <dataset-id>
+    uv run python -m cmpd.probe skip-constraints
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 from cmpd.access import (
     CONSTRAINT_FLOWS,
+    SKIPS_BEHIND_CONSTRAINTS,
     DailyCounts,
     DatasetFiles,
     FieldNames,
@@ -37,6 +39,7 @@ from cmpd.access import (
 
 CONFIG = Path("config/preregistration.yaml")
 RANGE_KEYS = ("Constraint Group", "first_time", "last_time", "n_rows")
+SKIP_RANGE_KEYS = ("constraint", "first_time", "last_time", "n_rows")
 FILE_KEYS = ("name", "created", "last_modified", "id")
 UK = ZoneInfo("Europe/London")
 TIME = "Date_ Time GMT_BST"
@@ -72,23 +75,24 @@ def summarise_days(
     for record in records:
         day = date.fromisoformat(str(record.get("day"))[:10])
         counts[day] = counts.get(day, 0) + int(str(record.get("n_rows")))
-    tally = {"complete": 0, "partial": 0, "absent": 0, "over": 0}
-    absent: list[date] = []
+    kinds = ("complete", "partial", "absent", "over")
+    listed: dict[str, list[str]] = {k: [] for k in kinds}
     day = first
     while day <= last:
         expected, seen = half_hours_in(day), counts.get(day, 0)
         if seen == 0:
-            tally["absent"] += 1
-            absent.append(day)
+            kind = "absent"
         elif seen < expected:
-            tally["partial"] += 1
+            kind = "partial"
         elif seen == expected:
-            tally["complete"] += 1
+            kind = "complete"
         else:
-            tally["over"] += 1
+            kind = "over"
+        listed[kind].append(f"{kind}\t{day.isoformat()}\t{seen} of {expected}")
         day += timedelta(days=1)
-    lines = [f"{k}\t{tally[k]}" for k in ("complete", "partial", "absent", "over")]
-    lines.extend(f"absent\t{d.isoformat()}" for d in absent)
+    lines = [f"{k}\t{len(listed[k])}" for k in kinds]
+    for kind in ("partial", "absent", "over"):
+        lines.extend(listed[kind])
     return lines
 
 
@@ -110,6 +114,10 @@ def main(
     fields.add_argument("resource_id")
     files = commands.add_parser("files", help="a NESO dataset's file names and dates")
     files.add_argument("dataset_id")
+    commands.add_parser(
+        "skip-constraints",
+        help="constraint names in NESO's skips-behind-constraints file, with months",
+    )
     args = parser.parse_args(argv)
 
     policy = read_policy(repo_root / CONFIG, repo_root)
@@ -130,9 +138,13 @@ def main(
     elif args.command == "fields":
         schema = ResourceSchema(args.resource_id, args.resource_id, {})
         lines = list(query(FieldNames(schema), policy, transport).fields)
-    else:
+    elif args.command == "files":
         result = query(DatasetFiles(args.dataset_id), policy, transport)
         lines = format_rows(result.records, FILE_KEYS)
+    else:
+        ranged = TimeRangeByCode(SKIPS_BEHIND_CONSTRAINTS, "constraint", "month")
+        records = query(ranged, policy, transport).records
+        lines = format_rows(records, SKIP_RANGE_KEYS)
     for line in lines:
         print(line, file=out)
     return 0

@@ -2,7 +2,7 @@
 
 For: anyone deciding whether to rely on, review or reuse this project.
 
-**Status, 30 November 2026.** The plan is a draft (`PLAN.md`, v2.1.1) and is not frozen. No flow, limit, offer or gas unit value has been read. The first code is the access module, which enforces that rule. Gate 0 comes next.
+**Status, 30 November 2026.** The plan is a draft (`PLAN.md`, v2.1.2) and is not frozen. No flow, limit, offer or gas unit value has been read. The first code is the access module, which enforces that rule. Gate 0 comes next.
 
 ---
 
@@ -60,6 +60,7 @@ uv run python -m cmpd.probe groups
 uv run python -m cmpd.probe days <group> <first-day> <last-day>
 uv run python -m cmpd.probe fields <resource-id>
 uv run python -m cmpd.probe files <dataset-id>
+uv run python -m cmpd.probe skip-constraints
 ```
 
 The probe needs network access to NESO's data portal. It prints only codes, times, counts, field names, and file names and dates.
