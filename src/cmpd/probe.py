@@ -8,6 +8,7 @@ Run from the repository root:
 
     uv run python -m cmpd.probe groups
     uv run python -m cmpd.probe days SEIMPPR23 2024-11-06 2025-03-31
+    uv run python -m cmpd.probe coverage SEIMPPR23 2025-11-06 2026-03-31
     uv run python -m cmpd.probe fields <resource-id>
     uv run python -m cmpd.probe files <dataset-id>
     uv run python -m cmpd.probe skip-constraints
@@ -29,6 +30,7 @@ from cmpd.access import (
     DailyCounts,
     DatasetFiles,
     FieldNames,
+    HalfHourCounts,
     ResourceSchema,
     TimeRangeByCode,
     Transport,
@@ -36,6 +38,7 @@ from cmpd.access import (
     read_policy,
     urllib_transport,
 )
+from cmpd.coverage import assess, count_rows, format_report, read_min_share
 
 CONFIG = Path("config/preregistration.yaml")
 RANGE_KEYS = ("Constraint Group", "first_time", "last_time", "n_rows")
@@ -96,6 +99,22 @@ def summarise_days(
     return lines
 
 
+def month_segments(first: date, last: date) -> list[tuple[date, date]]:
+    """Split first to last into calendar-month segments (CODING §5.4)."""
+    if last < first:
+        raise ValueError(f"last day {last} before first day {first}")
+    segments: list[tuple[date, date]] = []
+    start = first
+    for _ in range(12 * 100):  # bounded: a century of months
+        if start > last:
+            return segments
+        next_month = date(start.year + start.month // 12, start.month % 12 + 1, 1)
+        end = min(last, next_month - timedelta(days=1))
+        segments.append((start, end))
+        start = next_month
+    raise ValueError(f"{first} to {last}: more than a century of months")
+
+
 def main(
     argv: Sequence[str] | None = None,
     repo_root: Path = Path("."),
@@ -110,6 +129,12 @@ def main(
     days.add_argument("group")
     days.add_argument("first", type=date.fromisoformat)
     days.add_argument("last", type=date.fromisoformat)
+    coverage = commands.add_parser(
+        "coverage", help="Gate 0: half-hours with exactly one row, for one group"
+    )
+    coverage.add_argument("group")
+    coverage.add_argument("first", type=date.fromisoformat)
+    coverage.add_argument("last", type=date.fromisoformat)
     fields = commands.add_parser("fields", help="a NESO file's field names")
     fields.add_argument("resource_id")
     files = commands.add_parser("files", help="a NESO dataset's file names and dates")
@@ -135,6 +160,18 @@ def main(
         )
         records = query(counted, policy, transport).records
         lines = summarise_days(records, args.first, args.last)
+    elif args.command == "coverage":
+        slot_records: list[Mapping[str, object]] = []
+        for start, end in month_segments(args.first, args.last):
+            counted_slots = HalfHourCounts(
+                CONSTRAINT_FLOWS, "Constraint Group", args.group, TIME, start, end
+            )
+            slot_records.extend(query(counted_slots, policy, transport).records)
+        min_share = read_min_share(repo_root / CONFIG)
+        report = assess(
+            args.group, count_rows(slot_records), args.first, args.last, min_share
+        )
+        lines = format_report(report)
     elif args.command == "fields":
         schema = ResourceSchema(args.resource_id, args.resource_id, {})
         lines = list(query(FieldNames(schema), policy, transport).fields)

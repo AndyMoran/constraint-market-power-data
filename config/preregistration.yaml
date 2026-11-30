@@ -25,3 +25,8 @@ method_development:
   enabled: false
   first: 2024-11-06
   last: 2025-03-31
+
+# Gate 0 (PLAN §8). Forecast coverage: at least this share of a window's
+# half-hours must have exactly one forecast row for each group.
+gate0:
+  forecast_coverage_min_share: 0.95
