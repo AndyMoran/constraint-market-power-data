@@ -1,12 +1,14 @@
-"""Read metadata only: constraint groups' time ranges, or a dataset's files.
+"""Read metadata only: time ranges, rows per day, field names or file lists.
 
 Replaces the two query scripts of 28 November 2026 (PLAN §8, Gate 0). Reads
-through the access module, so it can return only codes, times, counts and
-file names and dates.
+through the access module, so it can return only codes, times, counts, field
+names and file names and dates.
 
 Run from the repository root:
 
     uv run python -m cmpd.probe groups
+    uv run python -m cmpd.probe days SEIMPPR23 2024-11-06 2025-03-31
+    uv run python -m cmpd.probe fields <resource-id>
     uv run python -m cmpd.probe files <dataset-id>
 """
 
@@ -15,12 +17,17 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Mapping, Sequence
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import TextIO
+from zoneinfo import ZoneInfo
 
 from cmpd.access import (
     CONSTRAINT_FLOWS,
+    DailyCounts,
     DatasetFiles,
+    FieldNames,
+    ResourceSchema,
     TimeRangeByCode,
     Transport,
     query,
@@ -31,6 +38,8 @@ from cmpd.access import (
 CONFIG = Path("config/preregistration.yaml")
 RANGE_KEYS = ("Constraint Group", "first_time", "last_time", "n_rows")
 FILE_KEYS = ("name", "created", "last_modified", "id")
+UK = ZoneInfo("Europe/London")
+TIME = "Date_ Time GMT_BST"
 
 
 def format_rows(
@@ -41,26 +50,86 @@ def format_rows(
     return ["\t".join(keys), *("\t".join(r) for r in rows)]
 
 
+def half_hours_in(day: date) -> int:
+    """Settlement periods in a UK local day: 46, 48 or 50 at the clock changes."""
+    start = datetime(day.year, day.month, day.day, tzinfo=UK)
+    following = day + timedelta(days=1)
+    end = datetime(following.year, following.month, following.day, tzinfo=UK)
+    # Subtract in UTC: aware datetimes sharing a zone subtract as wall time.
+    elapsed = end.astimezone(UTC) - start.astimezone(UTC)
+    return int(elapsed.total_seconds() // 1800)
+
+
+def summarise_days(
+    records: Sequence[Mapping[str, object]], first: date, last: date
+) -> list[str]:
+    """Classify every day from first to last as complete, partial or absent.
+
+    PLAN §8, Gate 0 coverage. A day's expected count allows for the clock
+    changes. Counts only; no flow or limit is read.
+    """
+    counts: dict[date, int] = {}
+    for record in records:
+        day = date.fromisoformat(str(record.get("day"))[:10])
+        counts[day] = counts.get(day, 0) + int(str(record.get("n_rows")))
+    tally = {"complete": 0, "partial": 0, "absent": 0, "over": 0}
+    absent: list[date] = []
+    day = first
+    while day <= last:
+        expected, seen = half_hours_in(day), counts.get(day, 0)
+        if seen == 0:
+            tally["absent"] += 1
+            absent.append(day)
+        elif seen < expected:
+            tally["partial"] += 1
+        elif seen == expected:
+            tally["complete"] += 1
+        else:
+            tally["over"] += 1
+        day += timedelta(days=1)
+    lines = [f"{k}\t{tally[k]}" for k in ("complete", "partial", "absent", "over")]
+    lines.extend(f"absent\t{d.isoformat()}" for d in absent)
+    return lines
+
+
 def main(
     argv: Sequence[str] | None = None,
     repo_root: Path = Path("."),
     transport: Transport = urllib_transport,
     out: TextIO = sys.stdout,
 ) -> int:
-    """Print constraint groups' time ranges, or a dataset's file list."""
+    """Print metadata: groups' time ranges, rows per day, field names or files."""
     parser = argparse.ArgumentParser(prog="cmpd.probe")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("groups", help="time range and row count per group")
+    days = commands.add_parser("days", help="rows per day for one group")
+    days.add_argument("group")
+    days.add_argument("first", type=date.fromisoformat)
+    days.add_argument("last", type=date.fromisoformat)
+    fields = commands.add_parser("fields", help="a NESO file's field names")
+    fields.add_argument("resource_id")
     files = commands.add_parser("files", help="a NESO dataset's file names and dates")
     files.add_argument("dataset_id")
     args = parser.parse_args(argv)
 
     policy = read_policy(repo_root / CONFIG, repo_root)
     if args.command == "groups":
-        request = TimeRangeByCode(
-            CONSTRAINT_FLOWS, "Constraint Group", "Date_ Time GMT_BST"
-        )
+        request = TimeRangeByCode(CONSTRAINT_FLOWS, "Constraint Group", TIME)
         lines = format_rows(query(request, policy, transport).records, RANGE_KEYS)
+    elif args.command == "days":
+        counted = DailyCounts(
+            CONSTRAINT_FLOWS,
+            "Constraint Group",
+            args.group,
+            TIME,
+            args.first,
+            args.last,
+        )
+        records = query(counted, policy, transport).records
+        lines = summarise_days(records, args.first, args.last)
+    elif args.command == "fields":
+        schema = ResourceSchema(args.resource_id, args.resource_id, {})
+        lines = list(query(FieldNames(schema), policy, transport).fields)
     else:
         result = query(DatasetFiles(args.dataset_id), policy, transport)
         lines = format_rows(result.records, FILE_KEYS)

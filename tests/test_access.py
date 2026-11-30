@@ -600,3 +600,64 @@ def test_dataset_files_rejects_malformed_replies(result: object) -> None:
     body = json.dumps({"success": True, "result": result}).encode()
     with pytest.raises(AccessError):
         parse(body, prepared)
+
+
+# --- Rows per day ----------------------------------------------------------------
+
+
+def test_daily_counts_allowed_before_freeze_anywhere() -> None:
+    from cmpd.access import DailyCounts
+
+    request = DailyCounts(
+        CONSTRAINT_FLOWS,
+        "Constraint Group",
+        "SEIMPPR23",
+        TIME,
+        date(2026, 12, 1),
+        date(2026, 12, 31),
+    )
+    prepared = prepare(request, NOT_FROZEN)
+    assert _sql(prepared) == (
+        "SELECT date_trunc('day', \"Date_ Time GMT_BST\") AS day, "
+        'COUNT(*) AS n_rows FROM "38a18ec1-9e40-465d-93fb-301e80fd1352" '
+        "WHERE \"Constraint Group\" = 'SEIMPPR23' "
+        "AND \"Date_ Time GMT_BST\" >= '2026-12-01 00:00:00' "
+        "AND \"Date_ Time GMT_BST\" < '2027-01-01 00:00:00' GROUP BY day"
+    )
+    assert prepared.expected_fields == {"day", "n_rows"}
+
+
+@pytest.mark.parametrize(
+    ("time_field", "first", "last"),
+    [
+        ("Flow_MW", date(2025, 1, 1), date(2025, 1, 2)),  # a value field as time
+        (TIME, date(2025, 1, 2), date(2025, 1, 1)),  # last before first
+    ],
+)
+def test_daily_counts_refuses_bad_requests(
+    time_field: str, first: date, last: date
+) -> None:
+    from cmpd.access import DailyCounts
+
+    request = DailyCounts(
+        CONSTRAINT_FLOWS, "Constraint Group", "X", time_field, first, last
+    )
+    with pytest.raises(AccessError):
+        prepare(request, NOT_FROZEN)
+
+
+def test_daily_counts_reply_with_a_value_column_rejected() -> None:
+    from cmpd.access import DailyCounts
+
+    request = DailyCounts(
+        CONSTRAINT_FLOWS,
+        "Constraint Group",
+        "X",
+        TIME,
+        date(2025, 1, 1),
+        date(2025, 1, 1),
+    )
+    prepared = prepare(request, NOT_FROZEN)
+    body = _ckan(["day", "n_rows", "Flow_MW"], [{"day": "d", "n_rows": 1}])
+    with pytest.raises(AccessError, match="unrequested"):
+        parse(body, prepared)

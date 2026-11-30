@@ -13,10 +13,10 @@ fails, so no request can be made at all.
 
 CODING §5.10: every query to NESO's CKAN API is built here, from a small set
 of patterns. The distinct-code and time-range patterns ran against NESO's API
-on 28 November 2026. Two are not yet run against it: the dataset-file listing
-(CKAN's package_show) and the dated value-row query. Each is recorded in
-DATA_SOURCES.md at its first live use, and any new pattern is added here and
-tested first.
+on 28 November 2026, and the dataset-file listing (CKAN's package_show) on
+30 November. Two are not yet run against it: the daily-count query and the
+dated value-row query. Each is recorded in DATA_SOURCES.md at its first live
+use, and any new pattern is added here and tested first.
 """
 
 from __future__ import annotations
@@ -288,13 +288,32 @@ class ValueRows:
 
 
 @dataclass(frozen=True)
+class DailyCounts:
+    """Rows per UK local day for one code value, over whole days. Counts only."""
+
+    schema: ResourceSchema
+    code_field: str
+    code: str
+    time_field: str
+    first: date
+    last: date
+
+
+@dataclass(frozen=True)
 class DatasetFiles:
     """The files (resources) a CKAN dataset holds: names and dates, no contents."""
 
     package_id: str
 
 
-Request = FieldNames | DistinctCodes | TimeRangeByCode | ValueRows | DatasetFiles
+Request = (
+    FieldNames
+    | DistinctCodes
+    | TimeRangeByCode
+    | DailyCounts
+    | ValueRows
+    | DatasetFiles
+)
 
 
 @dataclass(frozen=True)
@@ -386,6 +405,30 @@ def prepare(request: Request, policy: AccessPolicy) -> PreparedRequest:
             _sql_url(sql),
             frozenset({request.code_field, "first_time", "last_time", "n_rows"}),
             f"{schema.name}: time range by {request.code_field}",
+        )
+    if isinstance(request, DailyCounts):
+        _require_role(schema, request.code_field, FieldRole.CODE)
+        _require_role(schema, request.time_field, FieldRole.TIME)
+        if request.last < request.first:
+            raise AccessError(f"{schema.name}: last day before first day")
+        code_column = _quote_identifier(request.code_field)
+        when = _quote_identifier(request.time_field)
+        day_after = request.last + timedelta(days=1)
+        sql = " ".join(
+            [
+                f"SELECT date_trunc('day', {when}) AS day,",
+                "COUNT(*) AS n_rows",
+                f"FROM {table}",
+                f"WHERE {code_column} = {_quote_literal(request.code)}",
+                f"AND {when} >= {_quote_literal(_start_of(request.first))}",
+                f"AND {when} < {_quote_literal(_start_of(day_after))}",
+                "GROUP BY day",
+            ]
+        )
+        return PreparedRequest(
+            _sql_url(sql),
+            frozenset({"day", "n_rows"}),
+            f"{schema.name}: rows per day for {request.code}",
         )
     # ValueRows: the only request that can return a value column.
     for field in request.fields:

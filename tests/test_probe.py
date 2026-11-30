@@ -91,3 +91,62 @@ def test_files_prints_names_and_dates(repo: Path) -> None:
         "name\tcreated\tlast_modified\tid",
         "In Merit 2024-12\tc\tNone\ti",
     ]
+
+
+def test_half_hours_allow_for_clock_changes() -> None:
+    from datetime import date
+
+    from cmpd.probe import half_hours_in
+
+    assert half_hours_in(date(2025, 3, 30)) == 46
+    assert half_hours_in(date(2025, 10, 26)) == 50
+    assert half_hours_in(date(2025, 1, 15)) == 48
+
+
+def test_summarise_days_classifies_each_day() -> None:
+    from datetime import date
+
+    from cmpd.probe import summarise_days
+
+    records = [
+        {"day": "2025-03-28T00:00:00", "n_rows": 48},  # complete
+        {"day": "2025-03-29T00:00:00", "n_rows": 20},  # partial
+        {"day": "2025-03-30T00:00:00", "n_rows": 46},  # complete, clocks go forward
+        {"day": "2025-03-31T00:00:00", "n_rows": 49},  # more than expected
+    ]
+    lines = summarise_days(records, date(2025, 3, 27), date(2025, 3, 31))
+    assert lines == [
+        "complete\t2",
+        "partial\t1",
+        "absent\t1",
+        "over\t1",
+        "absent\t2025-03-27",
+    ]
+
+
+def test_days_command_reads_counts_only(repo: Path) -> None:
+    body = _reply(
+        {
+            "fields": [{"id": "day"}, {"id": "n_rows"}],
+            "records": [{"day": "2025-01-02T00:00:00", "n_rows": 48}],
+        }
+    )
+    seen: list[str] = []
+
+    def transport(url: str, timeout_s: float) -> Response:
+        seen.append(url)
+        return Response(200, body)
+
+    out = io.StringIO()
+    argv = ["days", "SEIMPPR23", "2025-01-01", "2025-01-02"]
+    assert main(argv, repo, transport, out) == 0
+    assert out.getvalue().splitlines()[:3] == ["complete\t1", "partial\t0", "absent\t1"]
+    assert "Flow_MW" not in seen[0] and "Limit_MW" not in seen[0]
+
+
+def test_fields_command_prints_names_only(repo: Path) -> None:
+    body = _reply({"fields": [{"id": "bmu"}, {"id": "constraint"}], "records": []})
+    out = io.StringIO()
+    resource = "26f3a3de-e5fd-43e5-9d8a-d89a9c786812"
+    assert main(["fields", resource], repo, lambda u, t: Response(200, body), out) == 0
+    assert out.getvalue().splitlines() == ["bmu", "constraint"]
