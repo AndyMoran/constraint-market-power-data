@@ -1,6 +1,6 @@
 # PLAN — What Public Data Can and Cannot Show About Gas Market Power Behind GB Constraints (`constraint-market-power-data`)
 
-*v2.0.4, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
+*v2.1, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
 
 Owner: Andy Moran (Heaviside Analytics)
 
@@ -84,6 +84,8 @@ Gate 0 (§8) supplies two of the grades as numbers: the share of registered MW t
 ### 3.5 Output
 
 A working note of about 3,000 words: the matrix, its evidence, and a short list of the disclosures that would raise each unanswerable or bounded row, addressed to the body that holds the data. It makes no claim about any portfolio or unit.
+
+The event audit's worked examples (§5.7) follow as an addendum, so that the note is not held for them.
 
 ## 4. Part 2: the pivotality question
 
@@ -212,6 +214,46 @@ Here Q is a portfolio's offered energy under that view. Portfolio g is **pivotal
 
 A battery counts under V1 only from its own adoption date: its first non-default MDO or MDB submission (M4a). Before that date, its V1 energy is MEL × 0.5 h. Under the old 30-minute rule, MEL was the power a unit declared it could hold for 30 minutes (R25).
 
+### 5.7 Event audit, and its method-development window
+
+**The event audit takes each half-hour in which NESO accepted a gas peaker's offer while a battery on the same relief side offered and was not accepted. It asks which explanations public data can rule out.** It turns each grade in the matrix (§3.3) into a count over real events. It describes; it does not find the reason for any decision, and NESO's reasons are not public (row 3b).
+
+**Event.** A half-hour *t* in a near-limit period (§5.1) of SEIMPPR23 in which:
+
+- a peaker *p* (§5.4) on the relief side has an accepted offer (BOALF) covering *t*; and
+- a battery *b* on the relief side has, in its BOD fixed at gate closure for *t*, an offer above its PN, and no acceptance covering *t*.
+
+This is the project's own definition of a battery passed over, not NESO's skip measure. Where NESO's in-merit files cover the window, NESO's measure is reported beside it as a cross-check, never in its place. Each pair (*t*, *p*, *b*) is one event.
+
+**Tests.** Each explanation gets one of three results for each event: *ruled out*, *not ruled out*, or *cannot be tested*. The tests below are drafts. They are fixed, with every threshold, before any value in the method-development window is read (step 4 below), and changed afterwards only by a logged decision before the freeze.
+
+| # | Explanation | Test (draft) | Expected result |
+|---|---|---|---|
+| E1 | Price | Ruled out if *b*'s lowest offer price above PN, in BOD at gate closure for *t*, is below the price of *p*'s accepted offer for *t* | Can rule out |
+| E2 | The peaker was already committed | Not ruled out if *p*'s acceptance covering *t* continues one that started earlier and *t* falls within *p*'s minimum non-zero time (MNZT) from that start, or if *p*'s notice to deviate from zero (NDZ) meant NESO had to instruct it before *t*'s gate closure; otherwise ruled out | Can rule out. Gas dynamic data show why gas was called early or kept on, not that its limits forced the choice |
+| E3 | Battery power | Ruled out if *b*'s offer headroom in *t* (§5.3) is at least *p*'s accepted energy in *t* | Can rule out |
+| E4 | Battery duration | Ruled out if *b*'s declared energy covers *p*'s accepted energy over *p*'s whole acceptance. Declared energy is MEL × 0.5 h in the method window, under the 30-minute rule, and MDO at gate closure in the confirmatory window | Bounded: declared, not verified (row 2a). Two tests, one per window |
+| E5 | Contract commitments | Testable only where an auction unit maps cleanly to *b*; R27 found no such unit-week | Cannot be tested, in practice |
+| E6 | Location | *b* and *p* are on the same side by construction. Equal effect on the limit cannot be tested (row 1c) | Cannot be tested |
+| E7 | Voltage or inertia | No per-event test. The event is marked if NESO's Constraint Breakdown shows voltage or inertia actions that day | Cannot be tested; day marked as context (row 1d) |
+| E8 | NESO's reason | None | Cannot be tested (row 3b) |
+
+**Reported:** for each explanation, the number of events in each result; and the number of events in which every testable explanation (E1–E4) is ruled out. Those are the events public data cannot explain. Counts follow the disclosure rules (§10).
+
+**Method-development window: winter 2024–25.** The method is built and tested on 6 November 2024 to 31 March 2025, behind SEIMPPR23, a window no part of Part 2 uses. It involves the same constraint, mostly the same plants and the same companies as Part 2. So it can teach about Part 2's units, not only its data, and the order below keeps it from shaping Part 2's choices:
+
+1. **Metadata checks.** Whether NESO's in-merit files cover the window, by listing the dataset's files (`cmpd.probe files`). Whether BMRS serves BOD for it, from Elexon's documentation: BMRS has no request that returns BOD without its values.
+2. **Gate 0, counts only** (§8).
+3. **Part 2's definitions committed.** §5.1–5.6 and Gate 0's mapping rules are written into `config/preregistration.yaml` and committed. The commit is named in the decision log.
+4. **Tests fixed.** The event definition and tests E1–E8 are fixed, with every threshold, and committed.
+5. **First prediction.** The expected count of events in each result, for the method window, is written down and committed.
+6. **Window opened.** `method_development.enabled` is set to true by a logged decision. The access module then allows value reads inside that window only, and refuses to start if it overlaps any plan window (`PIPELINE_RULES.md` §16).
+7. **Worked examples.** The method runs on the window. What it teaches may change the event audit's method, by a logged decision before the freeze. It never changes §5.1–5.6 or Gate 0's mapping rules.
+8. **Second prediction, and freeze.** The expected counts for the confirmatory window are written down, saying what the method window taught. Both are frozen with the rest (§8).
+9. **One run** in the scoring run.
+
+**Comparing the windows.** Counts from the two windows are reported side by side, as description. Between them came GC0166, fleet growth and new service terms (§9), so a difference is not attributed to any of them. E4 uses a different test in each window and is not compared directly.
+
 ## 6. Windows, and what has been seen
 
 | Window | Dates | Role |
@@ -219,6 +261,7 @@ A battery counts under V1 only from its own adoption date: its first non-default
 | Baseline | 6 Nov 2025 – 31 Mar 2026 | Comparison, winter with winter |
 | Partly seen | 25 Jun – 5 Nov 2026 | Exploratory only |
 | Confirmatory | 6 Nov 2026 – 31 Mar 2027 | Primary |
+| Method development | 6 Nov 2024 – 31 Mar 2025 | Event-audit method only (§5.7); never used by Part 2 |
 
 **Seen before the freeze, through `dispatch-realisation`:**
 
@@ -256,6 +299,7 @@ Before scoring any real group, the pipeline runs on synthetic groups whose answe
 | A gas portfolio offering nothing while others fall short | Not pivotal; the period is a shortfall | Classified exactly |
 | Three portfolios, none pivotal alone, two pivotal together in a set share | Known jointly pivotal share | Single-portfolio share exactly 0; two-portfolio share within ±2 points |
 | A parent owning a gas plant and a battery in the group | The battery counts in the parent's own offered energy | Removing the parent removes its battery too; pivotality matches the planted value |
+| Synthetic events with planted explanations: a cheaper battery offer, a peaker inside its MNZT, too little battery headroom, too little declared energy | Each event's result for E1–E4 known | Every planted result recovered exactly (§5.7) |
 
 Settings and seeds are committed before the first run. A missed band stops real scoring until a logged deviation fixes the cause, not the count.
 
@@ -272,9 +316,10 @@ Settings and seeds are committed before the first run. A missed band stops real 
 
    If SEIMPPR23 fails, version 1 stops at FLOWSTH and reports why. If FLOWSTH fails, version 1 stops.
 2. **Part 1 published.** The answerability note (§3), with Gate 0's counts, before the freeze.
-3. **Gate 1, known answers.** Every band in §7 passes.
-4. **Freeze.** `config/preregistration.yaml` is locked and tagged, with a Zenodo DOI, before any confirmatory data are pulled.
-5. **One scoring run,** after the confirmatory window closes on 31 March 2027.
+3. **Event-audit method** (§5.7, steps 3–8): Part 2's definitions committed, tests fixed, first prediction written, window opened by a logged decision, worked examples run, second prediction written. The worked examples are published as Part 1's addendum.
+4. **Gate 1, known answers.** Every band in §7 passes.
+5. **Freeze.** `config/preregistration.yaml` is locked and tagged, with a Zenodo DOI, before any confirmatory data are pulled.
+6. **One scoring run,** after the confirmatory window closes on 31 March 2027, including the event audit.
 
 ## 9. Confounders, and how each is handled
 
@@ -304,7 +349,8 @@ A finding of pivotality is close to a finding about a company's market power. A 
 - **Public:** results by group and view, never by named portfolio. No result is published if it would identify a portfolio:
   - a group result needs at least three gas portfolios;
   - the peaker slice needs at least three peaker portfolios, whatever the group's count of gas portfolios;
-  - a jointly pivotal result for k portfolios needs at least k + 2 gas portfolios, so that no result describes all of a group's gas portfolios at once.
+  - a jointly pivotal result for k portfolios needs at least k + 2 gas portfolios, so that no result describes all of a group's gas portfolios at once;
+  - an event-audit count (§5.7) needs events involving at least three peaker portfolios and at least three battery lead parties.
 - **Private:** none. Unlike `dispatch-realisation`, version 1 has no per-company result to share with anyone.
 - **Named results:** not in version 1. A later version would need legal review and a right of reply first.
 
@@ -341,6 +387,9 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | BMRS fuel type and plant records | Peaker tag | PROVISIONAL: confirm open-cycle turbines and gas engines can be told apart |
 | Company ownership evidence | Parent sensitivity | To be graded, as in I4 |
 | NESO Constraint Breakdown (daily, by category) | Matrix row 1d; context for Part 2's non-energy confounder | Checked 28 Nov 2026 |
+| NESO in-merit files for winter 2024–25 | Cross-check for the event audit's own definition (§5.7) | PROVISIONAL: confirmed only from October 2025 (`dispatch-realisation` R16a); listing to check |
+| BMRS BOD, BOALF, PN and MEL for winter 2024–25 | Event audit, method window | PROVISIONAL: availability from Elexon's documentation, not by querying |
+| BMRS dynamic data (SEL, NDZ, MZT, MNZT and others) and run rates | Event-audit test E2 | Public through Elexon's API; history to check |
 | NESO skip-rate datasets | Context only | Published at 30-minute, not 5-minute, resolution |
 | Ofgem's end-of-scheme assessment of NESO's BP3 performance (2 Sept 2026) | Context only | Covers April 2025 – March 2026, before GC0166 |
 | Ofgem TCLC guidance (10 June 2024) and IOLC decision (31 Aug 2023) | Licence context (§10) | Checked 28 Nov 2026 |
@@ -351,8 +400,9 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 
 | When | Step |
 |---|---|
-| Dec 2026 – Jan 2027 | After `dispatch-realisation` publishes: Gate 0 checks; definitions written into `config/preregistration.yaml` |
-| Feb 2027 | Part 1 written from Gate 0 and published. Synthetic groups and known-answer tests; Gate 1 |
+| Dec 2026 – Jan 2027 | After `dispatch-realisation` publishes: metadata checks; Gate 0; definitions written into `config/preregistration.yaml` and committed |
+| Feb 2027 | Part 1 written from Gate 0 and published. Event-audit tests fixed; first prediction; method window opened; worked examples. Synthetic groups and known-answer tests; Gate 1 |
+| Mar 2027 | Part 1 addendum: the worked examples. Second prediction |
 | Before any confirmatory pull | Freeze, tag and DOI |
 | Apr 2027 | Pull confirmatory and baseline data; one scoring run |
 | May 2027 | Write-up |
@@ -375,3 +425,6 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | 2026-11-28 | v2.0.2: title changed to "What Public Data Can and Cannot Show About Gas Market Power Behind GB Constraints". Repo slug left as the working name until decided | "Local Pivotality" described only Part 2. The new title covers the matrix and the pivotality spread, and claims only what version 1 shows |
 | 2026-11-28 | v2.0.3: repo slug set to `constraint-market-power-data`, replacing the working name `gc0166-network-monopoly` | Matches the title; drops "monopoly", which the plan no longer claims to test |
 | 2026-11-30 | v2.0.4: matrix rows 2a and 2b cite NESO's email of 26 Nov 2026, published with permission, through `dispatch-realisation` R29 and R31 | NESO uses declarations as submitted, and knows by BM unit which units hold contracts. Neither grade changes: both facts are about what NESO holds, not what is public |
+| 2026-11-30 | Adopted `WRITING.md`, `PIPELINE_RULES.md` and `CODING.md`, adapted from `dispatch-realisation`. Additions: words never used of a portfolio, company or unit; a correspondence rule; a pre-freeze guard in code; joins on publish time; disclosure rules applied in code; timestamps parsed in their source's zone; MW and MWh as separate types; strict tools from the first commit, with no exempt files | Each addition answers an incident in `dispatch-realisation` (R30, M6, M23, deviation 9, the `git add -A` commit, the late adoption of lint rules) or a commitment in this plan. Writing the rules before any code exists avoids exemptions |
+| 2026-11-30 | All source reads go through `src/cmpd/access.py`. Before the freeze it builds only field-name, distinct-code, time-range and dataset-file requests, refuses any column not declared in a dataset's schema, and rejects replies with unrequested columns. The guard lifts only when the config says frozen and the freeze tag exists. The two query scripts of 28 November are replaced by `cmpd.probe` | `PIPELINE_RULES.md` §16 and `CODING.md` §5.9: deciding before looking is enforced in code |
+| 2026-11-30 | v2.1: event audit added (§5.7), in two stages. (1) Method development on winter 2024–25 behind SEIMPPR23, a window Part 2 never uses, opened only after metadata checks, Gate 0, Part 2's definitions and mapping rules committed, the tests fixed and a first prediction written. (2) The frozen method run once in the scoring run. Each explanation has a written test with three results: ruled out, not ruled out, cannot be tested. The access module allows value reads for the named window only, and refuses to start if it overlaps any plan window. Differences between windows are reported as description. Worked examples are published as Part 1's addendum | Two reviews checked. Adopted: the sequence; the GC0166 limit; predictions written before reading. Not adopted as written: that the windows share "only the data structure" (same constraint, plants and companies, so Part 2's choices are committed first); that divergence is "a finding" (GC0166, fleet growth and new service terms confound it); a metadata check of BOD (BMRS has no request that returns BOD without values, so documentation is used); an MDO test for 2024–25 (MDO did not exist; MEL × 0.5 h is used); voltage and inertia as unanswerable (bounded by daily totals, row 1d) |

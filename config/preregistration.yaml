@@ -1,0 +1,27 @@
+# Definitions are added here at Gate 0 (PLAN §8), then frozen.
+# The access module reads the blocks below (CODING §5.9; PLAN §5.7 and §6).
+
+# Set frozen to true only in the commit that is tagged with `tag`.
+freeze:
+  frozen: false
+  tag: v1.0-freeze
+
+# The plan's windows (PLAN §6), first and last days inclusive, UK local dates.
+# No method-development read may overlap any of them.
+plan_windows:
+  baseline:
+    first: 2025-11-06
+    last: 2026-03-31
+  partly_seen:
+    first: 2026-06-25
+    last: 2026-11-05
+  confirmatory:
+    first: 2026-11-06
+    last: 2027-03-31
+
+# Method development for the event audit (PLAN §5.7): winter 2024-25.
+# Enable only after steps 1-5 of §5.7 are committed, by a logged decision.
+method_development:
+  enabled: false
+  first: 2024-11-06
+  last: 2025-03-31

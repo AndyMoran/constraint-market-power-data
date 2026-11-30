@@ -1,0 +1,93 @@
+"""Tests for the probe: metadata only, printed sorted."""
+
+from __future__ import annotations
+
+import io
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from cmpd.access import Response
+from cmpd.probe import RANGE_KEYS, format_rows, main
+
+
+def test_format_rows_sorts_by_first_key() -> None:
+    lines = format_rows(
+        [
+            {
+                "Constraint Group": "SEIMPPR23",
+                "first_time": "a",
+                "last_time": "b",
+                "n_rows": 2,
+            },
+            {
+                "Constraint Group": "FLOWSTH",
+                "first_time": "c",
+                "last_time": "d",
+                "n_rows": 1,
+            },
+        ],
+        RANGE_KEYS,
+    )
+    assert lines == [
+        "Constraint Group\tfirst_time\tlast_time\tn_rows",
+        "FLOWSTH\tc\td\t1",
+        "SEIMPPR23\ta\tb\t2",
+    ]
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    """A git repository holding a copy of this repository's config."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "config").mkdir()
+    source = Path(__file__).resolve().parents[1] / "config" / "preregistration.yaml"
+    shutil.copy(source, tmp_path / "config" / "preregistration.yaml")
+    return tmp_path
+
+
+def _reply(result: object) -> bytes:
+    return json.dumps({"success": True, "result": result}).encode()
+
+
+def test_groups_prints_ranges_and_asks_for_no_values(repo: Path) -> None:
+    body = _reply(
+        {
+            "fields": [{"id": k} for k in RANGE_KEYS],
+            "records": [
+                {
+                    "Constraint Group": "FLOWSTH",
+                    "first_time": "x",
+                    "last_time": "y",
+                    "n_rows": 3,
+                }
+            ],
+        }
+    )
+    seen: list[str] = []
+
+    def transport(url: str, timeout_s: float) -> Response:
+        seen.append(url)
+        return Response(200, body)
+
+    out = io.StringIO()
+    assert main(["groups"], repo, transport, out) == 0
+    assert out.getvalue().splitlines()[-1] == "FLOWSTH\tx\ty\t3"
+    assert "Flow_MW" not in seen[0] and "Limit_MW" not in seen[0]
+
+
+def test_files_prints_names_and_dates(repo: Path) -> None:
+    body = _reply(
+        {"resources": [{"name": "In Merit 2024-12", "id": "i", "created": "c"}]}
+    )
+    out = io.StringIO()
+    assert (
+        main(["files", "skip-rates"], repo, lambda u, t: Response(200, body), out) == 0
+    )
+    assert out.getvalue().splitlines() == [
+        "name\tcreated\tlast_modified\tid",
+        "In Merit 2024-12\tc\tNone\ti",
+    ]

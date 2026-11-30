@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .env
+.coverage
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

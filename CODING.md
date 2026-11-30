@@ -65,7 +65,7 @@ Adapted from Holzmann's "Power of 10" rules for safety-critical code (NASA JPL, 
 6. **Must:** a raw file is reused only if its SHA-256 matches its manifest row. A mismatch raises; it never triggers a silent re-download. A new download is a new vintage, with its own manifest row (`PIPELINE_RULES.md` §7).
 7. **Must:** a pull states its scope and size before it starts.
 8. **Must:** every pull records the vintage it received: the settlement run, the publish time, or the dataset's last-modified date. A source that returns "latest" by default is called with the vintage named wherever the API allows, and the manifest says when it does not. *From `dispatch-realisation`: B1610 returns the latest settlement run by default, so the same request on different dates can differ (M6).*
-9. **Must:** every read of source data goes through one access module, `src/access.py`. Before the freeze it refuses any request that selects a value column, and raises `ValueReadBeforeFreeze`. It allows counts, minimums and maximums of time fields, distinct codes and field names. The guard lifts only when `config/preregistration.yaml` is marked frozen *and* its freeze tag exists in the repository (`PIPELINE_RULES.md` §16).
+9. **Must:** every read of source data goes through one access module, `src/access.py`. Before the freeze it refuses any request that selects a value column, and raises `ValueReadBeforeFreeze`. It allows counts, minimums and maximums of time fields, distinct codes, field names and a dataset's file list. The guard lifts only when `config/preregistration.yaml` is marked frozen *and* its freeze tag exists in the repository, except inside an opened method-development window (`PIPELINE_RULES.md` §16).
 10. **Must:** every query to NESO's CKAN API is built by one tested function from a small set of allowed patterns. *From `dispatch-realisation`: NESO's firewall rejected some SQL query patterns.* A pattern that fails is recorded in `DATA_SOURCES.md` with the date, and never retried in a new form by hand.
 11. **Prefer:** official access (the BMRS API, NESO CKAN, published files) before scrapers or session handling.
 
@@ -80,7 +80,7 @@ Adapted from Holzmann's "Power of 10" rules for safety-critical code (NASA JPL, 
 3. **Must:** each data function is tested with valid input, and with empty and malformed input wherever the real source can produce them. Timestamp parsing is tested at both clock changes.
 4. **Must:** calculations are tested against hand-worked examples, with the working in the test's docstring.
 5. **Must:** the known-answer suite runs in CI and fails the build when a band in `PLAN.md` §7 is missed (`PIPELINE_RULES.md` §12).
-6. **Must:** the pre-freeze guard (§5.9) has its own tests: a value column is refused, a count is allowed, and the guard stays on when the config says frozen but the tag is missing.
+6. **Must:** the pre-freeze guard (§5.9) has its own tests: a value column is refused, a count is allowed, the guard stays on when the config says frozen but the tag is missing, and a method window that overlaps a plan window stops every read.
 7. **Must:** the disclosure rules (`PIPELINE_RULES.md` §18) have their own tests, including a case where a suppressed cell could be recovered by subtraction.
 8. **Must:** each package keeps at least 80% line coverage. This is a floor that flags untested code, not a target; rules 2–7 decide what is tested.
 

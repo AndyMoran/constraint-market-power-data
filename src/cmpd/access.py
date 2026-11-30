@@ -1,0 +1,572 @@
+"""The single gate through which this repository reads source data.
+
+PIPELINE_RULES §16 and CODING §5.9: before the freeze, code can read only
+field names, distinct codes, row counts and time ranges. A request that would
+return a value column raises ValueReadBeforeFreeze. The guard lifts only when
+config/preregistration.yaml says the plan is frozen *and* the freeze tag named
+there exists in the repository.
+
+One exception, PLAN §5.7: value rows may be read before the freeze inside the
+method-development window named in the config, once it is enabled. The window
+must not overlap any of the plan's windows; if it does, reading the config
+fails, so no request can be made at all.
+
+CODING §5.10: every query to NESO's CKAN API is built here, from a small set
+of patterns. The distinct-code and time-range patterns ran against NESO's API
+on 28 November 2026. Two are not yet run against it: the dataset-file listing
+(CKAN's package_show) and the dated value-row query. Each is recorded in
+DATA_SOURCES.md at its first live use, and any new pattern is added here and
+tested first.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import shutil
+import subprocess
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from enum import Enum
+from pathlib import Path
+from types import MappingProxyType
+
+import yaml
+
+LOGGER = logging.getLogger(__name__)
+
+NESO_BASE_URL = "https://api.neso.energy/api/3/action"
+MAX_ATTEMPTS = 4
+RETRY_WAITS_S = (2.0, 4.0, 8.0)
+TIMEOUT_S = 60.0
+RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
+
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_TAG = re.compile(r"^v[0-9][A-Za-z0-9.\-]*$")
+_PACKAGE = re.compile(r"^[a-z0-9][a-z0-9_\-]{1,99}$")
+_FILE_KEYS = ("created", "id", "last_modified", "name")
+
+
+class AccessError(Exception):
+    """A request that the access module refuses to build or send."""
+
+
+class ValueReadBeforeFreeze(AccessError):
+    """A request would return a value column before the freeze."""
+
+
+class UnknownField(AccessError):
+    """A field is not declared in the resource's schema."""
+
+
+class FetchFailed(AccessError):
+    """An HTTP request failed after every permitted attempt."""
+
+
+class FieldRole(Enum):
+    """What a field holds, which decides when it may be read."""
+
+    CODE = "code"
+    TIME = "time"
+    VALUE = "value"
+
+
+@dataclass(frozen=True)
+class ResourceSchema:
+    """A CKAN resource and the role of every field it holds.
+
+    A field missing from `fields` is unknown, and every request naming it is
+    refused: the guard fails closed.
+    """
+
+    name: str
+    resource_id: str
+    fields: Mapping[str, FieldRole]
+
+    def __post_init__(self) -> None:
+        if not _UUID.match(self.resource_id):
+            raise AccessError(f"{self.name}: not a resource id: {self.resource_id!r}")
+        object.__setattr__(self, "fields", MappingProxyType(dict(self.fields)))
+
+    def role(self, field: str) -> FieldRole:
+        """Return a declared field's role, or raise UnknownField."""
+        if field not in self.fields:
+            raise UnknownField(f"{self.name}: field {field!r} is not declared")
+        return self.fields[field]
+
+
+# NESO, Day Ahead Constraint Flows and Limits. Field names as returned by the
+# API on 28 November 2026 (PLAN §5.1). `_id` is CKAN's row number.
+CONSTRAINT_FLOWS = ResourceSchema(
+    name="day_ahead_constraint_flows_and_limits",
+    resource_id="38a18ec1-9e40-465d-93fb-301e80fd1352",
+    fields={
+        "_id": FieldRole.CODE,
+        "Constraint Group": FieldRole.CODE,
+        "Date_ Time GMT_BST": FieldRole.TIME,
+        "Limit_MW": FieldRole.VALUE,
+        "Flow_MW": FieldRole.VALUE,
+    },
+)
+
+
+@dataclass(frozen=True)
+class FreezeState:
+    """Whether the plan is frozen: config flag, tag name, tag present."""
+
+    config_frozen: bool
+    tag: str
+    tag_exists: bool
+
+    @property
+    def is_frozen(self) -> bool:
+        """True only when the config says frozen and the tag exists."""
+        return self.config_frozen and self.tag_exists
+
+
+@dataclass(frozen=True)
+class DateWindow:
+    """A named run of whole days, first and last inclusive, in UK local dates."""
+
+    name: str
+    first: date
+    last: date
+
+    def __post_init__(self) -> None:
+        if self.last < self.first:
+            raise AccessError(f"window {self.name}: ends before it starts")
+
+    def overlaps(self, other: DateWindow) -> bool:
+        """True if the two windows share at least one day."""
+        return self.first <= other.last and other.first <= self.last
+
+    def contains(self, first: date, last: date) -> bool:
+        """True if every day from first to last lies inside this window."""
+        return self.first <= first and last <= self.last
+
+
+@dataclass(frozen=True)
+class AccessPolicy:
+    """What may be read: the freeze state and any open method window."""
+
+    freeze: FreezeState
+    method_window: DateWindow | None
+
+    def allows_values(self, first: date, last: date) -> bool:
+        """True if value rows for these days may be read now."""
+        if self.freeze.is_frozen:
+            return True
+        window = self.method_window
+        return window is not None and window.contains(first, last)
+
+
+GitRunner = Callable[[list[str], Path], str]
+
+
+def run_git(args: list[str], repo_root: Path) -> str:
+    """Run a git command in repo_root and return its standard output."""
+    git = shutil.which("git")
+    if git is None:
+        raise AccessError("git is not on PATH; cannot check the freeze tag")
+    completed = subprocess.run(  # noqa: S603  fixed argv from this module, no shell
+        [git, *args],
+        cwd=repo_root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return completed.stdout
+
+
+def read_freeze_state(
+    config_path: Path, repo_root: Path, git: GitRunner = run_git
+) -> FreezeState:
+    """Read the freeze flag and tag from the config, and check the tag exists.
+
+    PLAN §8, step 4. The config's `freeze` block must hold `frozen` (a
+    boolean) and `tag` (the freeze tag's name).
+    """
+    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict) or not isinstance(loaded.get("freeze"), dict):
+        raise AccessError(f"{config_path}: no 'freeze' block")
+    block = loaded["freeze"]
+    frozen = block.get("frozen")
+    tag = block.get("tag")
+    if not isinstance(frozen, bool):
+        raise AccessError(f"{config_path}: freeze.frozen must be true or false")
+    if not isinstance(tag, str) or not _TAG.match(tag):
+        raise AccessError(f"{config_path}: freeze.tag is not a tag name: {tag!r}")
+    listed = git(["tag", "--list", tag], repo_root).split()
+    return FreezeState(config_frozen=frozen, tag=tag, tag_exists=tag in listed)
+
+
+def _parse_window(name: str, raw: object, source: Path) -> DateWindow:
+    if not isinstance(raw, dict):
+        raise AccessError(f"{source}: window {name} is not a mapping")
+    first, last = raw.get("first"), raw.get("last")
+    if not isinstance(first, date) or not isinstance(last, date):
+        raise AccessError(f"{source}: window {name} needs first and last dates")
+    return DateWindow(name=name, first=first, last=last)
+
+
+def read_policy(
+    config_path: Path, repo_root: Path, git: GitRunner = run_git
+) -> AccessPolicy:
+    """Read the freeze state, the plan's windows and the method window.
+
+    PLAN §5.7 and §6. Raises AccessError if the method window overlaps any
+    plan window, enabled or not, so a bad config stops every read.
+    """
+    freeze = read_freeze_state(config_path, repo_root, git)
+    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    plan_raw = loaded.get("plan_windows")
+    if not isinstance(plan_raw, dict) or not plan_raw:
+        raise AccessError(f"{config_path}: no 'plan_windows' block")
+    plan = [_parse_window(str(k), v, config_path) for k, v in sorted(plan_raw.items())]
+    method_raw = loaded.get("method_development")
+    if not isinstance(method_raw, dict):
+        raise AccessError(f"{config_path}: no 'method_development' block")
+    enabled = method_raw.get("enabled")
+    if not isinstance(enabled, bool):
+        raise AccessError(
+            f"{config_path}: method_development.enabled must be true or false"
+        )
+    method = _parse_window("method_development", method_raw, config_path)
+    for window in plan:
+        if method.overlaps(window):
+            raise AccessError(
+                f"{config_path}: method window {method.first} to {method.last} "
+                f"overlaps plan window {window.name} {window.first} to {window.last}"
+            )
+    return AccessPolicy(freeze=freeze, method_window=method if enabled else None)
+
+
+@dataclass(frozen=True)
+class FieldNames:
+    """The resource's field names and types; no rows."""
+
+    schema: ResourceSchema
+
+
+@dataclass(frozen=True)
+class DistinctCodes:
+    """The distinct values of one code field."""
+
+    schema: ResourceSchema
+    field: str
+
+
+@dataclass(frozen=True)
+class TimeRangeByCode:
+    """For each value of a code field: first and last time, and row count."""
+
+    schema: ResourceSchema
+    code_field: str
+    time_field: str
+
+
+@dataclass(frozen=True)
+class ValueRows:
+    """Rows of named fields for one code value over whole UK local days.
+
+    Allowed after the freeze, or before it inside an enabled method window.
+    """
+
+    schema: ResourceSchema
+    fields: tuple[str, ...]
+    code_field: str
+    code: str
+    time_field: str
+    first: date
+    last: date
+
+
+@dataclass(frozen=True)
+class DatasetFiles:
+    """The files (resources) a CKAN dataset holds: names and dates, no contents."""
+
+    package_id: str
+
+
+Request = FieldNames | DistinctCodes | TimeRangeByCode | ValueRows | DatasetFiles
+
+
+@dataclass(frozen=True)
+class PreparedRequest:
+    """A checked request: the URL to fetch and the fields it may return."""
+
+    url: str
+    expected_fields: frozenset[str]
+    scope: str
+    kind: str = "datastore"
+
+
+def _quote_identifier(name: str) -> str:
+    if '"' in name:
+        raise AccessError(f"field name contains a double quote: {name!r}")
+    return f'"{name}"'
+
+
+def _quote_literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _require_role(schema: ResourceSchema, field: str, role: FieldRole) -> None:
+    actual = schema.role(field)
+    if actual is not role:
+        raise AccessError(
+            f"{schema.name}: {field!r} is a {actual.value} field, not {role.value}"
+        )
+
+
+def _start_of(day: date) -> str:
+    return f"{day.isoformat()} 00:00:00"
+
+
+def _sql_url(sql: str) -> str:
+    return f"{NESO_BASE_URL}/datastore_search_sql?" + urllib.parse.urlencode(
+        {"sql": sql}
+    )
+
+
+def prepare(request: Request, policy: AccessPolicy) -> PreparedRequest:
+    """Check a request against the schema and the freeze, and build its URL.
+
+    CODING §5.9 and §5.10. Raises ValueReadBeforeFreeze for a value read
+    before the freeze outside an enabled method window, and UnknownField for
+    any field not in the schema.
+    """
+    if isinstance(request, DatasetFiles):
+        if not _PACKAGE.match(request.package_id):
+            raise AccessError(f"not a dataset id: {request.package_id!r}")
+        url = f"{NESO_BASE_URL}/package_show?" + urllib.parse.urlencode(
+            {"id": request.package_id}
+        )
+        return PreparedRequest(
+            url, frozenset(_FILE_KEYS), f"{request.package_id}: files", kind="files"
+        )
+    schema = request.schema
+    table = _quote_identifier(schema.resource_id)
+    if isinstance(request, FieldNames):
+        url = f"{NESO_BASE_URL}/datastore_search?" + urllib.parse.urlencode(
+            {"resource_id": schema.resource_id, "limit": 0}
+        )
+        return PreparedRequest(url, frozenset(), f"{schema.name}: field names")
+    if isinstance(request, DistinctCodes):
+        _require_role(schema, request.field, FieldRole.CODE)
+        column = _quote_identifier(request.field)
+        sql = f"SELECT DISTINCT {column} FROM {table}"  # noqa: S608  names checked against schema, quoted
+        return PreparedRequest(
+            _sql_url(sql),
+            frozenset({request.field}),
+            f"{schema.name}: distinct {request.field}",
+        )
+    if isinstance(request, TimeRangeByCode):
+        _require_role(schema, request.code_field, FieldRole.CODE)
+        _require_role(schema, request.time_field, FieldRole.TIME)
+        code = _quote_identifier(request.code_field)
+        when = _quote_identifier(request.time_field)
+        sql = " ".join(
+            [
+                f"SELECT {code},",
+                f"MIN({when}) AS first_time,",
+                f"MAX({when}) AS last_time,",
+                "COUNT(*) AS n_rows",
+                f"FROM {table}",
+                f"GROUP BY {code}",
+            ]
+        )
+        return PreparedRequest(
+            _sql_url(sql),
+            frozenset({request.code_field, "first_time", "last_time", "n_rows"}),
+            f"{schema.name}: time range by {request.code_field}",
+        )
+    # ValueRows: the only request that can return a value column.
+    for field in request.fields:
+        _ = schema.role(field)
+    _require_role(schema, request.code_field, FieldRole.CODE)
+    _require_role(schema, request.time_field, FieldRole.TIME)
+    if request.last < request.first:
+        raise AccessError(f"{schema.name}: last day before first day")
+    if not policy.allows_values(request.first, request.last):
+        freeze = policy.freeze
+        raise ValueReadBeforeFreeze(
+            f"{schema.name}: value rows for {request.first} to {request.last} "
+            f"requested before the freeze (config frozen={freeze.config_frozen}, "
+            f"tag {freeze.tag!r} exists={freeze.tag_exists}) and outside any "
+            "enabled method window"
+        )
+    if not request.fields:
+        raise AccessError(f"{schema.name}: no fields requested")
+    columns = ", ".join(_quote_identifier(f) for f in request.fields)
+    code_column = _quote_identifier(request.code_field)
+    when = _quote_identifier(request.time_field)
+    day_after = request.last + timedelta(days=1)
+    sql = " ".join(
+        [
+            f"SELECT {columns}",
+            f"FROM {table}",
+            f"WHERE {code_column} = {_quote_literal(request.code)}",
+            f"AND {when} >= {_quote_literal(_start_of(request.first))}",
+            f"AND {when} < {_quote_literal(_start_of(day_after))}",
+        ]
+    )
+    return PreparedRequest(
+        _sql_url(sql),
+        frozenset(request.fields),
+        f"{schema.name}: values for {request.code}",
+    )
+
+
+@dataclass(frozen=True)
+class Response:
+    """An HTTP status and body."""
+
+    status: int
+    body: bytes
+
+
+Transport = Callable[[str, float], Response]
+Sleeper = Callable[[float], None]
+
+
+def urllib_transport(url: str, timeout_s: float) -> Response:
+    """Fetch a URL with the standard library; HTTP errors become responses."""
+    try:
+        with urllib.request.urlopen(url, timeout=timeout_s) as reply:  # noqa: S310
+            return Response(status=int(reply.status), body=reply.read())
+    except urllib.error.HTTPError as err:
+        return Response(status=err.code, body=err.read())
+
+
+def fetch(
+    url: str,
+    scope: str,
+    transport: Transport = urllib_transport,
+    sleep: Sleeper = time.sleep,
+) -> bytes:
+    """Fetch a URL with at most four attempts, retrying only transient failures.
+
+    CODING §5.2: waits of 2, 4 and 8 seconds; timeouts, connection errors,
+    HTTP 429 and 5xx are retried; any other status fails at once.
+    """
+    last_failure = "no attempt made"
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            response = transport(url, TIMEOUT_S)
+        except (TimeoutError, urllib.error.URLError, OSError) as err:
+            last_failure = f"{type(err).__name__}: {err}"
+        else:
+            if response.status == 200:
+                return response.body
+            last_failure = f"HTTP {response.status}"
+            if response.status not in RETRYABLE_STATUS:
+                break
+        if attempt < MAX_ATTEMPTS - 1:
+            LOGGER.warning(
+                "retrying %s after %s (attempt %d)", scope, last_failure, attempt + 1
+            )
+            sleep(RETRY_WAITS_S[attempt])
+    raise FetchFailed(f"{scope}: {last_failure}")
+
+
+@dataclass(frozen=True)
+class QueryResult:
+    """Records and field names from one request, sorted for determinism."""
+
+    scope: str
+    fields: tuple[str, ...]
+    records: tuple[Mapping[str, object], ...]
+
+
+def _record_key(record: Mapping[str, object]) -> str:
+    return json.dumps(record, sort_keys=True, default=str)
+
+
+def parse(body: bytes, prepared: PreparedRequest) -> QueryResult:
+    """Parse a CKAN reply, and refuse any field the request did not ask for.
+
+    A second line of defence for PIPELINE_RULES §16: if the server returns a
+    column the request did not name, the reply is rejected unread.
+    """
+    reply = json.loads(body)
+    if not isinstance(reply, dict) or reply.get("success") is not True:
+        raise AccessError(f"{prepared.scope}: CKAN reported failure")
+    result = reply.get("result")
+    if not isinstance(result, dict):
+        raise AccessError(f"{prepared.scope}: reply has no result")
+    if prepared.kind == "files":
+        return _parse_files(result, prepared)
+    raw_fields = result.get("fields", [])
+    if not isinstance(raw_fields, list):
+        raise AccessError(f"{prepared.scope}: fields is not a list")
+    names = tuple(
+        sorted(str(f["id"]) for f in raw_fields if isinstance(f, dict) and "id" in f)
+    )
+    records_raw = result.get("records", [])
+    if not isinstance(records_raw, list):
+        raise AccessError(f"{prepared.scope}: records is not a list")
+    if prepared.expected_fields:
+        returned = set(names)
+        for record in records_raw:
+            if isinstance(record, dict):
+                returned.update(str(k) for k in record)
+        extra = returned - prepared.expected_fields
+        if extra:
+            raise AccessError(
+                f"{prepared.scope}: unrequested fields returned: {sorted(extra)}"
+            )
+    elif records_raw:
+        raise AccessError(f"{prepared.scope}: rows returned for a field-name request")
+    records = tuple(
+        sorted(
+            (
+                MappingProxyType({str(k): v for k, v in r.items()})
+                for r in records_raw
+                if isinstance(r, dict)
+            ),
+            key=_record_key,
+        )
+    )
+    if len(records) != len(records_raw):
+        raise AccessError(f"{prepared.scope}: a record is not an object")
+    return QueryResult(scope=prepared.scope, fields=names, records=records)
+
+
+def _parse_files(
+    result: Mapping[str, object], prepared: PreparedRequest
+) -> QueryResult:
+    """Keep only each file's name, id and dates; never its contents or URL."""
+    resources = result.get("resources")
+    if not isinstance(resources, list):
+        raise AccessError(f"{prepared.scope}: resources is not a list")
+    records = []
+    for resource in resources:
+        if not isinstance(resource, dict):
+            raise AccessError(f"{prepared.scope}: a resource is not an object")
+        records.append(MappingProxyType({k: resource.get(k) for k in _FILE_KEYS}))
+    ordered = tuple(sorted(records, key=lambda r: (str(r["name"]), str(r["id"]))))
+    return QueryResult(scope=prepared.scope, fields=_FILE_KEYS, records=ordered)
+
+
+def query(
+    request: Request,
+    policy: AccessPolicy,
+    transport: Transport = urllib_transport,
+    sleep: Sleeper = time.sleep,
+) -> QueryResult:
+    """Check, send and parse one request. The only public way to read data."""
+    prepared = prepare(request, policy)
+    started = datetime.now(UTC).isoformat(timespec="seconds")
+    body = fetch(prepared.url, prepared.scope, transport, sleep)
+    result = parse(body, prepared)
+    LOGGER.info(
+        "read %s: %d rows, started %s", prepared.scope, len(result.records), started
+    )
+    return result
