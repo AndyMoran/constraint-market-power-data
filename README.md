@@ -23,7 +23,7 @@ It makes no finding about any company. It reports what can be shown from public 
 
 ## The two parts
 
-- **Part 1, the answerability note.** Lists the four prerequisites as fourteen questions and grades each as answerable, bounded or unanswerable from public data. For each gap, it names who holds the missing data and what disclosure would close it. It reads no outcome data, and is published before the plan is frozen (`PLAN.md` §3).
+- **Part 1, the answerability note.** Lists the four prerequisites as fourteen questions and grades each as answerable, bounded or unanswerable from public data. For each gap, it names who holds the missing data and what disclosure would close it. It reads no outcome data, and is published before the plan is frozen (`PART1.md`; its rules are in `PLAN.md` §3).
 - **Part 2, the pivotality study.** For one import constraint around London and the South East, it measures how often one gas portfolio's offered energy was needed to cover NESO's relief actions in half-hours forecast to be near the limit. It counts batteries three ways, because public data cannot verify their declared energy, and reports how far the answer moves between the three. A north–south boundary serves as a negative control. An event audit then takes each half-hour in which a gas peaker was used while a battery on the same side offered and was not, and records which explanations public data can rule out (`PLAN.md` §§4–9).
 
 Every Part 2 result is conditional on a day-ahead forecast of flows, a proxy for the relief needed, and a hand-built mapping of units to each side of the boundary. Those conditions are stated beside each result.
