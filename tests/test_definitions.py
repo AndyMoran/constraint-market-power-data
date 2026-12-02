@@ -10,7 +10,13 @@ from typing import Any
 import pytest
 import yaml
 
-from cmpd.definitions import DefinitionsError, parse_definitions, read_definitions
+from cmpd.definitions import (
+    DefinitionsError,
+    parse_definitions,
+    parse_event_audit,
+    read_definitions,
+    read_event_audit,
+)
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "preregistration.yaml"
 
@@ -103,3 +109,64 @@ def test_a_broken_rule_is_refused(path: list[str], value: object) -> None:
 def test_a_config_that_is_not_a_mapping_is_refused() -> None:
     with pytest.raises(DefinitionsError):
         parse_definitions(["definitions"])
+
+
+# --- Event audit (PLAN §5.7, step 4) ---------------------------------------
+
+
+def test_repository_event_audit_matches_the_plan() -> None:
+    rules = read_event_audit(CONFIG)
+    assert rules.group == "SEIMPPR23"
+    assert rules.require_so_flag
+    assert rules.testable == ("E1", "E2", "E3", "E4")
+    assert rules.untestable == ("E5", "E6", "E7", "E8")
+    assert len(rules.e2_clauses) == 2
+    assert rules.energy_tolerance_mwh == Fraction(1, 2)
+    assert rules.price_tolerance_gbp_per_mwh == Fraction(1, 100)
+    assert (
+        rules.min_gas_portfolios,
+        rules.min_battery_lead_parties,
+        rules.min_peaker_portfolios,
+    ) == (3, 3, 3)
+    assert _loaded()["event_audit"]["plan_version"] == "2.1.13"
+
+
+def _broken_audit(path: list[str], value: object) -> dict[str, Any]:
+    loaded = copy.deepcopy(_loaded())
+    node = loaded["event_audit"]
+    for key in path[:-1]:
+        node = node[key]
+    if value is _DELETE:
+        del node[path[-1]]
+    else:
+        node[path[-1]] = value
+    return loaded
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (["group"], "FLOWSTH"),
+        (["event", "gas_acceptance", "require_so_flag"], False),
+        (["event", "unit_of_count"], "t_p_b"),
+        (["tests", "E4"], _DELETE),
+        (["tests", "E3"], "cannot_be_tested"),
+        (["tests", "E5"], "ruled_out"),
+        (["tests", "E7", "result"], "ruled_out"),
+        (["tests", "E2", "not_ruled_out_when_any"], ["only_one"]),
+        (["aggregation", "headline"], "any_battery_per_explanation"),
+        (["tolerances", "energy_mwh"], 0),
+        (["tolerances", "price_gbp_per_mwh"], "a penny"),
+        (["disclosure", "min_gas_portfolios"], 0),
+        (["disclosure", "min_battery_lead_parties"], True),
+    ],
+)
+def test_a_broken_event_audit_rule_is_refused(path: list[str], value: object) -> None:
+    loaded = _broken_audit(path, value)
+    with pytest.raises(DefinitionsError):
+        parse_event_audit(loaded, parse_definitions(loaded))
+
+
+def test_event_audit_needs_a_mapping() -> None:
+    with pytest.raises(DefinitionsError):
+        parse_event_audit([], read_definitions(CONFIG))

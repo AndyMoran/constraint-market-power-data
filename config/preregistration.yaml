@@ -126,6 +126,68 @@ definitions:
     adoption_date: first_non_default_mdo_or_mdb_submission  # M4a
     v1_energy_before_adoption: mel_times_half_hour          # R25
 
+# The event audit (PLAN §5.7), fixed at §5.7 step 4 before any value in the
+# method-development window is read. Changed after commit only by a logged
+# decision before the freeze. cmpd.definitions loads and checks it.
+event_audit:
+  plan_version: 2.1.13
+  group: SEIMPPR23
+  periods: near_limit                       # definitions.near_limit
+  event:
+    gas_unit: any_gas_unit_on_relief_side   # p; peakers a subset (definitions.portfolios.peaker_tag)
+    gas_acceptance: {source: BOALF, direction: offer, require_so_flag: true}
+    passed_over_battery:                    # b
+      bod_offer_pair_level_above_zero: true  # BOD fixed at gate closure for t
+      acceptance_of_any_kind_covering_t: false
+    unit_of_count: t_p                      # (t, p); (t, p, b) a secondary view
+    secondary_unit: t_p_b
+    peaker_subset: published_only_where_disclosure_allows
+    enfield_runs: [inside, outside]
+    reported_beside:
+      - gas_acceptances_without_so_flag     # sensitivity
+      - batteries_instructed_in_opposite_direction
+      - passed_over_batteries_by_pn_sign    # negative, zero, positive; a count only
+    neso_in_merit_cross_check_from: 2024-12-01
+
+  tests:
+    E1:                                     # price
+      battery_price: lowest_offer_price_at_gate_closure   # pair +1 (BSC Q, simple guide)
+      gas_price: highest_accepted_offer_pair_price_in_t   # Elexon acceptance-price data
+      ruled_out_when: gas_price_minus_battery_price_at_least_price_tolerance  # strictly lower; a tie is not ruled out
+    E2:                                     # gas unit already committed
+      not_ruled_out_when_any:
+        - rose_from_zero_under_earlier_acceptance_and_t_within_mnzt
+        - acceptance_issued_before_battery_gate_closure_for_t
+      mnzt: published_by_acceptance_time    # PIPELINE_RULES §17
+    E3:                                     # battery power
+      ruled_out_when: battery_offer_headroom_minus_gas_energy_in_t_at_least_energy_tolerance
+    E4:                                     # battery energy, declared
+      declared_energy:
+        method_development: mel_times_half_hour   # 30-minute rule
+        confirmatory: mdo_at_gate_closure
+      ruled_out_when: declared_energy_minus_gas_energy_in_t_at_least_energy_tolerance
+      second_result: against_gas_energy_over_whole_acceptance
+    E5: cannot_be_tested                    # contracts (R27)
+    E6: cannot_be_tested                    # location (row 1c)
+    E7:                                     # voltage or inertia (row 1d)
+      result: cannot_be_tested
+      day_mark: constraint_breakdown_voltage_or_inertia_cost_above_zero  # GB-wide, daily
+    E8: cannot_be_tested                    # NESO's reason (row 3b)
+
+  aggregation:
+    per_explanation: ruled_out_for_at_least_one_passed_over_battery
+    headline: one_battery_with_all_of_E1_to_E4_ruled_out   # never mixed across batteries
+    pooled: batteries_with_E1_ruled_out_combined_for_E3_and_E4
+
+  tolerances:
+    energy_mwh: 0.5                         # whole-MW levels: about 1 MW over half an hour
+    price_gbp_per_mwh: 0.01                 # BSC Q 4.1.3: two decimal places
+
+  disclosure:                               # PLAN §10
+    min_gas_portfolios: 3
+    min_battery_lead_parties: 3
+    min_peaker_portfolios_for_peaker_counts: 3
+
 # Gate 0 (PLAN §8). Forecast coverage: at least this share of a window's
 # half-hours must have exactly one forecast row for each group.
 gate0:

@@ -209,3 +209,103 @@ def parse_definitions(loaded: object) -> Definitions:
 def read_definitions(config_path: Path) -> Definitions:
     """Read and check the definitions block of the config file."""
     return parse_definitions(yaml.safe_load(config_path.read_text(encoding="utf-8")))
+
+
+TESTABLE = ("E1", "E2", "E3", "E4")
+UNTESTABLE = ("E5", "E6", "E7", "E8")
+HEADLINE_RULE = "one_battery_with_all_of_E1_to_E4_ruled_out"
+CANNOT_BE_TESTED = "cannot_be_tested"
+
+
+@dataclass(frozen=True)
+class EventAuditRules:
+    """The event audit's fixed rules (PLAN §5.7, step 4)."""
+
+    group: str
+    require_so_flag: bool
+    testable: tuple[str, ...]
+    untestable: tuple[str, ...]
+    e2_clauses: tuple[str, ...]
+    headline_rule: str
+    energy_tolerance_mwh: Fraction
+    price_tolerance_gbp_per_mwh: Fraction
+    min_gas_portfolios: int
+    min_battery_lead_parties: int
+    min_peaker_portfolios: int
+
+
+def _count(raw: Mapping[str, object], key: str) -> int:
+    value = raw.get(key)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise DefinitionsError(f"event_audit.disclosure.{key}: {value!r}")
+    return value
+
+
+def _tests(raw: Mapping[str, object]) -> tuple[str, ...]:
+    tests = _block(raw, "tests", "event_audit")
+    if tuple(sorted(tests)) != TESTABLE + UNTESTABLE:
+        raise DefinitionsError(f"event_audit.tests: {sorted(tests)}")
+    for name in TESTABLE:
+        _ = _block(tests, name, "event_audit.tests")
+    for name in UNTESTABLE:
+        entry = tests[name]
+        result = entry.get("result") if isinstance(entry, dict) else entry
+        if result != CANNOT_BE_TESTED:
+            raise DefinitionsError(f"event_audit.tests.{name}: must be untestable")
+    clauses = _block(tests, "E2", "event_audit.tests").get("not_ruled_out_when_any")
+    if not isinstance(clauses, list) or len(clauses) != 2:
+        raise DefinitionsError("event_audit.tests.E2: needs its two clauses")
+    return tuple(str(c) for c in clauses)
+
+
+def parse_event_audit(loaded: object, definitions: Definitions) -> EventAuditRules:
+    """Check the event_audit block against the definitions and return its rules.
+
+    PLAN §5.7. The group must be Part 2's primary group, the system-action
+    flag must match R's, E1-E4 must be tests and E5-E8 untestable, and the
+    headline count must need one battery with all four ruled out.
+    """
+    if not isinstance(loaded, dict):
+        raise DefinitionsError("config is not a mapping")
+    raw = _block(loaded, "event_audit", "config")
+    group = raw.get("group")
+    if group != definitions.primary.code:
+        raise DefinitionsError(f"event_audit.group: {group!r}")
+    event = _block(raw, "event", "event_audit")
+    acceptance = _block(event, "gas_acceptance", "event_audit.event")
+    so_flag = acceptance.get("require_so_flag")
+    if so_flag is not definitions.require_so_flag:
+        raise DefinitionsError("event_audit: system-action flag differs from R's")
+    if event.get("unit_of_count") != "t_p":
+        raise DefinitionsError("event_audit.event.unit_of_count must be t_p")
+    clauses = _tests(raw)
+    aggregation = _block(raw, "aggregation", "event_audit")
+    if aggregation.get("headline") != HEADLINE_RULE:
+        raise DefinitionsError(f"event_audit.aggregation.headline: {aggregation!r}")
+    tolerances = _block(raw, "tolerances", "event_audit")
+    energy = _number(tolerances, "energy_mwh", "event_audit.tolerances")
+    price = _number(tolerances, "price_gbp_per_mwh", "event_audit.tolerances")
+    if energy <= 0 or price <= 0:
+        raise DefinitionsError("event_audit.tolerances must be above zero")
+    disclosure = _block(raw, "disclosure", "event_audit")
+    return EventAuditRules(
+        group=str(group),
+        require_so_flag=bool(so_flag),
+        testable=TESTABLE,
+        untestable=UNTESTABLE,
+        e2_clauses=clauses,
+        headline_rule=HEADLINE_RULE,
+        energy_tolerance_mwh=energy,
+        price_tolerance_gbp_per_mwh=price,
+        min_gas_portfolios=_count(disclosure, "min_gas_portfolios"),
+        min_battery_lead_parties=_count(disclosure, "min_battery_lead_parties"),
+        min_peaker_portfolios=_count(
+            disclosure, "min_peaker_portfolios_for_peaker_counts"
+        ),
+    )
+
+
+def read_event_audit(config_path: Path) -> EventAuditRules:
+    """Read and check the event_audit block of the config file."""
+    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    return parse_event_audit(loaded, parse_definitions(loaded))
