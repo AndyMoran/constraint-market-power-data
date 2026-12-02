@@ -1,0 +1,211 @@
+"""Part 2's definitions, read and checked from the config.
+
+PLAN §5.1-5.6, committed at §5.7 step 3. The `definitions` block of
+config/preregistration.yaml holds the rules; this module loads the parts the
+pipeline computes with, checks each against its allowed range or values, and
+refuses a config that breaks one. Every number here comes from the config,
+never from the code (CODING §2.7).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from fractions import Fraction
+from pathlib import Path
+
+import yaml
+
+SIGNS = frozenset({"positive", "negative"})
+VIEWS = ("V0", "V1", "V2")
+ENFIELD_RUNS = ("inside", "outside")
+HEADROOM_RULE = "sum_offer_pair_levels_capped_at_mel_minus_pn_floored_at_zero"
+
+
+class DefinitionsError(Exception):
+    """The config's definitions block is missing a rule or breaks one."""
+
+
+@dataclass(frozen=True)
+class GroupRule:
+    """A constraint group, the side that relieves it, and its scoring sign."""
+
+    code: str
+    relief_side: str
+    scoring_flow_sign: str
+
+
+@dataclass(frozen=True)
+class Definitions:
+    """The rules Part 2 computes with (PLAN §5.1-5.6)."""
+
+    primary: GroupRule
+    negative_control: GroupRule
+    excluded_codes: frozenset[str]
+    max_pivotal_share_v0: Fraction
+    min_flow_to_limit_ratio: Fraction
+    require_so_flag: bool
+    min_r_mwh: Fraction
+    r_scale_sensitivities: tuple[Fraction, ...]
+    gate_closure_minutes_before_start: int
+    offer_headroom_rule: str
+    views: tuple[str, ...]
+    v1_declaration_cut: Fraction
+    pivotal_below: Fraction
+    jointly_pivotal_k: tuple[int, ...]
+    interval_level: Fraction
+    enfield_runs: tuple[str, ...]
+    pending: tuple[str, ...]
+
+
+def _block(raw: Mapping[str, object], key: str, where: str) -> Mapping[str, object]:
+    value = raw.get(key)
+    if not isinstance(value, dict):
+        raise DefinitionsError(f"{where}.{key}: missing or not a mapping")
+    return value
+
+
+def _number(raw: Mapping[str, object], key: str, where: str) -> Fraction:
+    value = raw.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise DefinitionsError(f"{where}.{key}: not a number: {value!r}")
+    return Fraction(str(value))
+
+
+def _share(raw: Mapping[str, object], key: str, where: str) -> Fraction:
+    value = _number(raw, key, where)
+    if not 0 < value <= 1:
+        raise DefinitionsError(f"{where}.{key}: {value} is not in (0, 1]")
+    return value
+
+
+def _group(raw: Mapping[str, object], key: str) -> GroupRule:
+    block = _block(raw, key, "groups")
+    code, side, sign = (
+        block.get("code"),
+        block.get("relief_side"),
+        block.get("scoring_flow_sign"),
+    )
+    if not isinstance(code, str) or not code:
+        raise DefinitionsError(f"groups.{key}.code: missing")
+    if not isinstance(side, str) or not side:
+        raise DefinitionsError(f"groups.{key}.relief_side: missing")
+    if sign not in SIGNS:
+        raise DefinitionsError(f"groups.{key}.scoring_flow_sign: {sign!r}")
+    return GroupRule(code, side, str(sign))
+
+
+def _groups(raw: Mapping[str, object]) -> tuple[GroupRule, GroupRule, frozenset[str]]:
+    groups = _block(raw, "groups", "definitions")
+    primary = _group(groups, "primary")
+    control = _group(groups, "negative_control")
+    excluded_raw = groups.get("excluded_codes")
+    if not isinstance(excluded_raw, list) or not all(
+        isinstance(c, str) for c in excluded_raw
+    ):
+        raise DefinitionsError("groups.excluded_codes: not a list of codes")
+    excluded = frozenset(str(c) for c in excluded_raw)
+    if primary.code == control.code:
+        raise DefinitionsError("groups: primary and negative control are the same")
+    if {primary.code, control.code} & excluded:
+        raise DefinitionsError("groups: a scored group is also excluded")
+    return primary, control, excluded
+
+
+def _scales(raw: Mapping[str, object]) -> tuple[Fraction, ...]:
+    values = raw.get("r_scale_sensitivities")
+    if not isinstance(values, list) or not values:
+        raise DefinitionsError("relief_actions.r_scale_sensitivities: not a list")
+    scales = tuple(_number({"x": v}, "x", "r_scale") for v in values)
+    if any(s <= 0 or s == 1 for s in scales):
+        raise DefinitionsError("relief_actions.r_scale_sensitivities: need > 0, != 1")
+    return scales
+
+
+def _offered(raw: Mapping[str, object]) -> tuple[int, str, tuple[str, ...], Fraction]:
+    offered = _block(raw, "offered_energy", "definitions")
+    minutes = offered.get("gate_closure_minutes_before_start")
+    if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes <= 0:
+        raise DefinitionsError("offered_energy.gate_closure_minutes_before_start")
+    rule = offered.get("offer_headroom")
+    if rule != HEADROOM_RULE:
+        raise DefinitionsError(f"offered_energy.offer_headroom: {rule!r}")
+    views = _block(offered, "views", "offered_energy")
+    if tuple(sorted(views)) != VIEWS:
+        raise DefinitionsError(f"offered_energy.views: {sorted(views)}")
+    sens = _block(offered, "sensitivities", "offered_energy")
+    cut = _number(sens, "v1_declaration_cut", "offered_energy.sensitivities")
+    if not 0 < cut < 1:
+        raise DefinitionsError("offered_energy.sensitivities.v1_declaration_cut")
+    return minutes, HEADROOM_RULE, VIEWS, cut
+
+
+def _pivotality(
+    raw: Mapping[str, object],
+) -> tuple[Fraction, tuple[int, ...], Fraction, tuple[str, ...], tuple[str, ...]]:
+    piv = _block(raw, "pivotality", "definitions")
+    below = _number(piv, "pivotal_below", "pivotality")
+    if below <= 0:
+        raise DefinitionsError("pivotality.pivotal_below must be above zero")
+    k_raw = piv.get("jointly_pivotal_k")
+    if not isinstance(k_raw, list) or not all(
+        isinstance(k, int) and not isinstance(k, bool) and k >= 2 for k in k_raw
+    ):
+        raise DefinitionsError("pivotality.jointly_pivotal_k: integers of 2 or more")
+    interval = _block(piv, "interval", "pivotality")
+    level = _share(interval, "level", "pivotality.interval")
+    pending = tuple(k for k in ("replicates", "seed") if interval.get(k) is None)
+    runs = piv.get("enfield_runs")
+    if not isinstance(runs, list) or tuple(runs) != ENFIELD_RUNS:
+        raise DefinitionsError(f"pivotality.enfield_runs: {runs!r}")
+    return below, tuple(int(k) for k in k_raw), level, ENFIELD_RUNS, pending
+
+
+def parse_definitions(loaded: object) -> Definitions:
+    """Check a loaded config's definitions block and return its rules.
+
+    PLAN §5.1-5.6. Raises DefinitionsError on any missing rule or value out
+    of range. Settings not yet fixed (bootstrap replicates and seed, §7) are
+    listed in `pending`, never filled with a default.
+    """
+    if not isinstance(loaded, dict):
+        raise DefinitionsError("config is not a mapping")
+    raw = _block(loaded, "definitions", "config")
+    primary, control, excluded = _groups(raw)
+    control_block = _block(_block(raw, "groups", "definitions"), "negative_control", "")
+    near = _block(raw, "near_limit", "definitions")
+    relief = _block(raw, "relief_actions", "definitions")
+    so_flag = relief.get("require_so_flag")
+    if not isinstance(so_flag, bool):
+        raise DefinitionsError("relief_actions.require_so_flag: not true or false")
+    min_r = _number(relief, "min_r_mwh", "relief_actions")
+    if min_r <= 0:
+        raise DefinitionsError("relief_actions.min_r_mwh must be above zero")
+    minutes, rule, views, cut = _offered(raw)
+    below, k, level, runs, pending = _pivotality(raw)
+    return Definitions(
+        primary=primary,
+        negative_control=control,
+        excluded_codes=excluded,
+        max_pivotal_share_v0=_share(
+            control_block, "max_pivotal_share_v0", "groups.negative_control"
+        ),
+        min_flow_to_limit_ratio=_share(near, "min_flow_to_limit_ratio", "near_limit"),
+        require_so_flag=so_flag,
+        min_r_mwh=min_r,
+        r_scale_sensitivities=_scales(relief),
+        gate_closure_minutes_before_start=minutes,
+        offer_headroom_rule=rule,
+        views=views,
+        v1_declaration_cut=cut,
+        pivotal_below=below,
+        jointly_pivotal_k=k,
+        interval_level=level,
+        enfield_runs=runs,
+        pending=pending,
+    )
+
+
+def read_definitions(config_path: Path) -> Definitions:
+    """Read and check the definitions block of the config file."""
+    return parse_definitions(yaml.safe_load(config_path.read_text(encoding="utf-8")))

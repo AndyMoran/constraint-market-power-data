@@ -26,6 +26,106 @@ method_development:
   first: 2024-11-06
   last: 2025-03-31
 
+# Part 2's definitions (PLAN §5.1-5.6), committed at §5.7 step 3 before any
+# value in the method-development window is read. PLAN.md holds the reasons;
+# this block holds the rules in the form the code reads. cmpd.definitions
+# loads and checks it. Changed after commit only by a logged decision.
+definitions:
+  plan_version: 2.1.12
+
+  groups:                                   # §5.1
+    primary:
+      code: SEIMPPR23
+      relief_side: inside                   # Gate 0 substation_sides.csv
+      scoring_flow_sign: positive           # diagram arrow into the boundary (Gate 0)
+    negative_control:
+      code: FLOWSTH
+      relief_side: south
+      scoring_flow_sign: positive           # diagram arrow south (Gate 0)
+      max_pivotal_share_v0: 0.01            # above this, the pipeline is checked first
+    excluded_codes: [SEIMPPR21, SEIMPPR33, SEIMP]
+    limit_sign: PROVISIONAL                 # Limit_MW's sense, until the example period or NESO's reply
+
+  near_limit:                               # §5.1
+    min_flow_to_limit_ratio: 0.98           # forecast flow in the scoring direction / forecast limit
+    forecast_dataset: day_ahead_constraint_flows_and_limits
+    time_field: "Date_ Time GMT_BST"
+    time_zone: Europe/London
+    missing_row: excluded                   # never a half-hour below the limit
+    repeated_autumn_hour: excluded          # both copies, unless NESO documents the order
+    duplicated_half_hour: excluded          # no copy chosen
+
+  daily_cross_check:                        # §5.1
+    dataset: thermal_constraint_costs
+    group: SEIMP
+    applies_to: SEIMPPR23
+    uses: cost_above_zero                   # never the cost's size
+    label: "PROVISIONAL: GROUP MAPPING"     # until NESO confirms SEIMP covers SEIMPPR23
+
+  relief_actions:                           # §5.2, R
+    source: BOALF
+    require_so_flag: true
+    direction: offer                        # more output or less demand on the relief side
+    subtract_opposing_actions: false        # share of near-limit periods containing them reported
+    min_r_mwh: 1.0                          # below this the period is excluded, with its count
+    r_scale_sensitivities: [0.8, 1.2]
+
+  offered_energy:                           # §5.3
+    bod: final_at_gate_closure
+    gate_closure_minutes_before_start: 60
+    pn: final_physical_notification         # PN prevailing at gate closure (BSC Q 3.2.2)
+    mdo: latest_published_at_or_before_gate_closure_covering_period_start
+    offer_headroom: sum_offer_pair_levels_capped_at_mel_minus_pn_floored_at_zero  # BSC T 3.4A.1
+    interpolation: {bod: constant_in_period, mel: linear, pn: linear}
+    offer_rule: offer_pair_level_above_zero  # every unit, batteries included; else zero
+    views:
+      V0: {non_storage: offer_headroom, battery: zero}
+      V1: {non_storage: offer_headroom, battery: min_offer_headroom_and_mdo}
+      V2: {non_storage: offer_headroom, battery: offer_headroom}
+    sensitivities:
+      v1_declaration_cut: 0.25              # illustrative, not an estimate
+      capability_without_offer_rule: [V1, V2]
+      interconnectors_at_offered_volume: true
+    interconnectors: zero                   # every view
+
+  portfolios:                               # §5.4
+    primary: bmrs_lead_party
+    sensitivity: parent_company             # evidence graded as in I4
+    secondary_units: own_portfolio
+    span_technologies: true                 # a portfolio's batteries count in its own Q
+    gas_portfolio: registered_gas_capacity_on_relief_side
+    peaker_tag:                             # from the register entry the hand table links
+      peaker:
+        tec_plant_type: ["OCGT (Open Cycle Gas Turbine)", "Gas Reciprocating"]
+        dno_conversion_technology: ["Gas turbine (OCGT)", "Engine (combustion / reciprocating)"]
+      not_peaker:
+        tec_plant_type: ["CCGT (Combined Cycle Gas Turbine)"]
+        dno_conversion_technology: ["Steam-gas turbine (CCGT)"]
+      dno_energy_source: "Fossil - Gas"
+      untagged: "CHP, Other, Oil & AGT, or a type list mixing gas with storage; all-gas metric only"
+      bmrs_fuel_type: cross_check_only
+    peaker_portfolio: all_gas_capacity_in_group_is_peaking
+
+  pivotality:                               # §5.5
+    index: residual_supply_index            # sum of others' Q over R
+    pivotal_below: 1.0                      # RSI < 1 and the portfolio's own Q > 0
+    shortfall: all_offered_energy_below_r   # counted per view, never pivotal
+    common_base: near_limit_r_at_least_min_not_shortfall_under_v0
+    primary_metric: share_of_common_base_with_a_gas_portfolio_pivotal
+    secondary_metric: share_of_common_base_pivotal_under_v0_not_v1
+    jointly_pivotal_k: [2, 3]               # PJM three-pivotal-supplier style
+    peaker_slice: true
+    interval:
+      level: 0.95
+      method: block_bootstrap_by_day
+      replicates: null                      # fixed with the seeds before Gate 1's first run (§7)
+      seed: null
+    enfield_runs: [inside, outside]         # a SEIMPPR23 result holds only if it holds in both (§8)
+
+  adoption:                                 # §5.6
+    adoption_date: first_non_default_mdo_or_mdb_submission  # M4a
+    v1_energy_before_adoption: mel_times_half_hour          # R25
+
 # Gate 0 (PLAN §8). Forecast coverage: at least this share of a window's
 # half-hours must have exactly one forecast row for each group.
 gate0:

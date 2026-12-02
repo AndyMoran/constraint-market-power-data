@@ -42,6 +42,7 @@ It does not study prices, markups or costs. It does not say why NESO skipped a b
 | `config/preregistration.yaml` | Definitions, fixed at Gate 0 and frozen before any outcome data are pulled |
 | `src/cmpd/access.py` | The only way the code reads source data, from NESO's data portal and Elexon's BMRS. Before the freeze it refuses any value column |
 | `src/cmpd/probe.py` | Metadata only: each constraint group's time range and row count, its rows per day, a file's field names, or a dataset's file list |
+| `src/cmpd/definitions.py` | Reads and checks Part 2's definitions (`PLAN.md` §5.1–5.6) from the config |
 | `tests/` | Tests for both |
 
 Raw and interim data are never committed.
