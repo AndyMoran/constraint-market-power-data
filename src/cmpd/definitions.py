@@ -276,6 +276,9 @@ def parse_event_audit(loaded: object, definitions: Definitions) -> EventAuditRul
     so_flag = acceptance.get("require_so_flag")
     if so_flag is not definitions.require_so_flag:
         raise DefinitionsError("event_audit: system-action flag differs from R's")
+    mixed = _block(event, "mixed_gas_and_storage", "event_audit.event")
+    if mixed.get("primary") != "neither_p_nor_b_listed_with_reason":
+        raise DefinitionsError("event_audit.event.mixed_gas_and_storage.primary")
     if event.get("unit_of_count") != "t_p":
         raise DefinitionsError("event_audit.event.unit_of_count must be t_p")
     clauses = _tests(raw)

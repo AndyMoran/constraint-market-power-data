@@ -1,6 +1,6 @@
 # PLAN — What Public Data Can and Cannot Show About Gas Market Power Behind GB Constraints (`constraint-market-power-data`)
 
-*v2.1.13, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
+*v2.1.14, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
 
 Owner: Andy Moran (Heaviside Analytics)
 
@@ -255,6 +255,8 @@ Reported beside the events, never in them:
 - acceptances of *p* without the system-action flag, as a sensitivity;
 - batteries with an acceptance in the opposite direction in *t* (a bid), counted as "instructed in the opposite direction";
 - passed-over batteries split by their PN in *t*: negative, zero or positive. A count only, not a test.
+
+A **battery** is a unit whose register entry, linked in Gate 0's hand table, lists storage and no gas plant. A unit whose entry lists both gas and storage, such as Thurrock's six units ("Energy Storage System; Gas Reciprocating"), is neither *p* nor *b*. It is listed with its reason, and a labelled sensitivity counts it as a gas unit. The register does not say which of Thurrock's units are engines and which storage, and units are never tagged by name (`PIPELINE_RULES.md` §9).
 
 Peaker events, with *p* a peaker (§5.4), are a subset, computed and published only where §10 allows. SEIMPPR23's relief side has two peaker portfolios, so no peaker count for it is published. Enfield (§8) can be *p*. Every count is computed with Enfield inside and outside.
 
@@ -617,3 +619,4 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | 2026-12-02 | v2.1.12: the basis of BOD levels settled before step 3 (§5.7). Offer headroom (§5.3) is the sum of the offer pairs' levels, capped at MEL − PN and floored at zero, replacing min(highest offered level, MEL) − PN. PN means the final physical notification. E1's lowest offer price is pair +1's. The price tolerance of £0.01/MWh loses PROVISIONAL | BSC Section T 3.4A.1 sets each pair's upper range at FPN plus the sum of pair levels 1 to *n*, so a level is the pair's own volume above FPN. Section Q 4.1.3 gives levels in whole MW, constant over the period, and prices to two decimal places; Elexon's simple guide to Section Q says prices may not fall with pair number; that clause of the legal text was not read. The old formula treated a level as absolute output and would have given zero headroom to most units with a PN above their offer level. No value was read |
 | 2026-12-02 | §5.7 step 3 done: Part 2's definitions (§5.1–5.6, v2.1.12) committed to `config/preregistration.yaml` as the `definitions` block in commit fe457e6, with `cmpd.definitions` to load and check them. Gate 0's mapping rules were already in the `gate0` block. The bootstrap's replicates and seed are left null and listed as pending, to be fixed before Gate 1 (§7) | §5.7 step 3 requires the commit to be named here. No value in the method-development window had been read |
 | 2026-12-02 | v2.1.13, §5.7 step 4 done: the event definition, tests E1–E8, the rule from batteries to events, the tolerances and §10's event-audit thresholds committed to the config as the `event_audit` block, checked by `cmpd.definitions`. Each rule is §5.7's as of v2.1.12; nothing in it changed | Fixing the tests before the first prediction (step 5) and before the window opens (step 6) keeps the method window from shaping them. No value in the method-development window had been read |
+| 2026-12-02 | v2.1.14: the event audit defines a battery as a unit whose register entry lists storage and no gas plant. Units listing both, Thurrock's six, are neither the gas unit nor a battery in the main count; they are listed, and a sensitivity counts them as gas units. Written into the config's `event_audit` block | The PLAN had no battery rule, found while drafting the first prediction. Thurrock's register entry lists gas reciprocating engines and storage for all six units, and names cannot decide which is which (§5.4, `PIPELINE_RULES.md` §9). Andy chose this option on 2 Dec 2026. No value in the method window had been read |
