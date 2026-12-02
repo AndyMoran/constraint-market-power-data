@@ -1,6 +1,6 @@
 # PLAN — What Public Data Can and Cannot Show About Gas Market Power Behind GB Constraints (`constraint-market-power-data`)
 
-*v2.1.10, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
+*v2.1.11, draft for review. Not frozen. Two parts: an answerability note and the pivotality study. Version history is in the decision log (§14).*
 
 Owner: Andy Moran (Heaviside Analytics)
 
@@ -163,7 +163,7 @@ For each unit and near-limit period, version 1 measures the energy the unit offe
 - **MEL,** maximum export limit: the most power a unit can deliver, in MW.
 - **MDO,** maximum delivery offer: the energy a battery declares it can deliver, in MWh (M17). Version 1 uses the latest record published at or before gate closure that covers the start of the half-hour.
 
-A unit's **offer headroom** is the extra energy it offered above its PN. Formally, it is the integral over the half-hour of max(0, min(highest offered level, MEL) − PN), in MWh, with BOD, MEL and PN interpolated linearly between their published points. MEL enters only inside that integral, so no expression mixes MW and MWh.
+A unit's **offer headroom** is the extra energy it offered above its PN. Formally, it is the integral over the half-hour of max(0, min(highest offered level, MEL) − PN), in MWh, with BOD, MEL and PN interpolated linearly between their published points. MEL enters only inside that integral, so no expression mixes MW and MWh. Whether a bid-offer level is an absolute output or a deviation from PN is PROVISIONAL, and settled before this definition enters the config (§5.7).
 
 **Every unit must offer to count, batteries included.** A unit counts in a half-hour only if its BOD contains an offer above its PN. A battery that offered nothing counts as zero in every view, as a gas unit would. Counting battery capability without an offer is a labelled sensitivity only.
 
@@ -241,37 +241,53 @@ A battery counts under V1 only from its own adoption date: its first non-default
 
 ### 5.7 Event audit, and its method-development window
 
-**The event audit takes each half-hour in which NESO accepted a gas peaker's offer while a battery on the same relief side offered and was not accepted. It asks which explanations public data can rule out.** It turns each grade in the matrix (§3.3) into a count over real events. It describes; it does not find the reason for any decision, and NESO's reasons are not public (row 3b).
+**The event audit takes each half-hour in which NESO accepted a gas unit's offer, as a system action, while a battery on the same relief side offered and received no instruction. It asks which explanations public data can rule out.** It turns each grade in the matrix (§3.3) into a count over real events. It describes; it does not find the reason for any decision, and NESO's reasons are not public (row 3b).
 
-**Event.** A half-hour *t* in a near-limit period (§5.1) of SEIMPPR23 in which:
+**Event.** A half-hour *t* in a near-limit period (§5.1) of SEIMPPR23 and a gas unit *p* (§5.4) on the relief side, such that:
 
-- a peaker *p* (§5.4) on the relief side has an accepted offer (BOALF) covering *t*; and
-- a battery *b* on the relief side has, in its BOD fixed at gate closure for *t*, an offer above its PN, and no acceptance covering *t*.
+- *p* has an accepted offer (BOALF) covering *t* that carries the system-action flag (`soFlag`), as R does (§5.2); and
+- at least one battery on the relief side is **passed over** in *t*: its BOD fixed at gate closure for *t* has an offer above its PN, and it has no acceptance of any kind covering *t*.
 
-This is the project's own definition of a battery passed over, not NESO's skip measure. Where NESO's in-merit files cover the window (in the method window, from 1 December 2024), NESO's measure is reported beside it as a cross-check, never in its place. Each pair (*t*, *p*, *b*) is one event.
+The primary unit of count is the pair (*t*, *p*). The pair (*t*, *p*, *b*), for each passed-over battery *b*, is a secondary view. Counting by (*t*, *p*, *b*) alone would make one half-hour with twenty idle batteries twenty events.
 
-**Tests.** Each explanation gets one of three results for each event: *ruled out*, *not ruled out*, or *cannot be tested*. The tests below are drafts. They are fixed, with every threshold, before any value in the method-development window is read (step 4 below), and changed afterwards only by a logged decision before the freeze.
+Reported beside the events, never in them:
 
-| # | Explanation | Test (draft) | Expected result |
+- acceptances of *p* without the system-action flag, as a sensitivity;
+- batteries with an acceptance in the opposite direction in *t* (a bid), counted as "instructed in the opposite direction";
+- passed-over batteries split by their PN in *t*: negative, zero or positive. A count only, not a test.
+
+Peaker events, with *p* a peaker (§5.4), are a subset, computed and published only where §10 allows. SEIMPPR23's relief side has two peaker portfolios, so no peaker count for it is published. Enfield (§8) can be *p*. Every count is computed with Enfield inside and outside.
+
+This is the project's own definition of a battery passed over, not NESO's skip measure. Where NESO's in-merit files cover the window (in the method window, from 1 December 2024), NESO's measure is reported beside it as a cross-check, never in its place.
+
+**Tests.** Each explanation gets one of three results for each (*t*, *p*, *b*): *ruled out*, *not ruled out*, or *cannot be tested*. The tests below are fixed, with every threshold, before any value in the method-development window is read (step 4 below), and changed afterwards only by a logged decision before the freeze. Energies are in MWh over *t*; *p*'s accepted energy in *t* is the energy of its system-action acceptances above its PN.
+
+| # | Explanation | Test | Expected result |
 |---|---|---|---|
-| E1 | Price | Ruled out if *b*'s lowest offer price above PN, in BOD at gate closure for *t*, is below the price of *p*'s accepted offer for *t* | Can rule out |
-| E2 | The peaker was already committed | Not ruled out if *p*'s acceptance covering *t* continues one that started earlier and *t* falls within *p*'s minimum non-zero time (MNZT) from that start, or if *p*'s notice to deviate from zero (NDZ) meant NESO had to instruct it before *t*'s gate closure; otherwise ruled out | Can rule out. Gas dynamic data show why gas was called early or kept on, not that its limits forced the choice |
-| E3 | Battery power | Ruled out if *b*'s offer headroom in *t* (§5.3) is at least *p*'s accepted energy in *t* | Can rule out |
-| E4 | Battery duration | Ruled out if *b*'s declared energy covers *p*'s accepted energy over *p*'s whole acceptance. Declared energy is MEL × 0.5 h in the method window, under the 30-minute rule, and MDO at gate closure in the confirmatory window | Bounded: declared, not verified (row 2a). Two tests, one per window |
+| E1 | Price | Ruled out if *b*'s lowest offer price across its offer pairs, in BOD at gate closure for *t*, is strictly below the highest offer price among *p*'s accepted pairs in *t*. A tie leaves E1 not ruled out. *p*'s accepted pairs and prices come from Elexon's acceptance-price data (§12) | Can rule out |
+| E2 | The gas unit was already committed | Not ruled out if either: (a) *p*'s output rose from zero under an acceptance that started before *t*, and *t* starts within *p*'s MNZT of that rise; or (b) the acceptance covering *t* was issued before *b*'s gate closure for *t*. Otherwise ruled out. MNZT is the value published by the time of the acceptance (`PIPELINE_RULES.md` §17) | Can rule out. Dynamic data show why gas was called early or kept on, not that its limits forced the choice |
+| E3 | Battery power | Ruled out if *b*'s offer headroom in *t* (§5.3) is at least *p*'s accepted energy in *t*. This tests the power *b* offered over the half-hour | Can rule out |
+| E4 | Battery energy | Ruled out if *b*'s declared energy is at least *p*'s accepted energy in *t*. Declared energy is MEL × 0.5 h in the method window, under the 30-minute rule, and MDO at gate closure in the confirmatory window. A second, labelled result compares it with *p*'s accepted energy over *p*'s whole acceptance | Bounded: declared, not verified (row 2a). One test per window |
 | E5 | Contract commitments | Testable only where an auction unit maps cleanly to *b*; R27 found no such unit-week | Cannot be tested, in practice |
 | E6 | Location | *b* and *p* are on the same side by construction. Equal effect on the limit cannot be tested (row 1c) | Cannot be tested |
-| E7 | Voltage or inertia | No per-event test. The event is marked if NESO's Constraint Breakdown shows voltage or inertia actions that day | Cannot be tested; day marked as context (row 1d) |
+| E7 | Voltage or inertia | No per-event test. The event is marked when NESO's Constraint Breakdown shows a voltage or inertia cost above zero that day. The dataset is GB-wide and daily, not by constraint (row 1d). Only whether the cost is above zero is used | Cannot be tested; day marked as context |
 | E8 | NESO's reason | None | Cannot be tested (row 3b) |
 
-**Reported:** for each explanation, the number of events in each result; and the number of events in which every testable explanation (E1–E4) is ruled out. Those are the events public data cannot explain. Counts follow the disclosure rules (§10).
+**From batteries to events.** For each explanation, (*t*, *p*) is ruled out when it is ruled out for at least one passed-over battery. This asks whether any battery on the relief side was a viable alternative. The headline count is stricter: (*t*, *p*) is **unexplained by public data** when one passed-over battery has all of E1–E4 ruled out. Explanations are never ruled out by different batteries in the same headline count. A second, labelled result pools the passed-over batteries with E1 ruled out: (*t*, *p*) counts when their combined headroom meets E3 and their combined declared energy meets E4.
+
+**Tolerances.** A test rules out only when the margin exceeds the rounding of its inputs. BMRS publishes BOD, BOALF, PN and MEL levels as whole MW (§12), so each can be out by 0.5 MW and a difference of two by about 1 MW. Over a half-hour that is 0.5 MWh, the tolerance for E3 and E4. Prices use £0.01/MWh, PROVISIONAL: Elexon's specification does not state how many decimal places prices carry. Both go into `config/preregistration.yaml` at step 4.
+
+**Open before step 3: the basis of BOD levels.** PROVISIONAL. §5.3 treats a bid-offer level as an absolute output. If the BSC defines it as a deviation from PN, headroom is the offered volume above PN, capped at MEL − PN and floored at zero, and the present formula undercounts every offer. The BSC's definition must also say whether each pair's level is that pair's own volume or a running total. Elexon's specification leaves the level fields undefined. The check: the BSC's definition of Bid-Offer Level and Elexon's BMRS data guide. §5.3 is corrected, if needed, by a logged decision before step 3 writes it into the config.
+
+**Reported:** for each explanation, the number of (*t*, *p*) in each result, with the (*t*, *p*, *b*) counts beside them; the headline count of (*t*, *p*) unexplained by public data, and the pooled count. Counts follow the disclosure rules (§10).
 
 **Method-development window: winter 2024–25.** The method is built and tested on 6 November 2024 to 31 March 2025, behind SEIMPPR23, a window no part of Part 2 uses. It involves the same constraint, mostly the same plants and the same companies as Part 2. So it can teach about Part 2's units, not only its data, and the order below keeps it from shaping Part 2's choices:
 
-1. **Metadata checks.** Whether NESO's in-merit files cover the window, by listing the dataset's files (`cmpd.probe files`). Whether BMRS serves BOD for it, from Elexon's documentation: BMRS has no request that returns BOD without its values.
+1. **Metadata checks.** Done 2 December 2026. NESO's in-merit files cover 1 December 2024 to 31 March 2025 (listed 30 November). BMRS serves BOD for every settlement period of all 146 days of the window, by a market-wide count with no values (`cmpd.probe bmrs-coverage`, §6). Whether every relief-side unit has records is checked at the scoring run (§8).
 2. **Gate 0, counts only** (§8).
-3. **Part 2's definitions committed.** §5.1–5.6 and Gate 0's mapping rules are written into `config/preregistration.yaml` and committed. The commit is named in the decision log.
-4. **Tests fixed.** The event definition and tests E1–E8 are fixed, with every threshold, and committed.
-5. **First prediction.** The expected count of events in each result, for the method window, is written down and committed.
+3. **Part 2's definitions committed.** The BOD-level check above is settled. §5.1–5.6 and Gate 0's mapping rules are written into `config/preregistration.yaml` and committed. The commit is named in the decision log.
+4. **Tests fixed.** The event definition, tests E1–E8, the rule from batteries to events and the tolerances are written into the config and committed.
+5. **First prediction.** The expected share of (*t*, *p*) in each result, and the expected number of events and of unexplained events, for the method window, are written down with one line of reasoning each and committed.
 6. **Window opened.** `method_development.enabled` is set to true by a logged decision. The access module then allows value reads inside that window only, and refuses to start if it overlaps any plan window (`PIPELINE_RULES.md` §16).
 7. **Worked examples.** The method runs on the window. What it teaches may change the event audit's method, by a logged decision before the freeze. One example period for each group shows the sign convention fixed at Gate 0 (§5.1). It never changes §5.1–5.6 or Gate 0's mapping rules, except a sign shown wrong by a written source, as §5.1 states.
 8. **Second prediction, and freeze.** The expected counts for the confirmatory window are written down, saying what the method window taught. Both are frozen with the rest (§8).
@@ -334,6 +350,11 @@ SEIMPPR23 has 43,784 rows from 21 April 2024 to 28 November 2026. Days with no r
 
 No cost, limit or flow value was read.
 
+**Also seen on 2 December 2026, for the event audit's step 1 (§5.7):**
+
+- BMRS BM unit reference data again, for lead parties;
+- BMRS's market-wide count of BOD records per settlement period for 6 November 2024 to 31 March 2025 (`/data-status/BOD`). No BOD value was read.
+
 **Not seen:** any flow, limit or constraint cost value, any unit's BOD, any gas unit's data, and any data after 16 November 2026 beyond the day counts and date ranges above. The confirmatory window is frozen before any of its data are pulled.
 
 SEIMPPR23 and FLOWSTH were chosen from the code list, the date ranges and the diagram. That was design work, done before the freeze and recorded here. Gate 0 fixes the substation list, sign conventions and mapping rules before any flow, limit, BOD or gas unit value is read.
@@ -357,7 +378,7 @@ Before scoring any real group, the pipeline runs on synthetic groups whose answe
 | A gas portfolio offering nothing while others fall short | Not pivotal; the period is a shortfall | Classified exactly |
 | Three portfolios, none pivotal alone, two pivotal together in a set share | Known jointly pivotal share | Single-portfolio share exactly 0; two-portfolio share within ±2 points |
 | A parent owning a gas plant and a battery in the group | The battery counts in the parent's own offered energy | Removing the parent removes its battery too; pivotality matches the planted value |
-| Synthetic events with planted explanations: a cheaper battery offer, a peaker inside its MNZT, too little battery headroom, too little declared energy | Each event's result for E1–E4 known | Every planted result recovered exactly (§5.7) |
+| Synthetic events with planted explanations: a cheaper battery offer, a gas unit inside its MNZT, too little battery headroom, too little declared energy, and two batteries that each rule out a different explanation | Each event's result for E1–E4 known; the two-battery event is not unexplained | Every planted result recovered exactly (§5.7) |
 
 Settings and seeds are committed before the first run. A missed band stops real scoring until a logged deviation fixes the cause, not the count.
 
@@ -472,7 +493,9 @@ A finding of pivotality is close to a finding about a company's market power. A 
   - a group result needs at least three gas portfolios;
   - the peaker slice needs at least three peaker portfolios, whatever the group's count of gas portfolios;
   - a jointly pivotal result for k portfolios needs at least k + 2 gas portfolios, so that no result describes all of a group's gas portfolios at once;
-  - an event-audit count (§5.7) needs events involving at least three peaker portfolios and at least three battery lead parties.
+  - an event-audit count (§5.7) needs events involving at least three gas portfolios and at least three battery lead parties; a peaker count needs events involving at least three peaker portfolios.
+
+SEIMPPR23's relief side has two peaker portfolios by BMRS lead party (read 2 December 2026): Uniper (Taylors Lane) and Whitetower Energy (Croydon). So the peaker slice (§5.5) and every peaker count in the event audit are computed but not published for SEIMPPR23. It has five gas portfolios with tagged units, so its all-gas results can be.
 - **Private:** none. Unlike `dispatch-realisation`, version 1 has no per-company result to share with anyone.
 - **Named results:** not in version 1. A later version would need legal review and a right of reply first.
 
@@ -511,14 +534,14 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | NESO Constraint Breakdown (daily, by category) | Matrix row 1d; context for Part 2's non-energy confounder | Checked 28 Nov 2026 |
 | NESO in-merit files for winter 2024–25 | Cross-check for the event audit's own definition (§5.7) | Checked 30 Nov 2026 by listing the dataset's files: monthly files from December 2024, none for November 2024, so the cross-check covers 1 December 2024 to 31 March 2025. Files up to October 2025 were replaced on 18 November 2025 (`dispatch-realisation` R8); the version read is recorded |
 | NESO, Skips Behind Constraints, unit-level and constraint-level files (published 17 Sept 2026) | Row 1b's basis; context for the event audit | Name table fixed at Gate 0 (below), plus the existing text |
-| BMRS BOD, BOALF, PN and MEL for winter 2024–25 | Event audit, method window | PROVISIONAL: Elexon's API specification does not state how far back the data go. A market-wide count from `/data-status/BOD` for the window's dates would settle it without values, if the access module is extended to make it |
-| BMRS dynamic data (SEL, NDZ, MZT, MNZT and others) and run rates | Event-audit test E2 | Public through Elexon's API; history to check |
+| BMRS BOD, BOALF, PN and MEL for winter 2024–25 | Event audit, method window | BOD: every settlement period of 6 Nov 2024 – 31 Mar 2025 has records, by a market-wide count on 2 Dec 2026 (`cmpd.probe bmrs-coverage`), no values. Records by unit are checked at the scoring run |
+| BMRS dynamic data (SEL, NDZ, MZT, MNZT and others) and run rates | Event-audit test E2 | MNZT and NDZ endpoints in Elexon's specification (2 Dec 2026); history to check when the method window opens |
 | NESO skip-rate datasets | Context only | Published at 30-minute, not 5-minute, resolution |
 | Ofgem's end-of-scheme assessment of NESO's BP3 performance (2 Sept 2026) | Context only | Covers April 2025 – March 2026, before GC0166 |
 | Ofgem TCLC guidance (10 June 2024) and IOLC decision (31 Aug 2023) | Licence context (§10) | Checked 28 Nov 2026; TCLC date rechecked 2 Dec 2026 |
 | Ofgem, Update on the TCLC call for input (16 May 2025) | Licence context (§10); matrix row 4c | Read 2 Dec 2026, partly through a summarising fetch; the import-side passage is to be read verbatim before it is quoted |
 | NESO Thermal Constraint Costs (daily, by constraint group) | Daily cross-check (§5.1); matrix rows 1a and 3a | Field names, groups and date ranges read 2 Dec 2026; no values. What SEIMP covers asked of NESO |
-| Elexon Insights API specification | Matrix row 2e; BMRS fields | Read 2 Dec 2026: BOD and BOALF fields, `soFlag`, `/data-status/BOD`. `soFlag` is not defined there; history depth not stated |
+| Elexon Insights API specification | Matrix row 2e; BMRS fields; the access module's BMRS requests | Read 2 Dec 2026: BOD, BOALF, PN, MELS, MNZT, NDZ, `/data-status/BOD` and the acceptance-price endpoint (`/balancing/settlement/acceptances/all/{settlementDate}/{settlementPeriod}`, which gives each acceptance's pair and price). `soFlag` is a BOALF field but is not defined. Levels are whole MW; their basis (absolute or relative to PN) is not stated (§5.7); price precision not stated |
 | `dispatch-realisation` `DATA_SOURCES.md` and `ASSUMPTIONS.md` (R5a, P4a, R27, I4) | Matrix rows 2a, 2b and 2d | Checked there; cited, not re-derived |
 | `LITERATURE.md` | Prior work | Checked 28 Nov 2026; unchecked entries marked PROVISIONAL |
 | Offshore landing points (Ofgem OFTO documents, OFTO and developer pages) | Side of offshore wind farms | Read 30 Nov 2026 for 26 farms; Gunfleet Sands and Sheringham Shoal provisional |
@@ -588,3 +611,4 @@ So no constraint-specific condition covers offers on the import side, where SEIM
 | 2026-12-02 | Part 1 draft revised after a third review. Taken: the note states that every offer counts in the pivotality test however high its price (§5.3, §5.5), which makes the test less likely to find a portfolio pivotal; row 1a records that a missing forecast row might mean NESO did not expect the group to be active, asked of NESO on 30 Nov 2026 (§5.1); §7 notes that V1 may overstate battery supply, citing NESO's trial as PROVISIONAL. Not taken: a separate "price-induced rationing" mechanism for row 3a (NESO must keep flows within the limit, so relief it does not buy in the BM comes by routes R does not count, which the draft already names, including NESO turning to them when offers are expensive); "coverage pending" in row 2e's grade cell (the coverage column already says so); upgrading row 1a on missing rows (even a documented omission rule describes NESO's forecast, not actual flows) | Review points checked against §§3, 5.1, 5.3, 5.5 and `dispatch-realisation` (`WRITING.md` rule 20). The trial finding behind §2's "declarations overstated" appears in `dispatch-realisation`'s README but has no ledger ID |
 | 2026-12-02 | Part 1 draft revised after a fourth review. Taken: row 2b's direction now rests on M12 and R31 (a contract can only reduce what a battery can give the BM), and the basis says R27 is a linkage failure, not evidence of contracts; the note says the offer-counting asymmetry belongs to that choice alone, and that no Part 2 result is robust to every choice; row 1d notes that BMRS dynamic data show inflexibility but not NESO's reason. Not taken: "a positive finding is robust to the definition" (V0 pushes towards pivotality, and rows 1a, 1c and 3a push in no known direction); a change to row 1a for anticipated dispatch (NESO's dataset description says the forecast leaves out expected relief actions from 22 April 2024, §5.1); downgrading 2b (its direction is sourced, from M12 and R31 rather than R27) | Review points checked against §§3, 5.1, 5.3, 9 and `dispatch-realisation` R27, R29, R31, M12, I13 (`WRITING.md` rule 20) |
 | 2026-12-02 | v2.1.10, after Part 1's source checks. (1) NESO's Thermal Constraint Costs, which give outturn daily cost by constraint group including SEIMP, are recorded in the matrix (rows 1a, 3a), §4 and §5.1, and added to Part 2 as a daily cross-check on SEIMPPR23's near-limit periods, fixed here before any cost value is read; only whether a day's cost is above zero is used. Row 1a becomes Unanswerable (PROVISIONAL) until NESO says whether SEIMP covers SEIMPPR23's boundary; if it does, 1a rises to Bounded for SEIMPPR23 at daily resolution. (2) Row 2e loses PROVISIONAL: Elexon's API specification gives the BOD and BOALF fields. `soFlag` is not defined there, which bears on R (row 3a), not on 2e. (3) Row 4a loses PROVISIONAL after a recorded search. (4) Row 4c and §10 cite Ofgem's TCLC update of 16 May 2025. (5) §8 corrected: BMRS can count records without values, but only market-wide. (6) §6 records what was read on 2 Dec 2026 | Andy chose option A on 2 Dec 2026: record the cost data and add a daily cross-check. The data are the only public outturn link between actions and a named constraint. Deciding their use before any value is read keeps the pre-freeze rule. The other changes follow from the checks themselves |
+| 2026-12-02 | v2.1.11: the event audit (§5.7) pinned down before its tests are fixed. (1) The accepted unit *p* is any gas unit, not only a peaker; peaker events are a subset, published only where §10 allows. (2) *p*'s acceptance must carry the system-action flag, as R does; unflagged acceptances are a sensitivity. (3) A passed-over battery has no acceptance of any kind in *t*; batteries instructed the other way are counted apart, and passed-over batteries are split by the sign of their PN. (4) The unit of count is (*t*, *p*); the headline count needs one battery with all of E1–E4 ruled out, with a pooled result beside it. (5) E1 uses the battery's lowest offer price and *p*'s accepted prices from Elexon. (6) E2's NDZ clause is replaced by "instructed before the battery's gate closure". (7) E3 and E4 compare with *p*'s energy in *t*; E4's whole-acceptance comparison is a second result. (8) E7's day mark is GB-wide, cost above zero. (9) Tolerances: 0.5 MWh from whole-MW rounding; £0.01/MWh, PROVISIONAL. (10) The basis of BOD levels is an open check before step 3. (11) §10 records that SEIMPPR23 has two peaker portfolios. (12) Step 1 done: BOD is served for every settlement period of the method window | The Gate 0 hand table showed three peaker units at two sites behind SEIMPPR23, and BMRS lead parties (2 Dec 2026) confirmed two peaker portfolios, below §10's three; Andy chose option A on 2 Dec 2026. Points (2)–(9) were recommended in a design note and checked against an outside review (`WRITING.md` rule 20). Taken from the review: splitting by PN, and stating the rule from batteries to events, which exposed that separate batteries could rule out separate explanations. Not taken: MNZT for units already running (MNZT applies from zero, per Elexon's definition); a submission-time clause (BOD carries no submission time); E3 in MW (headroom is MWh, §5.3); E7 by constraint (the Constraint Breakdown is GB-wide); three-decimal MW tolerances (levels are whole MW). Andy agreed on 2 Dec 2026. No value was read |
