@@ -128,7 +128,7 @@ def test_repository_event_audit_matches_the_plan() -> None:
         rules.min_battery_lead_parties,
         rules.min_peaker_portfolios,
     ) == (3, 3, 3)
-    assert _loaded()["event_audit"]["plan_version"] == "2.1.14"
+    assert _loaded()["event_audit"]["plan_version"] == "2.1.15"
 
 
 def _broken_audit(path: list[str], value: object) -> dict[str, Any]:

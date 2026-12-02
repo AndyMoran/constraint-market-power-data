@@ -130,7 +130,7 @@ definitions:
 # method-development window is read. Changed after commit only by a logged
 # decision before the freeze. cmpd.definitions loads and checks it.
 event_audit:
-  plan_version: 2.1.14
+  plan_version: 2.1.15
   group: SEIMPPR23
   periods: near_limit                       # definitions.near_limit
   event:
@@ -181,7 +181,7 @@ event_audit:
   aggregation:
     per_explanation: ruled_out_for_at_least_one_passed_over_battery
     headline: one_battery_with_all_of_E1_to_E4_ruled_out   # never mixed across batteries
-    pooled: batteries_with_E1_ruled_out_combined_for_E3_and_E4
+    pooled: E2_ruled_out_and_batteries_with_E1_ruled_out_combined_for_E3_and_E4  # never below headline
 
   tolerances:
     energy_mwh: 0.5                         # whole-MW levels: about 1 MW over half an hour
