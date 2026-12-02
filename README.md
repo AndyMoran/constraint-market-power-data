@@ -40,7 +40,7 @@ It does not study prices, markups or costs. It does not say why NESO skipped a b
 | `LITERATURE.md` | Prior work, and what this plan borrows from it |
 | `WRITING.md`, `PIPELINE_RULES.md`, `CODING.md` | How documents and code are written |
 | `config/preregistration.yaml` | Definitions, fixed at Gate 0 and frozen before any outcome data are pulled |
-| `src/cmpd/access.py` | The only way the code reads source data. Before the freeze it refuses any value column |
+| `src/cmpd/access.py` | The only way the code reads source data, from NESO's data portal and Elexon's BMRS. Before the freeze it refuses any value column |
 | `src/cmpd/probe.py` | Metadata only: each constraint group's time range and row count, its rows per day, a file's field names, or a dataset's file list |
 | `tests/` | Tests for both |
 
@@ -61,9 +61,11 @@ uv run python -m cmpd.probe days <group> <first-day> <last-day>
 uv run python -m cmpd.probe fields <resource-id>
 uv run python -m cmpd.probe files <dataset-id>
 uv run python -m cmpd.probe skip-constraints
+uv run python -m cmpd.probe bmrs-coverage <BOD|BOALF|PN> <first-day> <last-day>
+uv run python -m cmpd.probe bmrs-units [<bm-unit> ...]
 ```
 
-The probe needs network access to NESO's data portal. It prints only codes, times, counts, field names, and file names and dates.
+The probe needs network access to NESO's data portal and Elexon's BMRS. It prints only codes, times, counts, field names, file names and dates, and BMRS reference data (lead parties, fuel types, registered capacity).
 
 ## Sister project
 

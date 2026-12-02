@@ -22,6 +22,14 @@ and any new pattern is added here and tested first.
 Registered capacity in a register (the TEC register's MW fields) is reference
 data, not a value column, and may be read before the freeze (PLAN §8, Gate 0's
 share of registered MW). Its fields carry the REFERENCE role.
+
+Elexon's BMRS (Insights API) is read here too, under the same guard (PLAN §5.7,
+§12). Endpoints and field names are from Elexon's API specification, read on
+2 December 2026. Three request kinds exist: market-wide record counts per
+settlement period (`/data-status/...`), the BM unit reference list, and rows of
+a unit-level dataset. Only the last returns values, so only it is guarded. No
+BMRS pattern is yet recorded as run against the live API; each is recorded in
+DATA_SOURCES.md at its first live use.
 """
 
 from __future__ import annotations
@@ -47,6 +55,7 @@ import yaml
 LOGGER = logging.getLogger(__name__)
 
 NESO_BASE_URL = "https://api.neso.energy/api/3/action"
+BMRS_BASE_URL = "https://data.elexon.co.uk/bmrs/api/v1"
 MAX_ATTEMPTS = 4
 RETRY_WAITS_S = (2.0, 4.0, 8.0)
 TIMEOUT_S = 60.0
@@ -56,6 +65,12 @@ _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 _TAG = re.compile(r"^v[0-9][A-Za-z0-9.\-]*$")
 _PACKAGE = re.compile(r"^[a-z0-9][a-z0-9_\-]{1,99}$")
 _FILE_KEYS = ("created", "id", "last_modified", "name")
+# Elexon BM unit IDs: letters, digits, underscore and hyphen (T_EECL-1, 2__ABC).
+_BM_UNIT = re.compile(r"^[A-Z0-9][A-Z0-9_\-]{0,19}$")
+# Datasets with a /data-status endpoint in the specification of 2 Dec 2026
+# that this project needs (PLAN §12: BOD coverage for the method window).
+BMRS_STATUS_DATASETS = frozenset({"BOALF", "BOD", "PN"})
+BMRS_STATUS_KEYS = frozenset({"dataPointCount", "settlementDate", "settlementPeriod"})
 
 
 class AccessError(Exception):
@@ -386,6 +401,208 @@ class DatasetFiles:
     package_id: str
 
 
+@dataclass(frozen=True)
+class BmrsSchema:
+    """A BMRS unit-level dataset, read through its `/stream` endpoint.
+
+    Every field it may return is declared with its role. A reply carrying an
+    undeclared field is rejected unread: the guard fails closed.
+    """
+
+    name: str
+    fields: Mapping[str, FieldRole]
+
+    def __post_init__(self) -> None:
+        if not re.match(r"^[A-Z]{2,8}$", self.name):
+            raise AccessError(f"not a BMRS dataset name: {self.name!r}")
+        object.__setattr__(self, "fields", MappingProxyType(dict(self.fields)))
+
+
+_BMRS_ROW_KEYS = {
+    "dataset": FieldRole.CODE,
+    "settlementDate": FieldRole.TIME,
+    "settlementPeriod": FieldRole.TIME,
+    "nationalGridBmUnit": FieldRole.CODE,
+    "bmUnit": FieldRole.CODE,
+}
+_BMRS_SPAN = {
+    "timeFrom": FieldRole.TIME,
+    "timeTo": FieldRole.TIME,
+    "levelFrom": FieldRole.VALUE,
+    "levelTo": FieldRole.VALUE,
+}
+
+# Field names from Elexon's API specification, read 2 December 2026.
+BMRS_BOD = BmrsSchema(
+    "BOD",
+    {
+        **_BMRS_ROW_KEYS,
+        **_BMRS_SPAN,
+        "pairId": FieldRole.CODE,
+        "offer": FieldRole.VALUE,
+        "bid": FieldRole.VALUE,
+    },
+)
+BMRS_BOALF = BmrsSchema(
+    "BOALF",
+    {
+        **{k: v for k, v in _BMRS_ROW_KEYS.items() if k != "settlementPeriod"},
+        **_BMRS_SPAN,
+        "settlementPeriodFrom": FieldRole.TIME,
+        "settlementPeriodTo": FieldRole.TIME,
+        "acceptanceNumber": FieldRole.CODE,
+        "acceptanceTime": FieldRole.TIME,
+        "deemedBoFlag": FieldRole.CODE,
+        "soFlag": FieldRole.CODE,
+        "amendmentFlag": FieldRole.CODE,
+        "storFlag": FieldRole.CODE,
+        "rrFlag": FieldRole.CODE,
+    },
+)
+BMRS_PN = BmrsSchema("PN", {**_BMRS_ROW_KEYS, **_BMRS_SPAN})
+BMRS_MELS = BmrsSchema(
+    "MELS",
+    {
+        **_BMRS_ROW_KEYS,
+        **_BMRS_SPAN,
+        "notificationTime": FieldRole.TIME,
+        "notificationSequence": FieldRole.CODE,
+    },
+)
+BMRS_MNZT = BmrsSchema(
+    "MNZT", {**_BMRS_ROW_KEYS, "time": FieldRole.TIME, "periodMin": FieldRole.VALUE}
+)
+BMRS_NDZ = BmrsSchema(
+    "NDZ", {**_BMRS_ROW_KEYS, "time": FieldRole.TIME, "notice": FieldRole.VALUE}
+)
+
+# BMRS BM unit reference list. Capacities are registered, so REFERENCE.
+BMRS_UNIT_FIELDS: Mapping[str, FieldRole] = MappingProxyType(
+    {
+        "nationalGridBmUnit": FieldRole.CODE,
+        "elexonBmUnit": FieldRole.CODE,
+        "eic": FieldRole.CODE,
+        "fuelType": FieldRole.CODE,
+        "leadPartyName": FieldRole.CODE,
+        "bmUnitType": FieldRole.CODE,
+        "fpnFlag": FieldRole.CODE,
+        "bmUnitName": FieldRole.CODE,
+        "leadPartyId": FieldRole.CODE,
+        "demandCapacity": FieldRole.REFERENCE,
+        "generationCapacity": FieldRole.REFERENCE,
+        "productionOrConsumptionFlag": FieldRole.CODE,
+        "transmissionLossFactor": FieldRole.REFERENCE,
+        "workingDayCreditAssessmentImportCapability": FieldRole.REFERENCE,
+        "nonWorkingDayCreditAssessmentImportCapability": FieldRole.REFERENCE,
+        "workingDayCreditAssessmentExportCapability": FieldRole.REFERENCE,
+        "nonWorkingDayCreditAssessmentExportCapability": FieldRole.REFERENCE,
+        "creditQualifyingStatus": FieldRole.CODE,
+        "demandInProductionFlag": FieldRole.CODE,
+        "gspGroupId": FieldRole.CODE,
+        "gspGroupName": FieldRole.CODE,
+        "interconnectorId": FieldRole.CODE,
+    }
+)
+
+
+@dataclass(frozen=True)
+class BmrsDataStatus:
+    """Market-wide record counts per settlement period for one BMRS dataset.
+
+    PLAN §12: BMRS counts records without values only market-wide. Counts
+    only, so allowed before the freeze for any dates.
+    """
+
+    dataset: str
+    first: date
+    last: date
+
+
+@dataclass(frozen=True)
+class BmrsUnits:
+    """Elexon's current list of BM units: IDs, lead parties, fuel, capacity."""
+
+
+@dataclass(frozen=True)
+class BmrsRows:
+    """Every row of one BMRS dataset for named BM units over settlement dates.
+
+    Returns values. Allowed after the freeze, or before it inside an enabled
+    method window. Settlement dates are UK local dates, as the windows are.
+    """
+
+    schema: BmrsSchema
+    bm_units: tuple[str, ...]
+    first: date
+    last: date
+
+
+def _bmrs_url(path: str, params: list[tuple[str, str]]) -> str:
+    return f"{BMRS_BASE_URL}{path}?" + urllib.parse.urlencode(params)
+
+
+def _prepare_bmrs(
+    request: BmrsDataStatus | BmrsUnits | BmrsRows, policy: AccessPolicy
+) -> PreparedRequest:
+    """Build a BMRS request; refuse value rows outside what the policy allows."""
+    if isinstance(request, BmrsUnits):
+        url = _bmrs_url("/reference/bmunits/all", [("format", "json")])
+        return PreparedRequest(
+            url, frozenset(BMRS_UNIT_FIELDS), "bmrs: BM units", kind="bmrs"
+        )
+    if request.last < request.first:
+        raise AccessError(f"bmrs: last day {request.last} before {request.first}")
+    if isinstance(request, BmrsDataStatus):
+        if request.dataset not in BMRS_STATUS_DATASETS:
+            raise AccessError(f"bmrs: no status endpoint for {request.dataset!r}")
+        url = _bmrs_url(
+            f"/data-status/{request.dataset}",
+            [
+                ("settlementDateFrom", request.first.isoformat()),
+                ("settlementDateTo", request.last.isoformat()),
+                ("format", "json"),
+            ],
+        )
+        return PreparedRequest(
+            url,
+            BMRS_STATUS_KEYS,
+            f"bmrs: {request.dataset} record counts {request.first} to {request.last}",
+            kind="bmrs",
+        )
+    units = request.bm_units
+    if not units:
+        raise AccessError(f"bmrs: {request.schema.name} requested for no BM units")
+    if list(units) != sorted(set(units)):
+        raise AccessError("bmrs: BM units must be sorted and distinct")
+    for unit in units:
+        if not _BM_UNIT.match(unit):
+            raise AccessError(f"bmrs: not a BM unit ID: {unit!r}")
+    if not policy.allows_values(request.first, request.last):
+        freeze = policy.freeze
+        raise ValueReadBeforeFreeze(
+            f"bmrs: {request.schema.name} rows for {request.first} to "
+            f"{request.last} requested before the freeze (config "
+            f"frozen={freeze.config_frozen}, tag {freeze.tag!r} "
+            f"exists={freeze.tag_exists}) and outside any enabled method window"
+        )
+    # With settlement periods given, from and to are read as settlement dates
+    # (Elexon's specification, /datasets/BOD), so periods 1-50 cover whole days.
+    params = [
+        ("from", request.first.isoformat()),
+        ("to", request.last.isoformat()),
+        ("settlementPeriodFrom", "1"),
+        ("settlementPeriodTo", "50"),
+        *(("bmUnit", unit) for unit in units),
+    ]
+    return PreparedRequest(
+        _bmrs_url(f"/datasets/{request.schema.name}/stream", params),
+        frozenset(request.schema.fields),
+        f"bmrs: {request.schema.name} for {len(units)} units, "
+        f"{request.first} to {request.last}",
+        kind="bmrs",
+    )
+
+
 Request = (
     FieldNames
     | DistinctCodes
@@ -395,6 +612,9 @@ Request = (
     | ReferenceRows
     | ValueRows
     | DatasetFiles
+    | BmrsDataStatus
+    | BmrsUnits
+    | BmrsRows
 )
 
 
@@ -443,6 +663,8 @@ def prepare(request: Request, policy: AccessPolicy) -> PreparedRequest:
     before the freeze outside an enabled method window, and UnknownField for
     any field not in the schema.
     """
+    if isinstance(request, BmrsDataStatus | BmrsUnits | BmrsRows):
+        return _prepare_bmrs(request, policy)
     if isinstance(request, DatasetFiles):
         if not _PACKAGE.match(request.package_id):
             raise AccessError(f"not a dataset id: {request.package_id!r}")
@@ -661,6 +883,8 @@ def parse(body: bytes, prepared: PreparedRequest) -> QueryResult:
     column the request did not name, the reply is rejected unread.
     """
     reply = json.loads(body)
+    if prepared.kind == "bmrs":
+        return _parse_bmrs(reply, prepared)
     if not isinstance(reply, dict) or reply.get("success") is not True:
         raise AccessError(f"{prepared.scope}: CKAN reported failure")
     result = reply.get("result")
@@ -702,6 +926,33 @@ def parse(body: bytes, prepared: PreparedRequest) -> QueryResult:
     if len(records) != len(records_raw):
         raise AccessError(f"{prepared.scope}: a record is not an object")
     return QueryResult(scope=prepared.scope, fields=names, records=records)
+
+
+def _parse_bmrs(reply: object, prepared: PreparedRequest) -> QueryResult:
+    """Parse a BMRS reply: a bare list, or an object holding a `data` list.
+
+    Every record must be an object whose keys the request expected; any other
+    key rejects the whole reply unread (PIPELINE_RULES §16).
+    """
+    rows = reply.get("data") if isinstance(reply, dict) else reply
+    if not isinstance(rows, list):
+        raise AccessError(f"{prepared.scope}: reply holds no list of records")
+    records = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise AccessError(f"{prepared.scope}: a record is not an object")
+        extra = {str(k) for k in row} - prepared.expected_fields
+        if extra:
+            raise AccessError(
+                f"{prepared.scope}: unrequested fields returned: {sorted(extra)}"
+            )
+        records.append(MappingProxyType({str(k): v for k, v in row.items()}))
+    ordered = tuple(sorted(records, key=_record_key))
+    return QueryResult(
+        scope=prepared.scope,
+        fields=tuple(sorted(prepared.expected_fields)),
+        records=ordered,
+    )
 
 
 def _parse_files(

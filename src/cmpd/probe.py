@@ -14,6 +14,8 @@ Run from the repository root:
     uv run python -m cmpd.probe skip-constraints
     uv run python -m cmpd.probe tec
     uv run python -m cmpd.probe unit-assignment SEIMPPR23
+    uv run python -m cmpd.probe bmrs-coverage BOD 2024-11-06 2025-03-31
+    uv run python -m cmpd.probe bmrs-units E_TAYL2G E_TAYL3G E_CROYD-2
 """
 
 from __future__ import annotations
@@ -27,9 +29,12 @@ from typing import TextIO
 from zoneinfo import ZoneInfo
 
 from cmpd.access import (
+    BMRS_STATUS_DATASETS,
     CONSTRAINT_FLOWS,
     SKIPS_BEHIND_CONSTRAINTS,
     TEC_REGISTER,
+    BmrsDataStatus,
+    BmrsUnits,
     DailyCounts,
     DatasetFiles,
     FieldNames,
@@ -67,6 +72,16 @@ TEC_KEYS = (
     "MW Effective From",
     "HOST TO",
     "Project ID",
+)
+BMRS_UNIT_KEYS = (
+    "elexonBmUnit",
+    "nationalGridBmUnit",
+    "leadPartyName",
+    "leadPartyId",
+    "fuelType",
+    "bmUnitType",
+    "generationCapacity",
+    "gspGroupId",
 )
 UK = ZoneInfo("Europe/London")
 TIME = "Date_ Time GMT_BST"
@@ -140,6 +155,64 @@ def summarise_days(
     return lines
 
 
+def summarise_bmrs_status(
+    records: Sequence[Mapping[str, object]], first: date, last: date
+) -> list[str]:
+    """Classify each settlement date by how many periods hold any BMRS record.
+
+    PLAN §5.7 step 1 and §12: whether BMRS serves a dataset for a window,
+    from market-wide counts per settlement period. A period counts when its
+    data-point count is above zero; a day is complete when every period of
+    that UK local day counts. Counts only; no value is read.
+    """
+    periods: dict[date, set[int]] = {}
+    for record in records:
+        count = int(str(record.get("dataPointCount")))
+        if count < 0:
+            raise ValueError(f"negative data-point count in {dict(record)}")
+        if count > 0:
+            day = date.fromisoformat(str(record.get("settlementDate"))[:10])
+            periods.setdefault(day, set()).add(int(str(record.get("settlementPeriod"))))
+    per_day = [
+        {"day": day.isoformat(), "n_rows": len(found)}
+        for day, found in sorted(periods.items())
+    ]
+    return summarise_days(per_day, first, last)
+
+
+def select_units(
+    records: Sequence[Mapping[str, object]], wanted: Sequence[str]
+) -> list[str]:
+    """Format BM unit reference rows, keeping the named units if any are named.
+
+    A unit matches on its Elexon or National Grid ID. Each named unit that
+    matches neither is listed as missing, never dropped silently.
+    """
+    names = set(wanted)
+    kept = [
+        r
+        for r in records
+        if not names
+        or str(r.get("elexonBmUnit")) in names
+        or str(r.get("nationalGridBmUnit")) in names
+    ]
+    found = {
+        str(r.get(k)) for r in kept for k in ("elexonBmUnit", "nationalGridBmUnit")
+    }
+    missing = [f"missing\t{name}" for name in sorted(names - found)]
+    return [*format_rows(kept, BMRS_UNIT_KEYS), *missing]
+
+
+def day_list(first: date, last: date) -> list[date]:
+    """Every date from first to last inclusive; at most a century of days."""
+    if last < first:
+        raise ValueError(f"last day {last} before first day {first}")
+    count = (last - first).days + 1
+    if count > 366 * 100:
+        raise ValueError(f"{first} to {last}: more than a century of days")
+    return [first + timedelta(days=i) for i in range(count)]
+
+
 def month_segments(first: date, last: date) -> list[tuple[date, date]]:
     """Split first to last into calendar-month segments (CODING §5.4)."""
     if last < first:
@@ -192,6 +265,17 @@ def main(
         "skip-constraints",
         help="constraint names in NESO's skips-behind-constraints file, with months",
     )
+    bmrs_coverage = commands.add_parser(
+        "bmrs-coverage",
+        help="settlement periods with any BMRS record, market-wide (counts only)",
+    )
+    bmrs_coverage.add_argument("dataset", choices=sorted(BMRS_STATUS_DATASETS))
+    bmrs_coverage.add_argument("first", type=date.fromisoformat)
+    bmrs_coverage.add_argument("last", type=date.fromisoformat)
+    bmrs_units = commands.add_parser(
+        "bmrs-units", help="BMRS reference data: lead party, fuel type, capacity"
+    )
+    bmrs_units.add_argument("units", nargs="*", help="BM unit IDs; all if none")
     args = parser.parse_args(argv)
 
     if args.command == "unit-assignment":
@@ -227,6 +311,16 @@ def main(
             args.group, count_rows(slot_records), args.first, args.last, min_share
         )
         lines = format_report(report)
+    elif args.command == "bmrs-coverage":
+        status: list[Mapping[str, object]] = []
+        # One request per settlement date (CODING §5.4): Elexon's
+        # specification states no limit on the range a status request covers.
+        for day in day_list(args.first, args.last):
+            counted_status = BmrsDataStatus(args.dataset, day, day)
+            status.extend(query(counted_status, policy, transport).records)
+        lines = summarise_bmrs_status(status, args.first, args.last)
+    elif args.command == "bmrs-units":
+        lines = select_units(query(BmrsUnits(), policy, transport).records, args.units)
     elif args.command == "fields":
         schema = ResourceSchema(args.resource_id, args.resource_id, {})
         lines = list(query(FieldNames(schema), policy, transport).fields)
