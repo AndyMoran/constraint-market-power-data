@@ -26,6 +26,7 @@ from cmpd.event_audit import (
     energy_above_pn,
     governing,
     headroom,
+    marked_days_from,
     near_limit_periods,
     run_audit,
     run_specs,
@@ -466,6 +467,26 @@ def test_run_audit_reads_saved_files_and_writes_counts(tmp_path: Path) -> None:
     assert (out / "summary.json").exists()
     rows = (out / "primary_enfield_inside_t_p_b.csv").read_text(encoding="utf-8")
     assert "T_SANDB-1" in rows
+    assert primary["E7"] == "not_computed: Constraint Breakdown not yet pulled"
+    _write(
+        raw / "constraint_breakdown" / "2024-11-06.jsonl",
+        [
+            {
+                "Date": "2025-01-15",
+                "Reducing largest loss cost": 0,
+                "Increasing system inertia cost": 0,
+                "Voltage constraints cost": 120.5,
+            }
+        ],
+    )
+    marked = {s["run"]: s for s in run_audit(ROOT, raw, out)}["primary_enfield_inside"]
+    assert marked["E7"] == {
+        "result": "cannot_be_tested",
+        "events_on_marked_days": 1,
+        "events_on_unmarked_days": 0,
+        "events_day_missing": 0,
+        "unexplained_headline_on_marked_days": 1,
+    }
 
 
 # --- Acceptance prices through the access module --------------------------------
@@ -607,3 +628,29 @@ def test_a_missing_level_before_t_cannot_be_tested() -> None:
         Result.CANNOT,
         "level_missing_before_t",
     )
+
+
+def test_a_day_is_marked_by_any_inertia_or_voltage_cost_above_zero() -> None:
+    def row(
+        day: str, loss: object, inertia: object, voltage: object
+    ) -> dict[str, object]:
+        return {
+            "Date": day,
+            "Reducing largest loss cost": loss,
+            "Increasing system inertia cost": inertia,
+            "Voltage constraints cost": voltage,
+        }
+
+    marks = marked_days_from(
+        [
+            row("2025-01-01", 0, 0, 0),
+            row("2025-01-02", 10, 0, 0),
+            row("2025-01-03", 0, 0, -5),
+            row("2025-01-04", 0, None, 0),
+        ]
+    )
+    assert marks == {
+        date(2025, 1, 1): False,
+        date(2025, 1, 2): True,
+        date(2025, 1, 3): False,
+    }

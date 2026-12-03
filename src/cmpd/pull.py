@@ -7,7 +7,9 @@ is enabled in the config, and only for days inside it. It saves:
 - BOD, BOALF, PN and MELS for every relief-side unit the event audit can
   name (gas, battery, mixed gas and storage, or no plant type), by unit and
   calendar month;
-- MNZT for the gas and mixed units, over the whole window.
+- MNZT for the gas and mixed units, over the whole window;
+- NESO's Constraint Breakdown inertia and voltage costs by day, for E7's
+  day mark, when the window lies in the April 2024 to March 2025 file.
 
 Each request's rows go to one JSON Lines file, sorted, with a `.meta.json`
 beside it saying what was asked, when, how many rows came back, and the
@@ -40,10 +42,12 @@ from cmpd.access import (
     BMRS_MELS,
     BMRS_MNZT,
     BMRS_PN,
+    CONSTRAINT_BREAKDOWN_2024_25,
     CONSTRAINT_FLOWS,
     AccessError,
     AccessPolicy,
     BmrsRows,
+    DayValueRows,
     Sleeper,
     Transport,
     ValueRows,
@@ -63,6 +67,14 @@ TIME = "Date_ Time GMT_BST"
 FLOW_FIELDS = ("Constraint Group", TIME, "Flow_MW", "Limit_MW")
 UNIT_DATASETS = (BMRS_BOD, BMRS_BOALF, BMRS_PN, BMRS_MELS)
 AUDIT_SIDES = frozenset({"inside", "unassigned"})
+# E7's day mark (PLAN §5.7): only whether these costs are above zero is used.
+BREAKDOWN_FIELDS = (
+    "Date",
+    "Reducing largest loss cost",
+    "Increasing system inertia cost",
+    "Voltage constraints cost",
+)
+BREAKDOWN_2024_25 = (date(2024, 4, 1), date(2025, 3, 31))
 
 
 class UnitRole(Enum):
@@ -157,7 +169,7 @@ class Job:
     """One request and where its rows go, relative to the output folder."""
 
     path: Path
-    request: ValueRows | BmrsRows
+    request: ValueRows | BmrsRows | DayValueRows
 
 
 def plan_jobs(
@@ -188,6 +200,11 @@ def plan_jobs(
         if unit.role in {UnitRole.GAS, UnitRole.MIXED}:
             request = BmrsRows(BMRS_MNZT, (unit.bm_unit,), first, last)
             jobs.append(Job(Path("bmrs") / "MNZT" / f"{unit.bm_unit}.jsonl", request))
+    if BREAKDOWN_2024_25[0] <= first and last <= BREAKDOWN_2024_25[1]:
+        breakdown = DayValueRows(
+            CONSTRAINT_BREAKDOWN_2024_25, BREAKDOWN_FIELDS, "Date", first, last
+        )
+        jobs.append(Job(Path("constraint_breakdown") / f"{first}.jsonl", breakdown))
     return tuple(jobs)
 
 

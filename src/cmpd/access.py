@@ -183,6 +183,27 @@ TEC_REGISTER = ResourceSchema(
 )
 
 
+# NESO, Constraint Breakdown Costs and Volume, file for April 2024 to March
+# 2025. Field names as returned on 3 December 2026, without values. One row
+# per day, GB-wide: no constraint or unit (PLAN §5.7, E7; matrix row 1d).
+CONSTRAINT_BREAKDOWN_2024_25 = ResourceSchema(
+    name="constraint_breakdown_2024_2025",
+    resource_id="748557ef-2bb3-41c0-8181-5f1a148c1ff4",
+    fields={
+        "_id": FieldRole.CODE,
+        "Date": FieldRole.TIME,
+        "Reducing largest loss cost": FieldRole.VALUE,
+        "Increasing system inertia cost": FieldRole.VALUE,
+        "Voltage constraints cost": FieldRole.VALUE,
+        "Thermal constraints cost": FieldRole.VALUE,
+        "Reducing largest loss volume": FieldRole.VALUE,
+        "Increasing system inertia volume": FieldRole.VALUE,
+        "Voltage constraints volume": FieldRole.VALUE,
+        "Thermal constraints volume": FieldRole.VALUE,
+    },
+)
+
+
 @dataclass(frozen=True)
 class FreezeState:
     """Whether the plan is frozen: config flag, tag name, tag present."""
@@ -349,6 +370,22 @@ class ValueRows:
     fields: tuple[str, ...]
     code_field: str
     code: str
+    time_field: str
+    first: date
+    last: date
+
+
+@dataclass(frozen=True)
+class DayValueRows:
+    """Rows of named fields over whole UK local days, from a resource with no code.
+
+    For GB-wide daily files such as the Constraint Breakdown. Allowed as
+    ValueRows are: after the freeze, or before it inside an enabled method
+    window.
+    """
+
+    schema: ResourceSchema
+    fields: tuple[str, ...]
     time_field: str
     first: date
     last: date
@@ -661,6 +698,7 @@ Request = (
     | HalfHourCounts
     | ReferenceRows
     | ValueRows
+    | DayValueRows
     | DatasetFiles
     | BmrsDataStatus
     | BmrsUnits
@@ -825,7 +863,9 @@ def prepare(request: Request, policy: AccessPolicy) -> PreparedRequest:
             frozenset(request.fields),
             f"{schema.name}: reference rows",
         )
-    # ValueRows: the only request that can return a value column.
+    if isinstance(request, DayValueRows):
+        return _day_value_rows(schema, table, request, policy)
+    # ValueRows and DayValueRows: the only requests that return value columns.
     for field in request.fields:
         _ = schema.role(field)
     _require_role(schema, request.code_field, FieldRole.CODE)
@@ -859,6 +899,40 @@ def prepare(request: Request, policy: AccessPolicy) -> PreparedRequest:
         _sql_url(sql),
         frozenset(request.fields),
         f"{schema.name}: values for {request.code}",
+    )
+
+
+def _day_value_rows(
+    schema: ResourceSchema, table: str, request: DayValueRows, policy: AccessPolicy
+) -> PreparedRequest:
+    for field in request.fields:
+        _ = schema.role(field)
+    _require_role(schema, request.time_field, FieldRole.TIME)
+    if request.last < request.first:
+        raise AccessError(f"{schema.name}: last day before first day")
+    if not policy.allows_values(request.first, request.last):
+        freeze = policy.freeze
+        raise ValueReadBeforeFreeze(
+            f"{schema.name}: value rows for {request.first} to {request.last} "
+            f"requested before the freeze (config frozen={freeze.config_frozen}, "
+            f"tag {freeze.tag!r} exists={freeze.tag_exists}) and outside any "
+            "enabled method window"
+        )
+    if not request.fields:
+        raise AccessError(f"{schema.name}: no fields requested")
+    columns = ", ".join(_quote_identifier(f) for f in request.fields)
+    when = _quote_identifier(request.time_field)
+    day_after = request.last + timedelta(days=1)
+    sql = " ".join(
+        [
+            f"SELECT {columns}",
+            f"FROM {table}",
+            f"WHERE {when} >= {_quote_literal(_start_of(request.first))}",
+            f"AND {when} < {_quote_literal(_start_of(day_after))}",
+        ]
+    )
+    return PreparedRequest(
+        _sql_url(sql), frozenset(request.fields), f"{schema.name}: daily values"
     )
 
 

@@ -836,8 +836,13 @@ def summarise(
     events: Sequence[Event],
     beside: Counter[str],
     tol: float,
+    marked_days: Mapping[date, bool] | None = None,
 ) -> dict[str, Any]:
-    """The counts one run reports."""
+    """The counts one run reports.
+
+    marked_days maps each day the Constraint Breakdown covers to whether it
+    carries E7's mark; None when the breakdown has not been pulled.
+    """
     tests: dict[str, dict[str, int]] = {}
     for test in ("E1", "E2", "E3", "E4"):
         counts = Counter(e.any_result(test).value for e in events)
@@ -861,8 +866,48 @@ def summarise(
         "passed_over_batteries_by_pn_sign": dict(pn_signs),
         "reported_beside": dict(beside),
         "E5_E6_E8": "cannot_be_tested",
-        "E7": "not_computed: Constraint Breakdown not yet pulled",
+        "E7": e7_day_marks(events, marked_days),
     }
+
+
+def e7_day_marks(
+    events: Sequence[Event], marked_days: Mapping[date, bool] | None
+) -> dict[str, Any] | str:
+    """E7 cannot be tested; count events on days the breakdown marks (§5.7)."""
+    if marked_days is None:
+        return "not_computed: Constraint Breakdown not yet pulled"
+    days = Counter(
+        "day_missing"
+        if (day := settlement_of(e.start)[0]) not in marked_days
+        else "marked"
+        if marked_days[day]
+        else "unmarked"
+        for e in events
+    )
+    on_marked = [e for e in events if marked_days.get(settlement_of(e.start)[0])]
+    return {
+        "result": "cannot_be_tested",
+        "events_on_marked_days": days.get("marked", 0),
+        "events_on_unmarked_days": days.get("unmarked", 0),
+        "events_day_missing": days.get("day_missing", 0),
+        "unexplained_headline_on_marked_days": sum(e.headline for e in on_marked),
+    }
+
+
+def marked_days_from(rows: Iterable[Mapping[str, Any]]) -> dict[date, bool]:
+    """Each breakdown day, marked if a voltage or inertia cost is above zero.
+
+    Inertia is NESO's two categories, reducing largest loss and increasing
+    system inertia. A missing cost is not zero: such a day is left out.
+    """
+    marked: dict[date, bool] = {}
+    for row in rows:
+        costs = [row.get(f) for f in E7_COST_FIELDS]
+        if any(c is None or str(c).strip() == "" for c in costs):
+            continue
+        day = date.fromisoformat(str(row["Date"])[:10])
+        marked[day] = any(float(str(c)) > 0 for c in costs)
+    return marked
 
 
 def _event_rows(events: Sequence[Event]) -> Iterator[dict[str, object]]:
@@ -890,6 +935,20 @@ def _event_rows(events: Sequence[Event]) -> Iterator[dict[str, object]]:
 
 
 # --- Commands ----------------------------------------------------------------------
+
+
+E7_COST_FIELDS = (
+    "Reducing largest loss cost",
+    "Increasing system inertia cost",
+    "Voltage constraints cost",
+)
+
+
+def _load_marked_days(raw: Path) -> dict[date, bool] | None:
+    folder = raw / "constraint_breakdown"
+    if not folder.is_dir() or not any(folder.glob("*.jsonl")):
+        return None
+    return marked_days_from(_rows(folder))
 
 
 def _load(repo_root: Path, raw: Path) -> tuple[Periods, dict[str, UnitData]]:
@@ -963,6 +1022,7 @@ def run_audit(repo_root: Path, raw: Path, out_dir: Path) -> list[dict[str, Any]]
     gate = timedelta(minutes=definitions.gate_closure_minutes_before_start)
     periods, units = _load(repo_root, raw)
     prices = _load_prices(raw)
+    marked = _load_marked_days(raw)
     energy_tol = float(rules.energy_tolerance_mwh)
     price_tol = float(rules.price_tolerance_gbp_per_mwh)
     summaries = []
@@ -971,7 +1031,7 @@ def run_audit(repo_root: Path, raw: Path, out_dir: Path) -> list[dict[str, Any]]
         events, beside = build_events(
             spec, periods.near_limit, units, prices, energy_tol, price_tol, gate
         )
-        summary = summarise(spec, periods, events, beside, energy_tol)
+        summary = summarise(spec, periods, events, beside, energy_tol, marked)
         summary["format_version"] = FORMAT_VERSION
         summaries.append(summary)
         if spec.name.startswith("primary_"):

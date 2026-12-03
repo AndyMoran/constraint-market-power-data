@@ -112,6 +112,13 @@ def test_plan_jobs_asks_for_every_dataset_and_mnzt_for_gas_only() -> None:
     mnzt = [r for r in bmrs if r.schema.name == "MNZT"]
     assert [r.bm_units for r in mnzt] == [("E_CROYD-2",)]
     assert len({j.path for j in jobs}) == len(jobs)
+    breakdown = [j for j in jobs if j.path.parts[0] == "constraint_breakdown"]
+    assert len(breakdown) == 1
+
+
+def test_plan_jobs_leaves_out_the_breakdown_outside_its_file() -> None:
+    jobs = plan_jobs(date(2026, 11, 6), date(2026, 11, 30), [], [CROYDON])
+    assert not [j for j in jobs if j.path.parts[0] == "constraint_breakdown"]
 
 
 def _transport(calls: list[str]) -> object:
@@ -121,6 +128,11 @@ def _transport(calls: list[str]) -> object:
             return Response(
                 200, json.dumps({"data": [{"bmUnit": "E_CROYD-2"}]}).encode()
             )
+        if "748557ef" in url:  # the Constraint Breakdown file
+            day = {"Date": "2024-11-06", "Voltage constraints cost": 0}
+            fields = [{"id": "Date"}, {"id": "Voltage constraints cost"}]
+            body = {"success": True, "result": {"fields": fields, "records": [day]}}
+            return Response(200, json.dumps(body).encode())
         reply = {
             "success": True,
             "result": {

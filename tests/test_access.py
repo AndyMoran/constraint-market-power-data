@@ -16,11 +16,13 @@ from pathlib import Path
 import pytest
 
 from cmpd.access import (
+    CONSTRAINT_BREAKDOWN_2024_25,
     CONSTRAINT_FLOWS,
     AccessError,
     AccessPolicy,
     DatasetFiles,
     DateWindow,
+    DayValueRows,
     DistinctCodes,
     FetchFailed,
     FieldNames,
@@ -661,3 +663,48 @@ def test_daily_counts_reply_with_a_value_column_rejected() -> None:
     body = _ckan(["day", "n_rows", "Flow_MW"], [{"day": "d", "n_rows": 1}])
     with pytest.raises(AccessError, match="unrequested"):
         parse(body, prepared)
+
+
+# --- Day value rows (Constraint Breakdown, E7) ------------------------------------
+
+
+def _breakdown(first: date, last: date) -> DayValueRows:
+    return DayValueRows(
+        CONSTRAINT_BREAKDOWN_2024_25,
+        ("Date", "Voltage constraints cost"),
+        "Date",
+        first,
+        last,
+    )
+
+
+def test_day_value_rows_need_the_open_window_and_stay_inside_it() -> None:
+    request = _breakdown(date(2024, 11, 6), date(2025, 3, 31))
+    with pytest.raises(ValueReadBeforeFreeze):
+        prepare(request, NOT_FROZEN)
+    sql = _sql(prepare(request, METHOD_OPEN))
+    assert '"Voltage constraints cost"' in sql
+    assert "\"Date\" >= '2024-11-06 00:00:00'" in sql
+    assert "\"Date\" < '2025-04-01 00:00:00'" in sql
+    with pytest.raises(ValueReadBeforeFreeze):
+        prepare(_breakdown(date(2024, 11, 5), date(2024, 11, 30)), METHOD_OPEN)
+
+
+def test_day_value_rows_refuse_unknown_and_empty_fields() -> None:
+    unknown = DayValueRows(
+        CONSTRAINT_BREAKDOWN_2024_25,
+        ("Secret",),
+        "Date",
+        date(2026, 12, 1),
+        date(2026, 12, 1),
+    )
+    with pytest.raises(UnknownField):
+        prepare(unknown, FROZEN)
+    empty = DayValueRows(
+        CONSTRAINT_BREAKDOWN_2024_25, (), "Date", date(2026, 12, 1), date(2026, 12, 1)
+    )
+    with pytest.raises(AccessError):
+        prepare(empty, FROZEN)
+    backwards = _breakdown(date(2026, 12, 2), date(2026, 12, 1))
+    with pytest.raises(AccessError):
+        prepare(backwards, FROZEN)
