@@ -21,8 +21,9 @@ plan_windows:
 
 # Method development for the event audit (PLAN §5.7): winter 2024-25.
 # Enable only after steps 1-5 of §5.7 are committed, by a logged decision.
+# Enabled 3 Dec 2026 (PLAN v2.1.17), after the first prediction (2188e11).
 method_development:
-  enabled: false
+  enabled: true
   first: 2024-11-06
   last: 2025-03-31
 
