@@ -106,6 +106,8 @@ class AuditUnit:
     bm_unit: str
     role: UnitRole
     side: str
+    lists_pv: bool = False
+    peaker: bool = False
 
 
 def audit_units(rows: Iterable[dict[str, str]]) -> tuple[AuditUnit, ...]:
@@ -118,7 +120,16 @@ def audit_units(rows: Iterable[dict[str, str]]) -> tuple[AuditUnit, ...]:
         side = row["seimppr23_side"]
         role = classify(row["register_plant_type"])
         if side in AUDIT_SIDES and role is not UnitRole.OTHER:
-            units.append(AuditUnit(row["bmu_id"], role, side))
+            plant = row["register_plant_type"]
+            units.append(
+                AuditUnit(
+                    row["bmu_id"],
+                    role,
+                    side,
+                    lists_pv="pv" in {p.strip().lower() for p in plant.split(";")},
+                    peaker=row.get("peaker_tag", "").strip() == "peaker",
+                )
+            )
     return tuple(sorted(units, key=lambda u: u.bm_unit))
 
 

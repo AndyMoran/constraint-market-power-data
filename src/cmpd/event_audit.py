@@ -1,0 +1,892 @@
+"""The event audit, run on saved data (PLAN §5.7, steps 7 and 9).
+
+Reads what `cmpd.pull method-window` saved, finds SEIMPPR23's near-limit
+half-hours (§5.1), forms the events (*t*, *p*) of §5.7, runs tests E1-E4 for
+each passed-over battery, and counts the results under the rules in the
+config's `event_audit` block. E5, E6 and E8 cannot be tested; E7's day mark
+needs NESO's Constraint Breakdown, which is not yet pulled, so it is
+reported as not computed.
+
+Two commands:
+
+    python -m cmpd.event_audit prices   # acceptance prices for candidate periods
+    python -m cmpd.event_audit run      # events, tests and counts
+
+`prices` reads through `cmpd.access`, like the pull. `run` reads only local
+files and writes to `data/interim/event_audit/`.
+
+Method choices this module makes that §5.7 does not spell out, each to be
+checked in the worked examples (step 7):
+
+- A forecast row's timestamp is the start of its half-hour.
+- At any instant, a unit's accepted level is the level of its latest
+  acceptance (highest acceptance number) whose profile covers that instant.
+- MEL at an instant is the latest notification made at or before the start
+  of the half-hour that covers the instant.
+- *p* "rose from zero" under an acceptance if its PN at the acceptance's
+  start is at most zero; the rise is dated to the acceptance's start.
+- Energies integrate piecewise-linear levels by the midpoint rule on 10-second
+  steps.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import logging
+import sys
+import time
+from collections import Counter
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import UTC, date, datetime, timedelta
+from enum import Enum
+from fractions import Fraction
+from pathlib import Path
+from typing import Any, TextIO
+from zoneinfo import ZoneInfo
+
+from cmpd.access import (
+    AcceptancePrices,
+    AccessError,
+    Sleeper,
+    Transport,
+    query,
+    read_policy,
+    urllib_transport,
+)
+from cmpd.definitions import read_definitions, read_event_audit
+from cmpd.pull import (
+    CONFIG,
+    HAND_TABLE,
+    OUT_DIR,
+    TIME,
+    AuditUnit,
+    UnitRole,
+    read_audit_units,
+)
+
+LOGGER = logging.getLogger(__name__)
+
+UK = ZoneInfo("Europe/London")
+HALF_HOUR = timedelta(minutes=30)
+STEP = timedelta(seconds=10)
+STEP_H = STEP.total_seconds() / 3600
+RESULTS_DIR = Path("data/interim/event_audit")
+FORMAT_VERSION = 1
+PRICES = "acceptance_prices"
+
+
+class Result(Enum):
+    """One test's result for one (t, p, b)."""
+
+    RULED_OUT = "ruled_out"
+    NOT_RULED_OUT = "not_ruled_out"
+    CANNOT = "cannot_be_tested"
+
+
+# --- Time ----------------------------------------------------------------------
+
+
+def settlement_of(start: datetime) -> tuple[date, int]:
+    """The settlement date and period of a half-hour starting at `start`."""
+    local = start.astimezone(UK)
+    day = local.date()
+    midnight = datetime(day.year, day.month, day.day, tzinfo=UK).astimezone(UTC)
+    period = int((start - midnight) / HALF_HOUR) + 1
+    return day, period
+
+
+def _utc(text: str) -> datetime:
+    value = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if value.tzinfo is None:
+        raise ValueError(f"time without a zone: {text!r}")
+    return value.astimezone(UTC)
+
+
+def _samples(start: datetime, end: datetime) -> Iterator[datetime]:
+    """Midpoints of 10-second steps from start to end."""
+    t = start + STEP / 2
+    while t < end:
+        yield t
+        t += STEP
+
+
+# --- Levels --------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Segment:
+    """A straight-line level from start to end, in MW."""
+
+    start: datetime
+    end: datetime
+    level_from: float
+    level_to: float
+
+    def covers(self, t: datetime) -> bool:
+        return self.start <= t < self.end
+
+    def at(self, t: datetime) -> float:
+        span = (self.end - self.start).total_seconds()
+        if span <= 0:
+            return self.level_from
+        share = (t - self.start).total_seconds() / span
+        return self.level_from + (self.level_to - self.level_from) * share
+
+
+def _segment(row: Mapping[str, Any]) -> Segment:
+    return Segment(
+        _utc(str(row["timeFrom"])),
+        _utc(str(row["timeTo"])),
+        float(row["levelFrom"]),
+        float(row["levelTo"]),
+    )
+
+
+def level_at(segments: Sequence[Segment], t: datetime) -> float | None:
+    """The level of the last segment covering t, or None."""
+    found = None
+    for segment in segments:
+        if segment.covers(t):
+            found = segment.at(t)
+    return found
+
+
+@dataclass(frozen=True)
+class MelNotice:
+    """One MEL segment and when it was notified."""
+
+    segment: Segment
+    notified: datetime
+    sequence: int
+
+
+def mel_at(notices: Sequence[MelNotice], t: datetime, cutoff: datetime) -> float | None:
+    """MEL at t from the latest notice made at or before cutoff that covers t."""
+    best: MelNotice | None = None
+    for notice in notices:
+        if notice.notified > cutoff or not notice.segment.covers(t):
+            continue
+        if best is None or (notice.notified, notice.sequence) > (
+            best.notified,
+            best.sequence,
+        ):
+            best = notice
+    return None if best is None else best.segment.at(t)
+
+
+@dataclass(frozen=True)
+class Acceptance:
+    """One bid-offer acceptance: its number, time, flags and level profile."""
+
+    number: int
+    issued: datetime
+    so_flag: bool
+    segments: tuple[Segment, ...]
+
+    @property
+    def start(self) -> datetime:
+        return min(s.start for s in self.segments)
+
+    @property
+    def end(self) -> datetime:
+        return max(s.end for s in self.segments)
+
+    def overlaps(self, start: datetime, end: datetime) -> bool:
+        return any(s.start < end and s.end > start for s in self.segments)
+
+
+def governing(acceptances: Sequence[Acceptance], t: datetime) -> Acceptance | None:
+    """The acceptance in force at t: the highest-numbered one covering it."""
+    best = None
+    for acceptance in acceptances:
+        if any(s.covers(t) for s in acceptance.segments) and (
+            best is None or acceptance.number > best.number
+        ):
+            best = acceptance
+    return best
+
+
+def _flag(value: object) -> bool:
+    return value is True or str(value).strip().lower() in {"true", "t", "1"}
+
+
+def acceptances_from(rows: Iterable[Mapping[str, Any]]) -> tuple[Acceptance, ...]:
+    """Group BOALF rows into acceptances by acceptance number."""
+    grouped: dict[int, list[Mapping[str, Any]]] = {}
+    for row in rows:
+        grouped.setdefault(int(row["acceptanceNumber"]), []).append(row)
+    result = []
+    for number, group in sorted(grouped.items()):
+        result.append(
+            Acceptance(
+                number,
+                _utc(str(group[0]["acceptanceTime"])),
+                any(_flag(r.get("soFlag")) for r in group),
+                tuple(sorted((_segment(r) for r in group), key=lambda s: s.start)),
+            )
+        )
+    return tuple(result)
+
+
+# --- Per-unit data -------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class OfferPair:
+    """One BOD pair for one settlement period."""
+
+    pair_id: int
+    level: float
+    offer: float
+    bid: float
+
+
+@dataclass
+class UnitData:
+    """Everything saved for one unit, indexed for the audit."""
+
+    unit: AuditUnit
+    pn: list[Segment] = field(default_factory=list)
+    mel: list[MelNotice] = field(default_factory=list)
+    bod: dict[tuple[date, int], list[OfferPair]] = field(default_factory=dict)
+    acceptances: tuple[Acceptance, ...] = ()
+    mnzt: list[tuple[datetime, float]] = field(default_factory=list)
+
+    def offer_pairs(self, settlement: tuple[date, int]) -> list[OfferPair]:
+        """Offer pairs (positive pair numbers) with a level above zero."""
+        return [
+            p for p in self.bod.get(settlement, []) if p.pair_id > 0 and p.level > 0
+        ]
+
+    def mnzt_minutes(self, at: datetime) -> float | None:
+        """The latest MNZT published at or before `at`, in minutes."""
+        known = [m for when, m in self.mnzt if when <= at]
+        return known[-1] if known else None
+
+
+def view(data: UnitData, start: datetime, end: datetime) -> UnitData:
+    """The same unit, keeping only levels and acceptances that touch start to end."""
+    return replace(
+        data,
+        pn=[s for s in data.pn if s.start < end and s.end > start],
+        mel=[m for m in data.mel if m.segment.start < end and m.segment.end > start],
+        acceptances=tuple(a for a in data.acceptances if a.overlaps(start, end)),
+    )
+
+
+def _read_jsonl(path: Path) -> Iterator[dict[str, Any]]:
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if line.strip():
+                yield json.loads(line)
+
+
+def _rows(folder: Path) -> Iterator[dict[str, Any]]:
+    if folder.is_dir():
+        for path in sorted(folder.glob("*.jsonl")):
+            yield from _read_jsonl(path)
+
+
+def load_unit(raw: Path, unit: AuditUnit) -> UnitData:
+    """Read one unit's saved BOD, BOALF, PN, MELS and MNZT."""
+    data = UnitData(unit)
+    bmrs = raw / "bmrs"
+    data.pn = sorted(
+        (_segment(r) for r in _rows(bmrs / "PN" / unit.bm_unit)), key=lambda s: s.start
+    )
+    data.mel = [
+        MelNotice(
+            _segment(r),
+            _utc(str(r["notificationTime"])),
+            int(r.get("notificationSequence") or 0),
+        )
+        for r in _rows(bmrs / "MELS" / unit.bm_unit)
+    ]
+    for r in _rows(bmrs / "BOD" / unit.bm_unit):
+        key = (date.fromisoformat(str(r["settlementDate"])), int(r["settlementPeriod"]))
+        data.bod.setdefault(key, []).append(
+            OfferPair(
+                int(r["pairId"]),
+                float(r["levelFrom"]),
+                float(r["offer"]),
+                float(r["bid"]),
+            )
+        )
+    data.acceptances = acceptances_from(_rows(bmrs / "BOALF" / unit.bm_unit))
+    mnzt_file = bmrs / "MNZT" / f"{unit.bm_unit}.jsonl"
+    if mnzt_file.exists():
+        data.mnzt = sorted(
+            (_utc(str(r["time"])), float(r["periodMin"]))
+            for r in _read_jsonl(mnzt_file)
+        )
+    return data
+
+
+# --- Near-limit half-hours -----------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Periods:
+    """Near-limit half-hours, with every exclusion counted (§5.1)."""
+
+    near_limit: tuple[datetime, ...]
+    rows: int
+    duplicated: int
+    limit_not_positive: int
+    below: int
+
+
+def near_limit_periods(rows: Iterable[Mapping[str, Any]], ratio: Fraction) -> Periods:
+    """Half-hours whose forecast flow is at least `ratio` of a positive limit."""
+    seen: Counter[datetime] = Counter()
+    values: dict[datetime, tuple[Fraction, Fraction]] = {}
+    for row in rows:
+        local = datetime.fromisoformat(str(row[TIME]))
+        if local.tzinfo is None:
+            local = local.replace(tzinfo=UK)
+        start = local.astimezone(UTC)
+        seen[start] += 1
+        values[start] = (Fraction(str(row["Flow_MW"])), Fraction(str(row["Limit_MW"])))
+    near = []
+    duplicated = not_positive = below = 0
+    for start in sorted(seen):
+        if seen[start] > 1:
+            duplicated += 1
+            continue
+        flow, limit = values[start]
+        if limit <= 0:
+            not_positive += 1
+        elif flow >= ratio * limit:
+            near.append(start)
+        else:
+            below += 1
+    return Periods(tuple(near), len(seen), duplicated, not_positive, below)
+
+
+# --- Tests -----------------------------------------------------------------------
+
+
+def energy_above_pn(
+    data: UnitData, start: datetime, end: datetime, flagged_only: bool
+) -> float | None:
+    """MWh of accepted level above PN from start to end; None if PN is missing."""
+    total = 0.0
+    for t in _samples(start, end):
+        acceptance = governing(data.acceptances, t)
+        if acceptance is None or (flagged_only and not acceptance.so_flag):
+            continue
+        pn = level_at(data.pn, t)
+        if pn is None:
+            return None
+        level = level_at(acceptance.segments, t)
+        if level is not None and level > pn:
+            total += (level - pn) * STEP_H
+    return total
+
+
+def offer_acceptances(
+    data: UnitData, start: datetime, end: datetime, flagged: bool
+) -> tuple[Acceptance, ...]:
+    """Acceptances governing some instant of the half-hour above PN, by flag."""
+    found: dict[int, Acceptance] = {}
+    for t in _samples(start, end):
+        acceptance = governing(data.acceptances, t)
+        if acceptance is None or acceptance.so_flag is not flagged:
+            continue
+        pn = level_at(data.pn, t)
+        level = level_at(acceptance.segments, t)
+        if pn is not None and level is not None and level > pn:
+            found[acceptance.number] = acceptance
+    return tuple(found[n] for n in sorted(found))
+
+
+def battery_status(data: UnitData, start: datetime, end: datetime) -> str:
+    """'passed_over', 'instructed_opposite', 'instructed' or 'no_offer'."""
+    covering = [a for a in data.acceptances if a.overlaps(start, end)]
+    if covering:
+        for t in _samples(start, end):
+            acceptance = governing(data.acceptances, t)
+            pn = level_at(data.pn, t)
+            if acceptance and pn is not None:
+                level = level_at(acceptance.segments, t)
+                if level is not None and level < pn:
+                    return "instructed_opposite"
+        return "instructed"
+    if data.offer_pairs(settlement_of(start)):
+        return "passed_over"
+    return "no_offer"
+
+
+def headroom(data: UnitData, start: datetime, end: datetime) -> float | None:
+    """§5.3 offer headroom in MWh; None if PN or MEL is missing."""
+    offered = sum(p.level for p in data.offer_pairs(settlement_of(start)))
+    total = 0.0
+    for t in _samples(start, end):
+        pn = level_at(data.pn, t)
+        mel = mel_at(data.mel, t, start)
+        if pn is None or mel is None:
+            return None
+        total += max(0.0, min(offered, mel - pn)) * STEP_H
+    return total
+
+
+def declared_energy(data: UnitData, start: datetime, end: datetime) -> float | None:
+    """MEL x 0.5 h, as the integral of MEL over the half-hour (method window)."""
+    total = 0.0
+    for t in _samples(start, end):
+        mel = mel_at(data.mel, t, start)
+        if mel is None:
+            return None
+        total += max(0.0, mel) * STEP_H
+    return total
+
+
+def lowest_offer_price(data: UnitData, start: datetime) -> float | None:
+    pairs = data.offer_pairs(settlement_of(start))
+    return min((p.offer for p in pairs), default=None)
+
+
+def e2_result(
+    gas: UnitData,
+    accepted: Sequence[Acceptance],
+    start: datetime,
+    gate_closure: timedelta,
+) -> tuple[Result, str]:
+    """E2: not ruled out if p is inside an MNZT run from zero, or called early."""
+    if any(a.issued < start - gate_closure for a in accepted):
+        return Result.NOT_RULED_OUT, "issued_before_battery_gate_closure"
+    unknown = False
+    for acceptance in accepted:
+        if acceptance.start >= start:
+            continue
+        pn_before = level_at(gas.pn, acceptance.start)
+        if pn_before is None:
+            unknown = True
+            continue
+        if pn_before > 0:
+            continue
+        minutes = gas.mnzt_minutes(acceptance.issued)
+        if minutes is None:
+            unknown = True
+            continue
+        if start < acceptance.start + timedelta(minutes=minutes):
+            return Result.NOT_RULED_OUT, "inside_mnzt_after_rise_from_zero"
+    if unknown:
+        return Result.CANNOT, "pn_or_mnzt_missing"
+    return Result.RULED_OUT, ""
+
+
+def _compare(margin: float | None, tolerance: float) -> Result:
+    if margin is None:
+        return Result.CANNOT
+    return Result.RULED_OUT if margin >= tolerance - 1e-9 else Result.NOT_RULED_OUT
+
+
+# --- Events ------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class BatteryTests:
+    """E1, E3 and E4 for one passed-over battery in one event."""
+
+    bm_unit: str
+    pn_sign: str
+    e1: Result
+    e3: Result
+    e4: Result
+    headroom_mwh: float | None
+    declared_mwh: float | None
+    offer_price: float | None
+
+
+@dataclass(frozen=True)
+class Event:
+    """One (t, p) with its batteries and per-event results."""
+
+    start: datetime
+    gas_unit: str
+    peaker: bool
+    gas_energy_mwh: float | None
+    gas_energy_whole_acceptance_mwh: float | None
+    gas_price: float | None
+    e2: Result
+    e2_reason: str
+    batteries: tuple[BatteryTests, ...]
+
+    def any_result(self, test: str) -> Result:
+        """Per-explanation rule: ruled out if ruled out for at least one battery."""
+        if test == "E2":
+            return self.e2
+        results = [getattr(b, test.lower()) for b in self.batteries]
+        if Result.RULED_OUT in results:
+            return Result.RULED_OUT
+        if Result.NOT_RULED_OUT in results:
+            return Result.NOT_RULED_OUT
+        return Result.CANNOT
+
+    @property
+    def headline(self) -> bool:
+        """One battery with all of E1-E4 ruled out."""
+        return self.e2 is Result.RULED_OUT and any(
+            b.e1 is b.e3 is b.e4 is Result.RULED_OUT for b in self.batteries
+        )
+
+    def pooled(self, tolerance: float) -> bool:
+        """E2 ruled out; batteries with E1 ruled out together cover E3 and E4."""
+        if self.e2 is not Result.RULED_OUT or self.gas_energy_mwh is None:
+            return False
+        cheap = [b for b in self.batteries if b.e1 is Result.RULED_OUT]
+        if not cheap:
+            return False
+        room = sum(b.headroom_mwh or 0.0 for b in cheap)
+        declared = sum(b.declared_mwh or 0.0 for b in cheap)
+        need = self.gas_energy_mwh + tolerance - 1e-9
+        return room >= need and declared >= need
+
+
+@dataclass(frozen=True)
+class RunSpec:
+    """Which units play p and b in one run."""
+
+    name: str
+    gas_roles: frozenset[UnitRole]
+    battery_roles: frozenset[UnitRole]
+    include_unassigned: bool
+    drop_pv: bool = False
+    require_so_flag: bool = True
+
+
+def run_specs() -> tuple[RunSpec, ...]:
+    """The primary runs and §5.7's labelled sensitivities, Enfield both ways."""
+    gas = frozenset({UnitRole.GAS})
+    battery = frozenset({UnitRole.BATTERY})
+    specs = []
+    for enfield, inside in (("enfield_inside", True), ("enfield_outside", False)):
+        specs += [
+            RunSpec(f"primary_{enfield}", gas, battery, inside),
+            RunSpec(f"mixed_as_gas_{enfield}", gas | {UnitRole.MIXED}, battery, inside),
+            RunSpec(f"pv_left_out_{enfield}", gas, battery, inside, drop_pv=True),
+            RunSpec(
+                f"untyped_as_battery_{enfield}",
+                gas,
+                battery | {UnitRole.UNTYPED},
+                inside,
+            ),
+            RunSpec(
+                f"unflagged_gas_{enfield}", gas, battery, inside, require_so_flag=False
+            ),
+        ]
+    return tuple(specs)
+
+
+def _pn_sign(data: UnitData, start: datetime) -> str:
+    pn = level_at(data.pn, start + HALF_HOUR / 2)
+    if pn is None:
+        return "unknown"
+    return "negative" if pn < 0 else "zero" if pn == 0 else "positive"
+
+
+def build_events(
+    spec: RunSpec,
+    periods: Sequence[datetime],
+    units: Mapping[str, UnitData],
+    prices: Mapping[tuple[date, int], Sequence[Mapping[str, Any]]],
+    energy_tol: float,
+    price_tol: float,
+    gate_closure: timedelta,
+) -> tuple[tuple[Event, ...], Counter[str]]:
+    """Every event of one run, and counts reported beside the events."""
+    gas_units = [
+        d
+        for d in units.values()
+        if d.unit.role in spec.gas_roles
+        and (d.unit.side == "inside" or spec.include_unassigned)
+    ]
+    batteries = [
+        d
+        for d in units.values()
+        if d.unit.role in spec.battery_roles
+        and d.unit.side == "inside"
+        and not (spec.drop_pv and d.unit.lists_pv)
+    ]
+    beside: Counter[str] = Counter()
+    events = []
+    for start in periods:
+        end = start + HALF_HOUR
+        near = {d.unit.bm_unit: view(d, start, end) for d in gas_units + batteries}
+        status = {
+            b.unit.bm_unit: battery_status(near[b.unit.bm_unit], start, end)
+            for b in batteries
+        }
+        beside.update(f"battery_{s}" for s in status.values())
+        passed = [
+            near[b.unit.bm_unit]
+            for b in batteries
+            if status[b.unit.bm_unit] == "passed_over"
+        ]
+        for full in gas_units:
+            gas = near[full.unit.bm_unit]
+            flagged = offer_acceptances(gas, start, end, flagged=True)
+            unflagged = offer_acceptances(gas, start, end, flagged=False)
+            if unflagged:
+                beside["gas_acceptances_without_so_flag"] += 1
+            accepted = flagged if spec.require_so_flag else flagged + unflagged
+            if not accepted or not passed:
+                continue
+            only_flagged = spec.require_so_flag
+            energy = energy_above_pn(gas, start, end, only_flagged)
+            whole_start = min(a.start for a in accepted)
+            whole_end = max(a.end for a in accepted)
+            whole = energy_above_pn(
+                view(full, whole_start, whole_end), whole_start, whole_end, only_flagged
+            )
+            numbers = {a.number for a in accepted}
+            day, period = settlement_of(start)
+            gas_prices = [
+                float(r["offerPrice"])
+                for r in prices.get((day, period), [])
+                if r.get("bmUnit") == gas.unit.bm_unit
+                and int(r["acceptanceNumber"]) in numbers
+                and int(r["bidOfferPairId"]) > 0
+                and r.get("offerPrice") is not None
+            ]
+            gas_price = max(gas_prices) if gas_prices else None
+            e2, reason = e2_result(full, accepted, start, gate_closure)
+            tests = []
+            for battery in passed:
+                room = headroom(battery, start, end)
+                declared = declared_energy(battery, start, end)
+                price = lowest_offer_price(battery, start)
+                e1 = _compare(
+                    None if gas_price is None or price is None else gas_price - price,
+                    price_tol,
+                )
+                e3 = _compare(
+                    None if room is None or energy is None else room - energy,
+                    energy_tol,
+                )
+                e4 = _compare(
+                    None if declared is None or energy is None else declared - energy,
+                    energy_tol,
+                )
+                tests.append(
+                    BatteryTests(
+                        battery.unit.bm_unit,
+                        _pn_sign(battery, start),
+                        e1,
+                        e3,
+                        e4,
+                        room,
+                        declared,
+                        price,
+                    )
+                )
+            events.append(
+                Event(
+                    start,
+                    gas.unit.bm_unit,
+                    gas.unit.peaker,
+                    energy,
+                    whole,
+                    gas_price,
+                    e2,
+                    reason,
+                    tuple(tests),
+                )
+            )
+    return tuple(events), beside
+
+
+def summarise(
+    spec: RunSpec,
+    periods: Periods,
+    events: Sequence[Event],
+    beside: Counter[str],
+    tol: float,
+) -> dict[str, Any]:
+    """The counts one run reports."""
+    tests: dict[str, dict[str, int]] = {}
+    for test in ("E1", "E2", "E3", "E4"):
+        counts = Counter(e.any_result(test).value for e in events)
+        tests[test] = {r.value: counts.get(r.value, 0) for r in Result}
+    pn_signs = Counter(b.pn_sign for e in events for b in e.batteries)
+    return {
+        "run": spec.name,
+        "half_hours_with_rows": periods.rows,
+        "excluded_duplicated": periods.duplicated,
+        "excluded_limit_not_positive": periods.limit_not_positive,
+        "near_limit": len(periods.near_limit),
+        "events_t_p": len(events),
+        "events_t_p_b": sum(len(e.batteries) for e in events),
+        "tests_any_battery": tests,
+        "e2_reasons": dict(Counter(e.e2_reason or "ruled_out" for e in events)),
+        "unexplained_headline": sum(e.headline for e in events),
+        "unexplained_pooled": sum(e.pooled(tol) for e in events),
+        "peaker_events_not_published": sum(e.peaker for e in events),
+        "passed_over_batteries_by_pn_sign": dict(pn_signs),
+        "reported_beside": dict(beside),
+        "E5_E6_E8": "cannot_be_tested",
+        "E7": "not_computed: Constraint Breakdown not yet pulled",
+    }
+
+
+def _event_rows(events: Sequence[Event]) -> Iterator[dict[str, object]]:
+    for e in events:
+        for b in e.batteries or ():
+            yield {
+                "start_utc": e.start.isoformat(),
+                "settlement": "{}/{}".format(*settlement_of(e.start)),
+                "gas_unit": e.gas_unit,
+                "gas_energy_mwh": e.gas_energy_mwh,
+                "gas_energy_whole_acceptance_mwh": e.gas_energy_whole_acceptance_mwh,
+                "gas_price": e.gas_price,
+                "E2": e.e2.value,
+                "E2_reason": e.e2_reason,
+                "battery": b.bm_unit,
+                "battery_pn": b.pn_sign,
+                "battery_offer_price": b.offer_price,
+                "battery_headroom_mwh": b.headroom_mwh,
+                "battery_declared_mwh": b.declared_mwh,
+                "E1": b.e1.value,
+                "E3": b.e3.value,
+                "E4": b.e4.value,
+                "headline": e.headline,
+            }
+
+
+# --- Commands ----------------------------------------------------------------------
+
+
+def _load(repo_root: Path, raw: Path) -> tuple[Periods, dict[str, UnitData]]:
+    definitions = read_definitions(repo_root / CONFIG)
+    group = definitions.primary.code
+    periods = near_limit_periods(
+        _rows(raw / "flows" / group), definitions.min_flow_to_limit_ratio
+    )
+    units = {
+        u.bm_unit: load_unit(raw, u) for u in read_audit_units(repo_root / HAND_TABLE)
+    }
+    return periods, units
+
+
+def candidate_periods(
+    periods: Periods, units: Mapping[str, UnitData]
+) -> list[datetime]:
+    """Near-limit half-hours in which any gas or mixed unit has an acceptance."""
+    gas = [d for d in units.values() if d.unit.role in {UnitRole.GAS, UnitRole.MIXED}]
+    return [
+        start
+        for start in periods.near_limit
+        if any(a.overlaps(start, start + HALF_HOUR) for d in gas for a in d.acceptances)
+    ]
+
+
+def pull_prices(
+    repo_root: Path,
+    raw: Path,
+    transport: Transport = urllib_transport,
+    sleep: Sleeper = time.sleep,
+) -> tuple[int, int]:
+    """Save acceptance prices for each candidate period not already saved."""
+    policy = read_policy(repo_root / CONFIG, repo_root)
+    if policy.method_window is None:
+        raise AccessError("the method window is not enabled in the config")
+    periods, units = _load(repo_root, raw)
+    fetched = skipped = 0
+    for start in candidate_periods(periods, units):
+        day, period = settlement_of(start)
+        target = raw / PRICES / day.isoformat() / f"{period:02d}.jsonl"
+        if target.exists():
+            skipped += 1
+            continue
+        result = query(AcceptancePrices(day, period), policy, transport, sleep)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_name(target.name + ".partial")
+        partial.write_text(
+            "".join(json.dumps(dict(r), sort_keys=True) + "\n" for r in result.records),
+            encoding="utf-8",
+        )
+        partial.replace(target)
+        fetched += 1
+    return fetched, skipped
+
+
+def _load_prices(raw: Path) -> dict[tuple[date, int], list[dict[str, Any]]]:
+    prices: dict[tuple[date, int], list[dict[str, Any]]] = {}
+    folder = raw / PRICES
+    if folder.is_dir():
+        for path in sorted(folder.glob("*/*.jsonl")):
+            key = (date.fromisoformat(path.parent.name), int(path.stem))
+            prices[key] = list(_read_jsonl(path))
+    return prices
+
+
+def run_audit(repo_root: Path, raw: Path, out_dir: Path) -> list[dict[str, Any]]:
+    """Run every spec, write each run's counts and the primary runs' rows."""
+    rules = read_event_audit(repo_root / CONFIG)
+    definitions = read_definitions(repo_root / CONFIG)
+    gate = timedelta(minutes=definitions.gate_closure_minutes_before_start)
+    periods, units = _load(repo_root, raw)
+    prices = _load_prices(raw)
+    energy_tol = float(rules.energy_tolerance_mwh)
+    price_tol = float(rules.price_tolerance_gbp_per_mwh)
+    summaries = []
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for spec in run_specs():
+        events, beside = build_events(
+            spec, periods.near_limit, units, prices, energy_tol, price_tol, gate
+        )
+        summary = summarise(spec, periods, events, beside, energy_tol)
+        summary["format_version"] = FORMAT_VERSION
+        summaries.append(summary)
+        if spec.name.startswith("primary_"):
+            path = out_dir / f"{spec.name}_t_p_b.csv"
+            rows = list(_event_rows(events))
+            with path.open("w", encoding="utf-8", newline="") as handle:
+                if rows:
+                    writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+                    writer.writeheader()
+                    writer.writerows(rows)
+    (out_dir / "summary.json").write_text(
+        json.dumps(summaries, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    return summaries
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    repo_root: Path = Path("."),
+    transport: Transport = urllib_transport,
+    out: TextIO = sys.stdout,
+) -> int:
+    """`prices` pulls acceptance prices; `run` writes the audit's counts."""
+    parser = argparse.ArgumentParser(prog="cmpd.event_audit")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("prices", help="acceptance prices for candidate periods")
+    commands.add_parser("run", help="events, tests and counts")
+    parser.add_argument("--raw", type=Path, default=OUT_DIR)
+    parser.add_argument("--out", type=Path, default=RESULTS_DIR)
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    raw = repo_root / args.raw
+    if args.command == "prices":
+        fetched, skipped = pull_prices(repo_root, raw, transport)
+        print(
+            f"acceptance prices: fetched {fetched}, already saved {skipped}", file=out
+        )
+        return 0
+    for summary in run_audit(repo_root, raw, repo_root / args.out):
+        print(
+            f"{summary['run']}: near-limit {summary['near_limit']}, events "
+            f"{summary['events_t_p']}, headline {summary['unexplained_headline']}, "
+            f"pooled {summary['unexplained_pooled']}",
+            file=out,
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

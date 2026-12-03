@@ -1,0 +1,484 @@
+"""Known-answer tests for the event audit (PLAN §5.7, §7's synthetic cases)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, date, datetime, timedelta
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from cmpd.event_audit import (
+    Acceptance,
+    MelNotice,
+    OfferPair,
+    Result,
+    RunSpec,
+    Segment,
+    UnitData,
+    battery_status,
+    build_events,
+    declared_energy,
+    e2_result,
+    energy_above_pn,
+    governing,
+    headroom,
+    near_limit_periods,
+    run_audit,
+    settlement_of,
+)
+from cmpd.pull import AuditUnit, UnitRole
+
+ROOT = Path(__file__).resolve().parents[1]
+T = datetime(2025, 1, 15, 17, 0, tzinfo=UTC)  # settlement 2025-01-15 period 35
+END = T + timedelta(minutes=30)
+GATE = timedelta(minutes=60)
+SPEC = RunSpec(
+    "primary", frozenset({UnitRole.GAS}), frozenset({UnitRole.BATTERY}), True
+)
+
+
+def _flat(
+    level: float, start: datetime = T - timedelta(hours=2), hours: int = 4
+) -> Segment:
+    return Segment(start, start + timedelta(hours=hours), level, level)
+
+
+def _gas(
+    pn: float = 100.0,
+    accepted: float = 140.0,
+    issued: datetime = T - timedelta(minutes=20),
+    starts: datetime = T,
+    so_flag: bool = True,
+    mnzt: list[tuple[datetime, float]] | None = None,
+) -> UnitData:
+    unit = UnitData(AuditUnit("T_GAS-1", UnitRole.GAS, "inside"))
+    unit.pn = [_flat(pn)]
+    seg = Segment(starts, END, accepted, accepted)
+    unit.acceptances = (Acceptance(7, issued, so_flag, (seg,)),)
+    unit.mnzt = mnzt or []
+    return unit
+
+
+def _battery(
+    name: str, price: float, level: float, mel: float = 50.0, pn: float = 0.0
+) -> UnitData:
+    unit = UnitData(AuditUnit(name, UnitRole.BATTERY, "inside"))
+    unit.pn = [_flat(pn)]
+    unit.mel = [MelNotice(_flat(mel), T - timedelta(days=1), 1)]
+    unit.bod = {
+        settlement_of(T): [
+            OfferPair(1, level, price, price - 5),
+            OfferPair(-1, -level, price - 10, price - 20),
+        ]
+    }
+    return unit
+
+
+def _prices(price: float) -> dict[tuple[date, int], list[dict[str, Any]]]:
+    return {
+        settlement_of(T): [
+            {
+                "bmUnit": "T_GAS-1",
+                "acceptanceNumber": 7,
+                "bidOfferPairId": 1,
+                "offerPrice": price,
+            }
+        ]
+    }
+
+
+def _events(units: list[UnitData], price: float = 100.0, spec: RunSpec = SPEC) -> Any:
+    return build_events(
+        spec,
+        [T],
+        {u.unit.bm_unit: u for u in units},
+        _prices(price),
+        0.5,
+        0.01,
+        GATE,
+    )
+
+
+# --- Time -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("start", "expected"),
+    [
+        (datetime(2024, 11, 6, 0, 0, tzinfo=UTC), (date(2024, 11, 6), 1)),
+        (datetime(2025, 1, 15, 17, 0, tzinfo=UTC), (date(2025, 1, 15), 35)),
+        # 30 Mar 2025: clocks go forward at 01:00 GMT, so 02:00 UTC is period 5.
+        (datetime(2025, 3, 30, 2, 0, tzinfo=UTC), (date(2025, 3, 30), 5)),
+        (datetime(2025, 3, 30, 23, 0, tzinfo=UTC), (date(2025, 3, 31), 1)),
+    ],
+)
+def test_settlement_of_follows_uk_local_days(
+    start: datetime, expected: tuple[date, int]
+) -> None:
+    assert settlement_of(start) == expected
+
+
+# --- Near-limit half-hours ------------------------------------------------------
+
+
+def _flow(when: str, flow: float, limit: float) -> dict[str, object]:
+    return {"Date_ Time GMT_BST": when, "Flow_MW": flow, "Limit_MW": limit}
+
+
+def test_near_limit_needs_98_percent_of_a_positive_limit_and_drops_duplicates() -> None:
+    rows = [
+        _flow("2025-01-15T17:00:00", 980, 1000),
+        _flow("2025-01-15T17:30:00", 979.9, 1000),
+        _flow("2025-01-15T18:00:00", 500, 0),
+        _flow("2025-01-15T18:30:00", 990, 1000),
+        _flow("2025-01-15T18:30:00", 990, 1000),
+        _flow("2025-07-15T17:00:00", 980, 1000),  # BST: 16:00 UTC
+    ]
+    periods = near_limit_periods(rows, Fraction(98, 100))
+    assert periods.near_limit == (T, datetime(2025, 7, 15, 16, 0, tzinfo=UTC))
+    assert (
+        periods.rows,
+        periods.duplicated,
+        periods.limit_not_positive,
+        periods.below,
+    ) == (
+        5,
+        1,
+        1,
+        1,
+    )
+
+
+# --- Levels and energies ------------------------------------------------------------
+
+
+def test_the_latest_acceptance_governs_and_energy_is_above_pn() -> None:
+    gas = _gas()
+    later = Acceptance(9, T, True, (Segment(T + timedelta(minutes=15), END, 120, 120),))
+    gas.acceptances = (*gas.acceptances, later)
+    assert governing(gas.acceptances, T + timedelta(minutes=20)) is later
+    # 40 MW for 15 minutes, then 20 MW for 15 minutes: 10 + 5 MWh.
+    assert energy_above_pn(gas, T, END, flagged_only=True) == pytest.approx(15.0)
+
+
+def test_headroom_is_offer_levels_capped_by_mel_minus_pn_and_floored_at_zero() -> None:
+    assert headroom(_battery("B", 50, 30, mel=50), T, END) == pytest.approx(15.0)
+    assert headroom(_battery("B", 50, 80, mel=50), T, END) == pytest.approx(25.0)
+    assert headroom(_battery("B", 50, 30, mel=50, pn=60), T, END) == pytest.approx(0.0)
+    # A charging battery: headroom above MEL x 0.5 h.
+    assert headroom(_battery("B", 50, 80, mel=50, pn=-30), T, END) == pytest.approx(
+        40.0
+    )
+    assert declared_energy(_battery("B", 50, 80, mel=50), T, END) == pytest.approx(25.0)
+
+
+def test_mel_ignores_notices_made_after_the_half_hour_starts() -> None:
+    battery = _battery("B", 50, 30, mel=50)
+    battery.mel.append(MelNotice(_flat(0), T + timedelta(minutes=5), 2))
+    assert declared_energy(battery, T, END) == pytest.approx(25.0)
+
+
+def test_missing_mel_cannot_be_tested() -> None:
+    battery = _battery("B", 50, 30)
+    battery.mel = []
+    assert headroom(battery, T, END) is None
+
+
+# --- Batteries -------------------------------------------------------------------
+
+
+def test_battery_status() -> None:
+    assert battery_status(_battery("B", 50, 30), T, END) == "passed_over"
+    assert battery_status(_battery("B", 50, 0), T, END) == "no_offer"
+    instructed = _battery("B", 50, 30)
+    instructed.acceptances = (Acceptance(1, T, False, (Segment(T, END, 20, 20),)),)
+    assert battery_status(instructed, T, END) == "instructed"
+    bid = _battery("B", 50, 30)
+    bid.acceptances = (Acceptance(1, T, False, (Segment(T, END, -20, -20),)),)
+    assert battery_status(bid, T, END) == "instructed_opposite"
+
+
+# --- E2 ------------------------------------------------------------------------------
+
+
+def test_e2_ruled_out_for_a_running_unit_called_after_gate_closure() -> None:
+    gas = _gas()
+    assert e2_result(gas, gas.acceptances, T, GATE) == (Result.RULED_OUT, "")
+
+
+def test_e2_not_ruled_out_when_called_before_the_battery_gate_closure() -> None:
+    gas = _gas(issued=T - timedelta(minutes=61))
+    result = e2_result(gas, gas.acceptances, T, GATE)
+    assert result == (Result.NOT_RULED_OUT, "issued_before_battery_gate_closure")
+
+
+def test_e2_not_ruled_out_inside_mnzt_after_a_rise_from_zero() -> None:
+    gas = _gas(
+        pn=0,
+        starts=T - timedelta(minutes=20),
+        issued=T - timedelta(minutes=30),
+        mnzt=[(T - timedelta(days=1), 60.0)],
+    )
+    assert e2_result(gas, gas.acceptances, T, GATE)[0] is Result.NOT_RULED_OUT
+    after = _gas(
+        pn=0,
+        starts=T - timedelta(minutes=70),
+        issued=T - timedelta(minutes=55),
+        mnzt=[(T - timedelta(days=1), 60.0)],
+    )
+    assert e2_result(after, after.acceptances, T, GATE)[0] is Result.RULED_OUT
+
+
+def test_e2_cannot_be_tested_without_mnzt_after_a_rise_from_zero() -> None:
+    gas = _gas(pn=0, starts=T - timedelta(minutes=20), issued=T - timedelta(minutes=30))
+    assert e2_result(gas, gas.acceptances, T, GATE) == (
+        Result.CANNOT,
+        "pn_or_mnzt_missing",
+    )
+
+
+# --- Events, the two-battery case (PLAN §7) ------------------------------------------
+
+
+def test_two_cheap_small_batteries_are_pooled_but_not_headline() -> None:
+    """Gas 40 MW above PN (20 MWh) at £100; two batteries at £50 and £60 each
+    offer 30 MW (15 MWh). Neither alone covers it; together they do. A third,
+    dear battery has room but fails E1. Explanations are never mixed across
+    batteries in the headline."""
+    units = [
+        _gas(),
+        _battery("B_A", 50, 30, mel=30),
+        _battery("B_B", 60, 30, mel=30),
+        _battery("B_C", 150, 100, mel=100),
+    ]
+    events, _ = _events(units)
+    (event,) = events
+    assert event.gas_energy_mwh == pytest.approx(20.0)
+    assert event.gas_price == 100
+    assert event.any_result("E1") is Result.RULED_OUT
+    assert event.any_result("E3") is Result.RULED_OUT  # by B_C only
+    assert not event.headline
+    assert event.pooled(0.5)
+    by_name = {b.bm_unit: b for b in event.batteries}
+    assert by_name["B_C"].e1 is Result.NOT_RULED_OUT
+    assert by_name["B_A"].e3 is Result.NOT_RULED_OUT
+
+
+def test_one_cheap_large_battery_makes_a_headline_event() -> None:
+    events, _ = _events([_gas(), _battery("B_A", 50, 60, mel=60)])
+    assert events[0].headline
+    assert events[0].pooled(0.5)
+
+
+def test_a_price_tie_leaves_e1_not_ruled_out() -> None:
+    events, _ = _events([_gas(), _battery("B_A", 100, 60, mel=60)], price=100.0)
+    assert events[0].batteries[0].e1 is Result.NOT_RULED_OUT
+    assert not events[0].headline
+
+
+def test_no_price_row_means_e1_cannot_be_tested() -> None:
+    events, _ = build_events(
+        SPEC,
+        [T],
+        {u.unit.bm_unit: u for u in [_gas(), _battery("B_A", 50, 60, mel=60)]},
+        {},
+        0.5,
+        0.01,
+        GATE,
+    )
+    assert events[0].any_result("E1") is Result.CANNOT
+
+
+def test_unflagged_acceptances_are_counted_beside_and_used_only_in_their_run() -> None:
+    units = [_gas(so_flag=False), _battery("B_A", 50, 60, mel=60)]
+    events, beside = _events(units)
+    assert events == ()
+    assert beside["gas_acceptances_without_so_flag"] == 1
+    unflagged = RunSpec(
+        "unflagged",
+        frozenset({UnitRole.GAS}),
+        frozenset({UnitRole.BATTERY}),
+        True,
+        require_so_flag=False,
+    )
+    events, _ = _events(units, spec=unflagged)
+    assert len(events) == 1
+
+
+def test_no_passed_over_battery_means_no_event() -> None:
+    events, beside = _events([_gas(), _battery("B_A", 50, 0)])
+    assert events == ()
+    assert beside["battery_no_offer"] == 1
+
+
+# --- End to end, through saved files ----------------------------------------------
+
+
+def _write(path: Path, rows: list[dict[str, object]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def _span(level: float) -> dict[str, object]:
+    return {
+        "timeFrom": "2025-01-15T15:00:00Z",
+        "timeTo": "2025-01-15T19:00:00Z",
+        "levelFrom": level,
+        "levelTo": level,
+    }
+
+
+def test_run_audit_reads_saved_files_and_writes_counts(tmp_path: Path) -> None:
+    raw = tmp_path / "raw"
+    _write(
+        raw / "flows" / "SEIMPPR23" / "2025-01-01.jsonl",
+        [
+            _flow("2025-01-15T17:00:00", 990, 1000),
+            _flow("2025-01-15T17:30:00", 10, 1000),
+        ],
+    )
+    bmrs = raw / "bmrs"
+    _write(bmrs / "PN" / "E_CROYD-2" / "2025-01-01.jsonl", [_span(0)])
+    _write(
+        bmrs / "BOALF" / "E_CROYD-2" / "2025-01-01.jsonl",
+        [
+            {
+                "acceptanceNumber": 7,
+                "acceptanceTime": "2025-01-15T16:40:00Z",
+                "soFlag": True,
+                "timeFrom": "2025-01-15T17:00:00Z",
+                "timeTo": "2025-01-15T17:30:00Z",
+                "levelFrom": 40,
+                "levelTo": 40,
+            }
+        ],
+    )
+    _write(bmrs / "PN" / "T_SANDB-1" / "2025-01-01.jsonl", [_span(0)])
+    _write(
+        bmrs / "MELS" / "T_SANDB-1" / "2025-01-01.jsonl",
+        [{**_span(100), "notificationTime": "2025-01-14T00:00:00Z"}],
+    )
+    _write(
+        bmrs / "BOD" / "T_SANDB-1" / "2025-01-01.jsonl",
+        [
+            {
+                "settlementDate": "2025-01-15",
+                "settlementPeriod": 35,
+                "pairId": 1,
+                "levelFrom": 100,
+                "offer": 70,
+                "bid": 60,
+            }
+        ],
+    )
+    _write(
+        raw / "acceptance_prices" / "2025-01-15" / "35.jsonl",
+        [
+            {
+                "bmUnit": "E_CROYD-2",
+                "acceptanceNumber": 7,
+                "bidOfferPairId": 1,
+                "offerPrice": 120,
+            }
+        ],
+    )
+    out = tmp_path / "out"
+    summaries = {s["run"]: s for s in run_audit(ROOT, raw, out)}
+    primary = summaries["primary_enfield_inside"]
+    assert primary["near_limit"] == 1
+    assert primary["events_t_p"] == 1
+    # Croydon started from zero 0 minutes before t: E2 is ruled out (no rise before t).
+    assert primary["unexplained_headline"] == 1
+    assert primary["peaker_events_not_published"] == 1
+    assert (out / "summary.json").exists()
+    rows = (out / "primary_enfield_inside_t_p_b.csv").read_text(encoding="utf-8")
+    assert "T_SANDB-1" in rows
+
+
+# --- Acceptance prices through the access module --------------------------------
+
+
+def test_acceptance_prices_are_values_and_need_the_open_window() -> None:
+    from cmpd.access import (
+        AcceptancePrices,
+        AccessError,
+        AccessPolicy,
+        DateWindow,
+        FreezeState,
+        ValueReadBeforeFreeze,
+        prepare,
+    )
+
+    window = DateWindow("method_development", date(2024, 11, 6), date(2025, 3, 31))
+    open_ = AccessPolicy(FreezeState(False, "v1.0-freeze", False), window)
+    closed = AccessPolicy(FreezeState(False, "v1.0-freeze", False), None)
+    prepared = prepare(AcceptancePrices(date(2025, 1, 15), 35), open_)
+    assert "/balancing/settlement/acceptances/all/2025-01-15/35" in prepared.url
+    assert "offerPrice" in prepared.expected_fields
+    with pytest.raises(ValueReadBeforeFreeze):
+        prepare(AcceptancePrices(date(2025, 1, 15), 35), closed)
+    with pytest.raises(ValueReadBeforeFreeze):
+        prepare(AcceptancePrices(date(2025, 4, 1), 1), open_)
+    with pytest.raises(AccessError, match="period"):
+        prepare(AcceptancePrices(date(2025, 1, 15), 51), open_)
+
+
+def test_prices_command_saves_each_candidate_period_once(tmp_path: Path) -> None:
+    import shutil
+    import subprocess
+
+    from cmpd.access import Response
+    from cmpd.event_audit import main
+
+    git = shutil.which("git")
+    assert git is not None
+    subprocess.run([git, "init", "-q", str(tmp_path)], check=True)
+    for part in (
+        "config/preregistration.yaml",
+        "data/reference/bmu_hand_table_seimppr23.csv",
+    ):
+        target = tmp_path / part
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / part, target)
+    raw = tmp_path / "data" / "raw" / "method_window"
+    _write(
+        raw / "flows" / "SEIMPPR23" / "a.jsonl",
+        [_flow("2025-01-15T17:00:00", 990, 1000)],
+    )
+    _write(
+        raw / "bmrs" / "BOALF" / "E_CROYD-2" / "a.jsonl",
+        [
+            {
+                "acceptanceNumber": 7,
+                "acceptanceTime": "2025-01-15T16:40:00Z",
+                "soFlag": True,
+                "timeFrom": "2025-01-15T17:00:00Z",
+                "timeTo": "2025-01-15T17:30:00Z",
+                "levelFrom": 40,
+                "levelTo": 40,
+            }
+        ],
+    )
+    calls: list[str] = []
+
+    def send(url: str, timeout_s: float) -> Response:
+        calls.append(url)
+        row = {"bmUnit": "E_CROYD-2", "acceptanceNumber": 7, "offerPrice": 120}
+        return Response(200, json.dumps({"data": [row]}).encode())
+
+    import io
+
+    out = io.StringIO()
+    assert main(["prices"], repo_root=tmp_path, transport=send, out=out) == 0
+    assert "fetched 1" in out.getvalue()
+    assert (raw / "acceptance_prices" / "2025-01-15" / "35.jsonl").exists()
+    out = io.StringIO()
+    main(["prices"], repo_root=tmp_path, transport=send, out=out)
+    assert "already saved 1" in out.getvalue()
+    assert len(calls) == 1
+    out = io.StringIO()
+    main(["run"], repo_root=tmp_path, out=out)
+    assert "primary_enfield_inside: near-limit 1" in out.getvalue()

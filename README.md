@@ -44,6 +44,7 @@ It does not study prices, markups or costs. It does not say why NESO skipped a b
 | `src/cmpd/probe.py` | Metadata only: each constraint group's time range and row count, its rows per day, a file's field names, or a dataset's file list |
 | `src/cmpd/definitions.py` | Reads and checks Part 2's definitions (`PLAN.md` §5.1–5.6) from the config |
 | `src/cmpd/pull.py` | Saves the event audit's method-window data (`PLAN.md` §5.7 step 7) to `data/raw/method_window/`; runs only while that window is open |
+| `src/cmpd/event_audit.py` | The event audit (`PLAN.md` §5.7) on saved data: acceptance prices for candidate half-hours, then events, tests E1–E4 and counts, written to `data/interim/event_audit/` |
 | `tests/` | Tests for both |
 
 Raw and interim data are never committed.
@@ -66,6 +67,8 @@ uv run python -m cmpd.probe skip-constraints
 uv run python -m cmpd.probe bmrs-coverage <BOD|BOALF|PN> <first-day> <last-day>
 uv run python -m cmpd.probe bmrs-units [<bm-unit> ...]
 uv run python -m cmpd.pull method-window
+uv run python -m cmpd.event_audit prices
+uv run python -m cmpd.event_audit run
 ```
 
 The probe needs network access to NESO's data portal and Elexon's BMRS. It prints only codes, times, counts, field names, file names and dates, and BMRS reference data (lead parties, fuel types, registered capacity).

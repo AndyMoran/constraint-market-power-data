@@ -26,8 +26,9 @@ share of registered MW). Its fields carry the REFERENCE role.
 Elexon's BMRS (Insights API) is read here too, under the same guard (PLAN §5.7,
 §12). Endpoints and field names are from Elexon's API specification, read on
 2 December 2026. Three request kinds exist: market-wide record counts per
-settlement period (`/data-status/...`), the BM unit reference list, and rows of
-a unit-level dataset. Only the last returns values, so only it is guarded. No
+settlement period (`/data-status/...`), the BM unit reference list, rows of
+a unit-level dataset, and acceptance prices for one settlement period. The
+last two return values, so they are guarded. No
 BMRS pattern is yet recorded as run against the live API; each is recorded in
 DATA_SOURCES.md at its first live use.
 """
@@ -523,6 +524,35 @@ class BmrsUnits:
     """Elexon's current list of BM units: IDs, lead parties, fuel, capacity."""
 
 
+# Elexon's acceptance-price endpoint: each acceptance's pair and price for one
+# settlement period, market-wide (specification read 2 December 2026).
+ACCEPTANCE_PRICE_FIELDS: Mapping[str, FieldRole] = MappingProxyType(
+    {
+        "settlementDate": FieldRole.TIME,
+        "settlementPeriod": FieldRole.TIME,
+        "bmUnit": FieldRole.CODE,
+        "nationalGridBmUnit": FieldRole.CODE,
+        "acceptanceNumber": FieldRole.CODE,
+        "acceptanceTime": FieldRole.TIME,
+        "bidPrice": FieldRole.VALUE,
+        "offerPrice": FieldRole.VALUE,
+        "bidOfferPairId": FieldRole.CODE,
+    }
+)
+
+
+@dataclass(frozen=True)
+class AcceptancePrices:
+    """Every acceptance's pair and prices in one settlement period.
+
+    Returns values. Allowed after the freeze, or before it inside an enabled
+    method window (PLAN §5.7, test E1).
+    """
+
+    settlement_date: date
+    settlement_period: int
+
+
 @dataclass(frozen=True)
 class BmrsRows:
     """Every row of one BMRS dataset for named BM units over settlement dates.
@@ -542,9 +572,29 @@ def _bmrs_url(path: str, params: list[tuple[str, str]]) -> str:
 
 
 def _prepare_bmrs(
-    request: BmrsDataStatus | BmrsUnits | BmrsRows, policy: AccessPolicy
+    request: BmrsDataStatus | BmrsUnits | BmrsRows | AcceptancePrices,
+    policy: AccessPolicy,
 ) -> PreparedRequest:
     """Build a BMRS request; refuse value rows outside what the policy allows."""
+    if isinstance(request, AcceptancePrices):
+        day, period = request.settlement_date, request.settlement_period
+        if not 1 <= period <= 50:
+            raise AccessError(f"bmrs: settlement period {period} not in 1-50")
+        if not policy.allows_values(day, day):
+            raise ValueReadBeforeFreeze(
+                f"bmrs: acceptance prices for {day} requested before the freeze "
+                "and outside any enabled method window"
+            )
+        url = _bmrs_url(
+            f"/balancing/settlement/acceptances/all/{day.isoformat()}/{period}",
+            [("format", "json")],
+        )
+        return PreparedRequest(
+            url,
+            frozenset(ACCEPTANCE_PRICE_FIELDS),
+            f"bmrs: acceptance prices {day} period {period}",
+            kind="bmrs",
+        )
     if isinstance(request, BmrsUnits):
         url = _bmrs_url("/reference/bmunits/all", [("format", "json")])
         return PreparedRequest(
@@ -615,6 +665,7 @@ Request = (
     | BmrsDataStatus
     | BmrsUnits
     | BmrsRows
+    | AcceptancePrices
 )
 
 
@@ -663,7 +714,7 @@ def prepare(request: Request, policy: AccessPolicy) -> PreparedRequest:
     before the freeze outside an enabled method window, and UnknownField for
     any field not in the schema.
     """
-    if isinstance(request, BmrsDataStatus | BmrsUnits | BmrsRows):
+    if isinstance(request, BmrsDataStatus | BmrsUnits | BmrsRows | AcceptancePrices):
         return _prepare_bmrs(request, policy)
     if isinstance(request, DatasetFiles):
         if not _PACKAGE.match(request.package_id):
