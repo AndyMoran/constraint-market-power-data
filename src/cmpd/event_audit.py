@@ -374,14 +374,35 @@ def near_limit_periods(rows: Iterable[Mapping[str, Any]], ratio: Fraction) -> Pe
 # --- Tests -----------------------------------------------------------------------
 
 
+def _flagged_cover(acceptances: Sequence[Acceptance], t: datetime) -> list[Acceptance]:
+    """Flagged acceptances covering t, whether or not they are in force."""
+    return [
+        a for a in acceptances if a.so_flag and any(s.covers(t) for s in a.segments)
+    ]
+
+
 def energy_above_pn(
-    data: UnitData, start: datetime, end: datetime, flagged_only: bool
+    data: UnitData,
+    start: datetime,
+    end: datetime,
+    flagged_only: bool,
+    covering: bool = False,
 ) -> float | None:
-    """MWh of accepted level above PN from start to end; None if PN is missing."""
+    """MWh of accepted level above PN from start to end; None if PN is missing.
+
+    The level is always the governing acceptance's. With flagged_only, an
+    instant counts when that acceptance is flagged or, with covering, when
+    any flagged acceptance covers the instant (PLAN §5.7's labelled run).
+    """
     total = 0.0
     for t in _samples(start, end):
         acceptance = governing(data.acceptances, t)
-        if acceptance is None or (flagged_only and not acceptance.so_flag):
+        if acceptance is None:
+            continue
+        flag_ok = acceptance.so_flag or (
+            covering and bool(_flagged_cover(data.acceptances, t))
+        )
+        if flagged_only and not flag_ok:
             continue
         pn = level_at(data.pn, t)
         if pn is None:
@@ -405,6 +426,29 @@ def offer_acceptances(
         level = level_at(acceptance.segments, t)
         if pn is not None and level is not None and level > pn:
             found[acceptance.number] = acceptance
+    return tuple(found[n] for n in sorted(found))
+
+
+def covered_acceptances(
+    data: UnitData, start: datetime, end: datetime
+) -> tuple[Acceptance, ...]:
+    """Unflagged acceptances in force above PN while a flagged one covers t.
+
+    Returns those governing acceptances and the flagged ones covering them,
+    for the labelled run that counts a flagged acceptance replaced by a later
+    unflagged one.
+    """
+    found: dict[int, Acceptance] = {}
+    for t in _samples(start, end):
+        acceptance = governing(data.acceptances, t)
+        if acceptance is None or acceptance.so_flag:
+            continue
+        cover = _flagged_cover(data.acceptances, t)
+        pn = level_at(data.pn, t)
+        level = level_at(acceptance.segments, t)
+        if cover and pn is not None and level is not None and level > pn:
+            for a in (acceptance, *cover):
+                found[a.number] = a
     return tuple(found[n] for n in sorted(found))
 
 
@@ -626,6 +670,7 @@ class RunSpec:
     include_unassigned: bool
     drop_pv: bool = False
     require_so_flag: bool = True
+    flag_covers: bool = False
 
 
 def run_specs() -> tuple[RunSpec, ...]:
@@ -646,6 +691,9 @@ def run_specs() -> tuple[RunSpec, ...]:
             ),
             RunSpec(
                 f"unflagged_gas_{enfield}", gas, battery, inside, require_so_flag=False
+            ),
+            RunSpec(
+                f"flagged_covering_{enfield}", gas, battery, inside, flag_covers=True
             ),
         ]
     return tuple(specs)
@@ -703,14 +751,23 @@ def build_events(
             if unflagged:
                 beside["gas_acceptances_without_so_flag"] += 1
             accepted = flagged if spec.require_so_flag else flagged + unflagged
+            if spec.require_so_flag and spec.flag_covers:
+                both = {a.number: a for a in accepted}
+                both |= {a.number: a for a in covered_acceptances(gas, start, end)}
+                accepted = tuple(both[n] for n in sorted(both))
             if not accepted or not passed:
                 continue
             only_flagged = spec.require_so_flag
-            energy = energy_above_pn(gas, start, end, only_flagged)
+            covers = spec.flag_covers
+            energy = energy_above_pn(gas, start, end, only_flagged, covers)
             whole_start = min(a.start for a in accepted)
             whole_end = max(a.end for a in accepted)
             whole = energy_above_pn(
-                view(full, whole_start, whole_end), whole_start, whole_end, only_flagged
+                view(full, whole_start, whole_end),
+                whole_start,
+                whole_end,
+                only_flagged,
+                covers,
             )
             numbers = {a.number for a in accepted}
             day, period = settlement_of(start)

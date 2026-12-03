@@ -20,6 +20,7 @@ from cmpd.event_audit import (
     UnitData,
     battery_status,
     build_events,
+    covered_acceptances,
     declared_energy,
     e2_result,
     energy_above_pn,
@@ -27,6 +28,7 @@ from cmpd.event_audit import (
     headroom,
     near_limit_periods,
     run_audit,
+    run_specs,
     settlement_of,
 )
 from cmpd.pull import AuditUnit, UnitRole
@@ -317,6 +319,55 @@ def test_unflagged_acceptances_are_counted_beside_and_used_only_in_their_run() -
     )
     events, _ = _events(units, spec=unflagged)
     assert len(events) == 1
+
+
+def _replaced_by_unflagged() -> UnitData:
+    """Flagged 7 asks 140 MW all half-hour; unflagged 9 replaces it after 2 min.
+
+    The shape seen at Enfield on 4 Mar 2025: the flagged acceptance is in
+    force for only two minutes.
+    """
+    gas = _gas()
+    later = Acceptance(9, T, False, (Segment(T + timedelta(minutes=2), END, 140, 140),))
+    gas.acceptances = (*gas.acceptances, later)
+    return gas
+
+
+COVERING = RunSpec(
+    "flagged_covering",
+    frozenset({UnitRole.GAS}),
+    frozenset({UnitRole.BATTERY}),
+    True,
+    flag_covers=True,
+)
+
+
+def test_covering_counts_energy_while_any_flagged_acceptance_covers_t() -> None:
+    gas = _replaced_by_unflagged()
+    # In force: 40 MW above PN for 2 minutes only.
+    assert energy_above_pn(gas, T, END, flagged_only=True) == pytest.approx(40 / 30)
+    # Covered: 40 MW above PN for the whole half-hour.
+    covered = energy_above_pn(gas, T, END, flagged_only=True, covering=True)
+    assert covered == pytest.approx(20.0)
+    assert [a.number for a in covered_acceptances(gas, T, END)] == [7, 9]
+
+
+def test_covering_run_widens_energy_but_not_the_primary_run() -> None:
+    battery = _battery("B_A", 50, 60, mel=60)
+    primary, _ = _events([_replaced_by_unflagged(), battery])
+    covering, _ = _events([_replaced_by_unflagged(), battery], spec=COVERING)
+    assert primary[0].gas_energy_mwh == pytest.approx(40 / 30)
+    assert covering[0].gas_energy_mwh == pytest.approx(20.0)
+    assert {s.name for s in run_specs()} >= {
+        "flagged_covering_enfield_inside",
+        "flagged_covering_enfield_outside",
+    }
+
+
+def test_covering_needs_a_flagged_acceptance() -> None:
+    units = [_gas(so_flag=False), _battery("B_A", 50, 60, mel=60)]
+    events, _ = _events(units, spec=COVERING)
+    assert events == ()
 
 
 def test_no_passed_over_battery_means_no_event() -> None:
