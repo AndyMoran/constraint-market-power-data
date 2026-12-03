@@ -130,7 +130,7 @@ definitions:
 # method-development window is read. Changed after commit only by a logged
 # decision before the freeze. cmpd.definitions loads and checks it.
 event_audit:
-  plan_version: 2.1.15
+  plan_version: 2.1.16
   group: SEIMPPR23
   periods: near_limit                       # definitions.near_limit
   event:
@@ -143,6 +143,12 @@ event_audit:
     mixed_gas_and_storage:                  # e.g. Thurrock T_THURB-1..3, T_THUPG-1..3
       primary: neither_p_nor_b_listed_with_reason
       sensitivity: counted_as_gas_p
+    storage_with_pv:                        # e.g. Cleve Hill, Bulphan Fen (v2.1.16)
+      primary: counted_as_b
+      sensitivity: units_whose_entry_lists_pv_left_out
+    no_register_plant_type:                 # e.g. Hutton E_ARNKB-2 (v2.1.16)
+      primary: neither_p_nor_b_listed_with_reason
+      sensitivity: counted_as_b_where_a_written_source_says_storage
     unit_of_count: t_p                      # (t, p); (t, p, b) a secondary view
     secondary_unit: t_p_b
     peaker_subset: published_only_where_disclosure_allows

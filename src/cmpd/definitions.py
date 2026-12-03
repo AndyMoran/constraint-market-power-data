@@ -279,6 +279,14 @@ def parse_event_audit(loaded: object, definitions: Definitions) -> EventAuditRul
     mixed = _block(event, "mixed_gas_and_storage", "event_audit.event")
     if mixed.get("primary") != "neither_p_nor_b_listed_with_reason":
         raise DefinitionsError("event_audit.event.mixed_gas_and_storage.primary")
+    with_pv = _block(event, "storage_with_pv", "event_audit.event")
+    if with_pv.get("primary") != "counted_as_b" or not with_pv.get("sensitivity"):
+        raise DefinitionsError("event_audit.event.storage_with_pv")
+    untyped = _block(event, "no_register_plant_type", "event_audit.event")
+    if untyped.get(
+        "primary"
+    ) != "neither_p_nor_b_listed_with_reason" or not untyped.get("sensitivity"):
+        raise DefinitionsError("event_audit.event.no_register_plant_type")
     if event.get("unit_of_count") != "t_p":
         raise DefinitionsError("event_audit.event.unit_of_count must be t_p")
     clauses = _tests(raw)

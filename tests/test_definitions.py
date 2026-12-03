@@ -128,7 +128,7 @@ def test_repository_event_audit_matches_the_plan() -> None:
         rules.min_battery_lead_parties,
         rules.min_peaker_portfolios,
     ) == (3, 3, 3)
-    assert _loaded()["event_audit"]["plan_version"] == "2.1.15"
+    assert _loaded()["event_audit"]["plan_version"] == "2.1.16"
 
 
 def _broken_audit(path: list[str], value: object) -> dict[str, Any]:
@@ -151,6 +151,11 @@ def _broken_audit(path: list[str], value: object) -> dict[str, Any]:
         (["event", "unit_of_count"], "t_p_b"),
         (["event", "mixed_gas_and_storage", "primary"], "counted_as_gas_p"),
         (["event", "mixed_gas_and_storage"], _DELETE),
+        (["event", "storage_with_pv", "primary"], "neither_p_nor_b_listed_with_reason"),
+        (["event", "storage_with_pv", "sensitivity"], None),
+        (["event", "storage_with_pv"], _DELETE),
+        (["event", "no_register_plant_type", "primary"], "counted_as_b"),
+        (["event", "no_register_plant_type"], _DELETE),
         (["tests", "E4"], _DELETE),
         (["tests", "E3"], "cannot_be_tested"),
         (["tests", "E5"], "ruled_out"),
