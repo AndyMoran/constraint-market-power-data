@@ -1,0 +1,198 @@
+# First prediction for the event audit: method-development window
+# (PLAN §5.7 step 5, v2.1.16). Winter 2024-25, 6 Nov 2024 to 31 Mar 2025, SEIMPPR23.
+# Commit as predictions/event_audit_method_window.yaml.
+#
+# WHAT MAKES THIS A PREDICTION
+# The window is in the past by design. The forecast is blind, not early: no
+# value from the window has been read (flows, limits, offers, acceptances,
+# PNs or prices for 6 Nov 2024 to 31 Mar 2025), and the counts it predicts
+# are measured only after step 6 opens the window. Writing it in Dec 2026
+# is allowed; reading the window first is not.
+#
+# INFORMATION RULE
+# - Allowed: any source in PLAN §6's lists of what has been seen, whatever
+#   its date, and general knowledge stated in a `why`.
+# - Not allowed: any value from the window itself, or any source that
+#   reports one for SEIMPPR23 or for these units.
+# - Sources dated after the window (Modo's Nov 2026 note, dispatch-
+#   realisation's 2026 pulls) describe a later fleet and different rules
+#   (after GC0166). They are weak priors and each `why` that uses one says so.
+# - General knowledge of winter 2024-25 (for example, tight-margin notices
+#   in January 2025) may be used if the `why` names it. It is GB-wide, not
+#   this constraint's data.
+#
+# MEANING OF THE NUMBERS
+# - These are elicited (subjective) numbers, not calibrated ones. No earlier
+#   prediction of this kind has been scored, so nothing yet shows how often
+#   these 90% intervals contain the truth. Step 7 compares the counts with
+#   this prediction; that is the first calibration evidence.
+# - central: one coherent central scenario, a typical winter. Its counts are
+#   roughly the median, not the mean. The first three stages move together
+#   and counts are products, so the mean count sits above the central
+#   scenario's count (cold winters add more than mild ones take away).
+# - low, high: your 90% interval for each derived count. You would be
+#   surprised, about one time in ten, to land outside it.
+#
+# BUILDING LOW AND HIGH SCENARIOS (the part the review flagged)
+# Do not put every stage at its own 5% tail. Four 1-in-20 draws all landing
+# low together is roughly a 1-in-2,000 story, not 1-in-20, so the count
+# interval comes out far too wide. Rule of thumb for the four stages that
+# make the event count:
+# - If the stages vary independently, set each at about its own 20th
+#   percentile (low) and 80th percentile (high). Four 20% draws together
+#   give about a 5% tail for the product.
+# - If they move together (one cold winter raises near-limit periods, gas
+#   acceptances and gas units per period at once), push those stages
+#   further out, up to the 5th and 95th percentiles if they move as one.
+# - Say in the `why` which stages you treat as moving together.
+#
+# NEVER infer offer prices, offers or dispatch from registered MW. Capacity
+# bounds what units could do (it is used below only as a bound); it is not a
+# rate of anything.
+
+prediction:
+  window: method_development
+  group: SEIMPPR23
+  written_by: Andy Moran
+  written_on: "2026-12-03"
+  config_commit: 7796ed5          # v2.1.16 commit (patch 0019)
+  interval: 0.90
+  interval_type: elicited_subjective
+  information_rule: "PLAN §6 seen sources, any date; no value from the window; later sources flagged as weak priors"
+
+  # Fixed facts, not predictions. Each from a source already seen.
+  facts:
+    half_hours_in_window: 7006     # 146 days x 48, less 2 for the spring change (30 Mar 2025)
+    half_hours_with_forecast_rows: 6459   # coverage probe, 2 Dec 2026: 6,459 of 7,006 (92.19%),
+                                   # 0 duplicates. No rows 6-13 Nov 2024 and 23 Feb 2025; partial
+                                   # 14 Nov 2024, 21, 22 and 24 Feb 2025. Gate 0's 95% rule binds
+                                   # only the baseline and scoring windows.
+    gas_units_on_relief_side: 12   # Gate 0 hand table, side "inside", register or BMRS type
+                                   # CCGT/OCGT/gas, Thurrock left out: T_GRAI-6, -7, -8, T_GRAI1G,
+                                   # T_GRAI4G, T_MEDP-1, T_DAMC-1, E_SHOS-1, E_TAYL2G, E_TAYL3G,
+                                   # E_CROYD-2, E_SEVINGTN. Enfield (T_EECL-1, side unassigned) adds
+                                   # one in the Enfield-inside run. Listed, not counted: Thurrock's
+                                   # six mixed units; E_PGHATF ("Oil & AGT", not in the tag rule table).
+    batteries_on_relief_side: 20   # PLAN rule (register lists storage, no gas), side "inside".
+                                   # Corrects the 13 in version 1 of this sheet. 12 have storage-only
+                                   # entries; 8 share an entry with PV (Cleve Hill, Bulphan Fen), and
+                                   # 3 of those 8 are the solar units of those sites. E_ARNKB-2
+                                   # (Hutton) has no linked plant type, so the rule leaves it out.
+                                   # Andy chose 3 Dec 2026 (PLAN v2.1.16): all 20 count; a sensitivity
+                                   # leaves out the 8 PV-site units; Hutton listed, sensitivity as battery.
+    batteries_connected_by_window_start: null   # not knowable from seen sources: TEC shows no
+                                   # effective date for built projects. Upper bound 20. Sheaf
+                                   # (T_SANDB-1, 249 MW) is "Consents Approved" with TEC effective
+                                   # 2025-04-30, so probably not connected by 6 Nov 2024. Cuxton
+                                   # (E_CUXTB-1) is "Consents Approved" with 2023-05-31: unclear.
+
+  # Three coherent scenarios. Each stage has a value and a `why`.
+  # events = periods x near-limit share x gas-acceptance share
+  #          x gas units per qualifying period x passed-over-battery share.
+  # Headline and pooled come from the chain, not from separate guesses.
+  # Which stages move together: near-limit share, gas-acceptance share and gas
+  # units per period all rise in a tight winter, so low_event and high_event
+  # set those three at about 1-in-10 ends; the passed-over-battery share is
+  # less tied to winter severity and sits nearer its 20th/80th percentiles.
+  # The chain's links are treated as independent of winter severity and of
+  # each other, so each sits at about its 20th (low) or 80th (high) percentile.
+  scenarios:
+    low_event:
+      near_limit_share:
+        value: 0.05
+        why: "No seen source gives this rate; weak prior. A mild winter: the constraint is at >=98% of limit in 1 row half-hour in 20 (about 323). Moves with the next two stages."
+      gas_acceptance_share:
+        value: 0.30
+        why: "No seen source gives this rate; weak prior. In a mild winter NESO more often resolves near-limit periods without a flagged gas offer. The flag marks a system action, not action on this constraint; flag + relief side + near-limit is the plan's proxy (§5.2)."
+      gas_units_per_qualifying_period:
+        value: 1.5
+        why: "No seen source gives this rate; weak prior. Usually one unit, sometimes two. Bound: 12 gas units (13 with Enfield)."
+      passed_over_battery_share:
+        value: 0.25
+        why: "Weak prior from dispatch-realisation and Modo (Nov 2026), a later and larger fleet under later rules: batteries are instructed in a minority of half-hours. The 2024-25 fleet was at most 20 units and probably fewer (Sheaf likely not yet connected), which lowers this share."
+      headline_chain:
+        E2_ruled_out: 0.35
+        cheaper_given_E2: 0.35
+        big_enough_given_cheaper: 0.25
+        pooled_big_enough_given_cheaper: 0.40
+        why: "No seen source gives any link; weak priors at about the 20th percentile of each. E2: gas more often called early or inside a minimum run. Cheaper: battery offer prices relative to accepted gas prices are unknown. Big enough: without Sheaf the largest battery is about 57 MW (about 28 MWh in a half-hour), so one battery covers only small gas steps. Pooled adds the cheaper batteries together."
+    central:
+      near_limit_share:
+        value: 0.10
+        why: "No seen source gives this rate; weak prior. A typical winter: the constraint runs hot across evening peaks on roughly one day in ten (about 646 row half-hours)."
+      gas_acceptance_share:
+        value: 0.50
+        why: "No seen source gives this rate; weak prior. At >=98% of limit a flagged gas acceptance is about as likely as not."
+      gas_units_per_qualifying_period:
+        value: 2.0
+        why: "No seen source gives this rate; weak prior. Often one unit, sometimes several across a hard peak."
+      passed_over_battery_share:
+        value: 0.40
+        why: "Weak prior from dispatch-realisation and Modo (Nov 2026), a later fleet under later rules: in a good share of qualifying peak periods at least one relief-side battery offered and had no acceptance in t."
+      headline_chain:
+        E2_ruled_out: 0.50
+        cheaper_given_E2: 0.50
+        big_enough_given_cheaper: 0.40
+        pooled_big_enough_given_cheaper: 0.60
+        why: "No seen source gives any link; weak priors. E2 (equals tests.E2 central): gas is called at short notice and outside a minimum run about half the time; CCGTs already running are stepped up (E2 ruled out), peakers starting from cold may be inside their MNZT. Cheaper: even odds. Big enough: one battery covers the gas step in 2 of 5 cases, limited by battery size. Pooled: 3 in 5 when cheaper batteries are added together. Headline 0.10, pooled 0.15."
+    high_event:
+      near_limit_share:
+        value: 0.18
+        why: "No seen source gives this rate; weak prior. A tight winter with sustained cold spells (about 1,163 row half-hours). Moves with the next two stages."
+      gas_acceptance_share:
+        value: 0.70
+        why: "No seen source gives this rate; weak prior. In a tight winter most near-limit periods get a flagged gas acceptance."
+      gas_units_per_qualifying_period:
+        value: 3.0
+        why: "No seen source gives this rate; weak prior. Several relief-side gas units run together in stressed peaks. Bound: 12 gas units."
+      passed_over_battery_share:
+        value: 0.55
+        why: "Weak prior from dispatch-realisation and Modo (Nov 2026), a later fleet under later rules. Kept narrower than the first three stages because it is less tied to winter severity."
+      headline_chain:
+        E2_ruled_out: 0.65
+        cheaper_given_E2: 0.65
+        big_enough_given_cheaper: 0.55
+        pooled_big_enough_given_cheaper: 0.75
+        why: "No seen source gives any link; weak priors at about the 80th percentile of each. More short-notice gas calls; batteries more often priced below gas; gas steps more often small enough for one battery."
+
+  # Shares of ALL predicted (t, p) events, per test, each on its own
+  # (marginal). low/high are a 90% interval for that share.
+  tests:
+    E1_price:
+      ruled_out: {central: 0.45, low: 0.20, high: 0.70}
+      cannot_be_tested: 0.10       # e.g. no accepted-price row for p
+      why: "Ruled out when an idle battery's lowest offer is at least £0.01/MWh below the highest price among p's accepted pairs in t. No seen source compares battery offers with accepted gas prices; weak prior. Just under half, because with several idle batteries the chance that one undercuts gas is high, but scarcity pricing by batteries pulls it down. Consistent with the chain: E2 x cheaper is 0.25 at the centre."
+    E2_already_committed:
+      ruled_out: {central: 0.50, low: 0.25, high: 0.75}
+      cannot_be_tested: 0.05       # e.g. no MNZT published for p
+      why: "Provisional weak prior. E2 asks about the gas unit: not ruled out if p started from zero under an earlier acceptance and t is within its MNZT, or if the acceptance covering t was issued before the battery's gate closure for t. No seen source gives how often either holds; half is a placeholder from the mix of running CCGTs (stepped up, E2 ruled out) and peakers started from cold."
+    E3_battery_power:
+      ruled_out: {central: 0.60, low: 0.30, high: 0.85}
+      cannot_be_tested: 0.05
+      why: "Weak prior. Ruled out when one idle battery's offered headroom in t is at least p's accepted energy in t. Batteries are mostly 50 MW or less (about 25 MWh per half-hour), so this turns on how large gas steps are, which no seen source gives; the accepted-energy data needed to ground it are in the window and are read only after step 6."
+    E4_battery_energy:
+      ruled_out: {central: 0.65, low: 0.35, high: 0.90}
+      cannot_be_tested: 0.05
+      why: "In the method window declared energy is MEL x 0.5 h, so E4 is ruled out whenever E3 is, except for a charging battery (PN < 0), and also where a battery offered less than its MEL. Hence a little above E3. Same data caveat as E3."
+    E5_contracts: {cannot_be_tested: 1.0}
+    E6_location: {cannot_be_tested: 1.0}
+    E7_voltage_inertia:
+      cannot_be_tested: 1.0
+      share_of_events_on_marked_days:
+        central: 0.05
+        low: 0.01
+        high: 0.12
+        why: "No seen source gives this rate; weak prior. Days with GB-wide voltage or inertia cost above zero are assumed uncommon in winter."
+    E8_neso_reason: {cannot_be_tested: 1.0}
+
+  subsets:
+    peaker_p:
+      central: 0.05
+      low: 0.01
+      high: 0.15
+      why: "Share of events whose gas unit is Taylors Lane (E_TAYL2G, E_TAYL3G) or Croydon (E_CROYD-2). Computed, never published (two peaker portfolios, below §10's three). Broad weak prior: peakers start rarely but at peaks, when the constraint is tight. Not derived from unit count or MW."
+    enfield_p:
+      central: 0.30
+      low: 0.10
+      high: 0.60
+      why: "Share of events, in the Enfield-inside run, whose gas unit is Enfield (T_EECL-1). Broad weak prior: a large CCGT inside London that is often running and can be stepped up. Not derived from unit count or MW."
