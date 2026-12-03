@@ -26,8 +26,10 @@ checked in the worked examples (step 7):
   each notified minutes before it starts (checked on the method window's
   data, 3 December 2026), so a cutoff at the start of the half-hour would
   drop the segments notified during it.
-- *p* "rose from zero" under an acceptance if its PN at the acceptance's
-  start is at most zero; the rise is dated to the acceptance's start.
+- *p* "rose from zero" at the latest instant, within 24 hours before *t*,
+  when its instructed level (governing acceptance, else PN) went from zero
+  or below to above zero, and only if an acceptance governed that rise.
+  MNZTs seen in the window are 6 to 10 hours, inside the 24-hour lookback.
 - Energies integrate piecewise-linear levels by the midpoint rule on 10-second
   steps.
 """
@@ -452,33 +454,73 @@ def lowest_offer_price(data: UnitData, start: datetime) -> float | None:
     return min((p.offer for p in pairs), default=None)
 
 
+RISE_LOOKBACK = timedelta(hours=24)
+RISE_STEP = timedelta(minutes=1)
+
+
+def output_level(data: UnitData, t: datetime) -> tuple[float | None, Acceptance | None]:
+    """p's instructed level at t: its governing acceptance's level, else its PN."""
+    acceptance = governing(data.acceptances, t)
+    if acceptance is not None:
+        level = level_at(acceptance.segments, t)
+        if level is not None:
+            return level, acceptance
+    return level_at(data.pn, t), None
+
+
+def last_rise(
+    data: UnitData, before: datetime
+) -> tuple[str, datetime | None, Acceptance | None]:
+    """The latest rise from zero before `before`, within 24 hours.
+
+    Walks back minute by minute over p's instructed level (the governing
+    acceptance's level, else PN). Returns ("rise", time, acceptance) for a
+    rise under an acceptance, ("self", time, None) for a rise on PN alone,
+    ("none", None, None) if the level stayed above zero for 24 hours, and
+    ("unknown", None, None) if a level is missing before a zero is found.
+    """
+    after: tuple[datetime, Acceptance | None] | None = None
+    t = before - RISE_STEP / 2
+    while t > before - RISE_LOOKBACK:
+        level, acceptance = output_level(data, t)
+        if level is None:
+            return "unknown", None, None
+        if level <= 0:
+            if after is None:
+                return "none", None, None
+            rise_time, rise_acceptance = after
+            if rise_acceptance is None:
+                return "self", rise_time, None
+            return "rise", rise_time, rise_acceptance
+        after = (t, acceptance)
+        t -= RISE_STEP
+    return "none", None, None
+
+
 def e2_result(
     gas: UnitData,
     accepted: Sequence[Acceptance],
     start: datetime,
     gate_closure: timedelta,
 ) -> tuple[Result, str]:
-    """E2: not ruled out if p is inside an MNZT run from zero, or called early."""
+    """E2: not ruled out if p is inside an MNZT run from zero, or called early.
+
+    The rise is found by walking back over p's instructed level, so a unit
+    run all day on successive acceptances, with PN at zero, rose once, at
+    the start of the run, not at the start of each acceptance.
+    """
     if any(a.issued < start - gate_closure for a in accepted):
         return Result.NOT_RULED_OUT, "issued_before_battery_gate_closure"
-    unknown = False
-    for acceptance in accepted:
-        if acceptance.start >= start:
-            continue
-        pn_before = level_at(gas.pn, acceptance.start)
-        if pn_before is None:
-            unknown = True
-            continue
-        if pn_before > 0:
-            continue
-        minutes = gas.mnzt_minutes(acceptance.issued)
-        if minutes is None:
-            unknown = True
-            continue
-        if start < acceptance.start + timedelta(minutes=minutes):
-            return Result.NOT_RULED_OUT, "inside_mnzt_after_rise_from_zero"
-    if unknown:
-        return Result.CANNOT, "pn_or_mnzt_missing"
+    kind, rise_time, acceptance = last_rise(gas, start)
+    if kind == "unknown":
+        return Result.CANNOT, "level_missing_before_t"
+    if kind != "rise" or rise_time is None or acceptance is None:
+        return Result.RULED_OUT, ""
+    minutes = gas.mnzt_minutes(acceptance.issued)
+    if minutes is None:
+        return Result.CANNOT, "mnzt_missing"
+    if start < rise_time + timedelta(minutes=minutes):
+        return Result.NOT_RULED_OUT, "inside_mnzt_after_rise_from_zero"
     return Result.RULED_OUT, ""
 
 

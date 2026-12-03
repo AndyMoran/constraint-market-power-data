@@ -41,7 +41,7 @@ SPEC = RunSpec(
 
 
 def _flat(
-    level: float, start: datetime = T - timedelta(hours=2), hours: int = 4
+    level: float, start: datetime = T - timedelta(hours=26), hours: int = 28
 ) -> Segment:
     return Segment(start, start + timedelta(hours=hours), level, level)
 
@@ -248,10 +248,7 @@ def test_e2_not_ruled_out_inside_mnzt_after_a_rise_from_zero() -> None:
 
 def test_e2_cannot_be_tested_without_mnzt_after_a_rise_from_zero() -> None:
     gas = _gas(pn=0, starts=T - timedelta(minutes=20), issued=T - timedelta(minutes=30))
-    assert e2_result(gas, gas.acceptances, T, GATE) == (
-        Result.CANNOT,
-        "pn_or_mnzt_missing",
-    )
+    assert e2_result(gas, gas.acceptances, T, GATE) == (Result.CANNOT, "mnzt_missing")
 
 
 # --- Events, the two-battery case (PLAN §7) ------------------------------------------
@@ -516,3 +513,38 @@ def test_e2_not_ruled_out_ends_headline_and_pooled() -> None:
     events, _ = _events([gas, _battery("B_A", 50, 60, mel=60)])
     assert events[0].headline_result() is Result.NOT_RULED_OUT
     assert events[0].pooled_result(0.5) is Result.NOT_RULED_OUT
+
+
+def test_a_run_on_successive_acceptances_rose_once_at_its_start() -> None:
+    """PN zero all day; NESO runs the unit on back-to-back acceptances from
+    T - 5 h. The rise is at T - 5 h, not at the start of the last acceptance."""
+    gas = _gas(pn=0, issued=T - timedelta(minutes=20))
+    earlier = Acceptance(
+        5, T - timedelta(hours=6), True, (Segment(T - timedelta(hours=5), T, 480, 480),)
+    )
+    gas.acceptances = (earlier, *gas.acceptances)
+    gas.mnzt = [(T - timedelta(days=2), 360.0)]
+    assert e2_result(gas, gas.acceptances[1:], T, GATE) == (
+        Result.NOT_RULED_OUT,
+        "inside_mnzt_after_rise_from_zero",
+    )
+    gas.mnzt = [(T - timedelta(days=2), 240.0)]
+    assert e2_result(gas, gas.acceptances[1:], T, GATE) == (Result.RULED_OUT, "")
+
+
+def test_a_rise_on_pn_alone_is_not_a_rise_under_an_acceptance() -> None:
+    gas = _gas(pn=0)
+    gas.pn = [
+        Segment(T - timedelta(hours=26), T - timedelta(hours=1), 0, 0),
+        Segment(T - timedelta(hours=1), END, 100, 100),
+    ]
+    assert e2_result(gas, gas.acceptances, T, GATE) == (Result.RULED_OUT, "")
+
+
+def test_a_missing_level_before_t_cannot_be_tested() -> None:
+    gas = _gas()
+    gas.pn = [Segment(T - timedelta(hours=1), END, 100, 100)]
+    assert e2_result(gas, gas.acceptances, T, GATE) == (
+        Result.CANNOT,
+        "level_missing_before_t",
+    )
