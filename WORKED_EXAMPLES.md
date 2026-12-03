@@ -31,7 +31,7 @@ Each explanation's result, ruled out if any one passed-over battery rules it out
 | E3 battery headroom | 12 | 142 | 0 |
 | E4 battery declared energy | 12 | 142 | 0 |
 
-E5, E6 and E8 cannot be tested. E7's day mark is not yet computed: NESO's Constraint Breakdown has not been pulled.
+E5, E6 and E8 cannot be tested. E7 cannot be tested either. Its day mark, a GB-wide inertia or voltage cost above zero that day in NESO's Constraint Breakdown, falls on 139 of the 154 events' days (90%), including the one headline event's. A mark that covers nine events in ten separates almost nothing, so it is context only.
 
 The labelled runs:
 
@@ -131,5 +131,6 @@ Stage by stage, against the low, central and high scenarios:
 | Headline share of events | 0.031 / 0.10 / 0.23 | 0.006, below low |
 | Enfield's share of events | 0.10 / 0.30 / 0.60 | 0.013, below low |
 | Peaker share of events | 0.01 / 0.05 / 0.15 | 0, below low |
+| Events on E7-marked days | 0.01 / 0.05 / 0.12 | 0.90, far above high |
 
-The first two stages missed in opposite directions and roughly cancelled. SEIMPPR23 was near its limit less often than in the low scenario. But a gas call with a passed-over battery came in a larger share of those half-hours. Battery size missed hardest: E3 is ruled out in one event in twelve, not three in five. The gas steps are large, a median of 149 MWh. Missing MNZT was not foreseen: 39% of events cannot test E2, against 5% predicted. These lessons go into the second prediction (step 8).
+The first two stages missed in opposite directions and roughly cancelled. SEIMPPR23 was near its limit less often than in the low scenario. But a gas call with a passed-over battery came in a larger share of those half-hours. Battery size missed hardest: E3 is ruled out in one event in twelve, not three in five. The gas steps are large, a median of 149 MWh. Missing MNZT was not foreseen: 39% of events cannot test E2, against 5% predicted. The E7 mark missed most of all: GB-wide inertia or voltage costs are above zero on most winter days, not a few. These lessons go into the second prediction (step 8).
