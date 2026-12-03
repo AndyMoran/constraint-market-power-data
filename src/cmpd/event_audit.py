@@ -760,6 +760,10 @@ def build_events(
             only_flagged = spec.require_so_flag
             covers = spec.flag_covers
             energy = energy_above_pn(gas, start, end, only_flagged, covers)
+            if energy is not None and energy < energy_tol - 1e-9:
+                # PLAN §5.7: a gas step within rounding of zero is reported apart.
+                beside["gas_energy_below_tolerance"] += 1
+                continue
             whole_start = min(a.start for a in accepted)
             whole_end = max(a.end for a in accepted)
             whole = energy_above_pn(

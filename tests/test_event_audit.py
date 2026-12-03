@@ -370,6 +370,14 @@ def test_covering_needs_a_flagged_acceptance() -> None:
     assert events == ()
 
 
+def test_a_gas_step_below_the_energy_tolerance_is_reported_apart() -> None:
+    # 40 MW above PN for the last 40 seconds: 0.44 MWh, under 0.5 MWh.
+    gas = _gas(starts=END - timedelta(seconds=40))
+    events, beside = _events([gas, _battery("B_A", 50, 60, mel=60)])
+    assert events == ()
+    assert beside["gas_energy_below_tolerance"] == 1
+
+
 def test_no_passed_over_battery_means_no_event() -> None:
     events, beside = _events([_gas(), _battery("B_A", 50, 0)])
     assert events == ()
