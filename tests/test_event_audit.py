@@ -175,10 +175,24 @@ def test_headroom_is_offer_levels_capped_by_mel_minus_pn_and_floored_at_zero() -
     assert declared_energy(_battery("B", 50, 80, mel=50), T, END) == pytest.approx(25.0)
 
 
-def test_mel_ignores_notices_made_after_the_half_hour_starts() -> None:
+def test_mel_applies_each_notice_from_the_instant_it_was_made() -> None:
     battery = _battery("B", 50, 30, mel=50)
-    battery.mel.append(MelNotice(_flat(0), T + timedelta(minutes=5), 2))
-    assert declared_energy(battery, T, END) == pytest.approx(25.0)
+    battery.mel.append(MelNotice(_flat(0), T + timedelta(minutes=6), 2))
+    # 50 MW for 6 minutes, then 0: 5 MWh.
+    assert declared_energy(battery, T, END) == pytest.approx(5.0)
+
+
+def test_a_rolling_mel_notified_minutes_ahead_covers_the_whole_half_hour() -> None:
+    battery = _battery("B", 50, 30)
+    battery.mel = [
+        MelNotice(
+            Segment(T + timedelta(minutes=m), T + timedelta(minutes=m + 10), 40, 40),
+            T + timedelta(minutes=m - 2),
+            m,
+        )
+        for m in (0, 10, 20)
+    ]
+    assert declared_energy(battery, T, END) == pytest.approx(20.0)
 
 
 def test_missing_mel_cannot_be_tested() -> None:
@@ -482,3 +496,23 @@ def test_prices_command_saves_each_candidate_period_once(tmp_path: Path) -> None
     out = io.StringIO()
     main(["run"], repo_root=tmp_path, out=out)
     assert "primary_enfield_inside: near-limit 1" in out.getvalue()
+
+
+def test_unknown_values_make_headline_and_pooled_cannot_not_no() -> None:
+    cheap_unknown = _battery("B_A", 50, 60)
+    cheap_unknown.mel = []
+    events, _ = _events([_gas(), cheap_unknown])
+    (event,) = events
+    assert event.headline_result() is Result.CANNOT
+    assert event.pooled_result(0.5) is Result.CANNOT
+    small = _battery("B_B", 50, 10, mel=10)
+    events, _ = _events([_gas(), small])
+    assert events[0].headline_result() is Result.NOT_RULED_OUT
+    assert events[0].pooled_result(0.5) is Result.NOT_RULED_OUT
+
+
+def test_e2_not_ruled_out_ends_headline_and_pooled() -> None:
+    gas = _gas(issued=T - timedelta(minutes=61))
+    events, _ = _events([gas, _battery("B_A", 50, 60, mel=60)])
+    assert events[0].headline_result() is Result.NOT_RULED_OUT
+    assert events[0].pooled_result(0.5) is Result.NOT_RULED_OUT

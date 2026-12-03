@@ -21,8 +21,11 @@ checked in the worked examples (step 7):
 - A forecast row's timestamp is the start of its half-hour.
 - At any instant, a unit's accepted level is the level of its latest
   acceptance (highest acceptance number) whose profile covers that instant.
-- MEL at an instant is the latest notification made at or before the start
-  of the half-hour that covers the instant.
+- MEL at an instant is the latest notification made at or before that
+  instant that covers it. MEL arrives as a rolling series of short segments,
+  each notified minutes before it starts (checked on the method window's
+  data, 3 December 2026), so a cutoff at the start of the half-hour would
+  drop the segments notified during it.
 - *p* "rose from zero" under an acceptance if its PN at the acceptance's
   start is at most zero; the rise is dated to the acceptance's start.
 - Energies integrate piecewise-linear levels by the midpoint rule on 10-second
@@ -426,7 +429,7 @@ def headroom(data: UnitData, start: datetime, end: datetime) -> float | None:
     total = 0.0
     for t in _samples(start, end):
         pn = level_at(data.pn, t)
-        mel = mel_at(data.mel, t, start)
+        mel = mel_at(data.mel, t, t)
         if pn is None or mel is None:
             return None
         total += max(0.0, min(offered, mel - pn)) * STEP_H
@@ -437,7 +440,7 @@ def declared_energy(data: UnitData, start: datetime, end: datetime) -> float | N
     """MEL x 0.5 h, as the integral of MEL over the half-hour (method window)."""
     total = 0.0
     for t in _samples(start, end):
-        mel = mel_at(data.mel, t, start)
+        mel = mel_at(data.mel, t, t)
         if mel is None:
             return None
         total += max(0.0, mel) * STEP_H
@@ -527,24 +530,47 @@ class Event:
             return Result.NOT_RULED_OUT
         return Result.CANNOT
 
+    def headline_result(self) -> Result:
+        """One battery with all of E1-E4 ruled out; CANNOT if one still could be."""
+        if self.e2 is Result.NOT_RULED_OUT:
+            return Result.NOT_RULED_OUT
+        allowed = {Result.RULED_OUT, Result.CANNOT}
+        complete = any(b.e1 is b.e3 is b.e4 is Result.RULED_OUT for b in self.batteries)
+        if complete and self.e2 is Result.RULED_OUT:
+            return Result.RULED_OUT
+        if complete or any({b.e1, b.e3, b.e4} <= allowed for b in self.batteries):
+            return Result.CANNOT
+        return Result.NOT_RULED_OUT
+
     @property
     def headline(self) -> bool:
-        """One battery with all of E1-E4 ruled out."""
-        return self.e2 is Result.RULED_OUT and any(
-            b.e1 is b.e3 is b.e4 is Result.RULED_OUT for b in self.batteries
-        )
+        """True only when the headline rule is met on known values."""
+        return self.headline_result() is Result.RULED_OUT
+
+    def pooled_result(self, tolerance: float) -> Result:
+        """E2 ruled out, and batteries with E1 ruled out together cover E3 and E4.
+
+        A cheap battery whose headroom or declared energy is unknown, or a
+        battery whose E1 cannot be tested, makes a short pool CANNOT, not NOT.
+        """
+        if self.e2 is Result.NOT_RULED_OUT:
+            return Result.NOT_RULED_OUT
+        if self.gas_energy_mwh is None:
+            return Result.CANNOT
+        cheap = [b for b in self.batteries if b.e1 is Result.RULED_OUT]
+        need = self.gas_energy_mwh + tolerance - 1e-9
+        room = sum(b.headroom_mwh for b in cheap if b.headroom_mwh is not None)
+        declared = sum(b.declared_mwh for b in cheap if b.declared_mwh is not None)
+        if cheap and room >= need and declared >= need:
+            return Result.RULED_OUT if self.e2 is Result.RULED_OUT else Result.CANNOT
+        unknown = any(
+            b.headroom_mwh is None or b.declared_mwh is None for b in cheap
+        ) or any(b.e1 is Result.CANNOT for b in self.batteries)
+        return Result.CANNOT if unknown else Result.NOT_RULED_OUT
 
     def pooled(self, tolerance: float) -> bool:
-        """E2 ruled out; batteries with E1 ruled out together cover E3 and E4."""
-        if self.e2 is not Result.RULED_OUT or self.gas_energy_mwh is None:
-            return False
-        cheap = [b for b in self.batteries if b.e1 is Result.RULED_OUT]
-        if not cheap:
-            return False
-        room = sum(b.headroom_mwh or 0.0 for b in cheap)
-        declared = sum(b.declared_mwh or 0.0 for b in cheap)
-        need = self.gas_energy_mwh + tolerance - 1e-9
-        return room >= need and declared >= need
+        """True only when the pooled rule is met on known values."""
+        return self.pooled_result(tolerance) is Result.RULED_OUT
 
 
 @dataclass(frozen=True)
@@ -725,6 +751,8 @@ def summarise(
         "e2_reasons": dict(Counter(e.e2_reason or "ruled_out" for e in events)),
         "unexplained_headline": sum(e.headline for e in events),
         "unexplained_pooled": sum(e.pooled(tol) for e in events),
+        "headline_results": dict(Counter(e.headline_result().value for e in events)),
+        "pooled_results": dict(Counter(e.pooled_result(tol).value for e in events)),
         "peaker_events_not_published": sum(e.peaker for e in events),
         "passed_over_batteries_by_pn_sign": dict(pn_signs),
         "reported_beside": dict(beside),
@@ -753,7 +781,7 @@ def _event_rows(events: Sequence[Event]) -> Iterator[dict[str, object]]:
                 "E1": b.e1.value,
                 "E3": b.e3.value,
                 "E4": b.e4.value,
-                "headline": e.headline,
+                "headline": e.headline_result().value,
             }
 
 
@@ -882,7 +910,9 @@ def main(
         print(
             f"{summary['run']}: near-limit {summary['near_limit']}, events "
             f"{summary['events_t_p']}, headline {summary['unexplained_headline']}, "
-            f"pooled {summary['unexplained_pooled']}",
+            f"pooled {summary['unexplained_pooled']}; headline cannot be tested "
+            f"{summary['headline_results'].get('cannot_be_tested', 0)}, pooled "
+            f"{summary['pooled_results'].get('cannot_be_tested', 0)}",
             file=out,
         )
     return 0
