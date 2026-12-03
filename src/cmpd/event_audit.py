@@ -479,6 +479,7 @@ def last_rise(
     ("none", None, None) if the level stayed above zero for 24 hours, and
     ("unknown", None, None) if a level is missing before a zero is found.
     """
+    data = view(data, before - RISE_LOOKBACK, before)
     after: tuple[datetime, Acceptance | None] | None = None
     t = before - RISE_STEP / 2
     while t > before - RISE_LOOKBACK:
