@@ -38,10 +38,12 @@ from cmpd.window import (
     mdo_notices,
     mel_ramps,
     pn_ramps,
+    read_parents,
     read_unit,
     relief_records,
     segment,
     unit_kind,
+    unit_parents,
     unit_records,
 )
 
@@ -538,3 +540,74 @@ def test_build_records_every_unit_every_start(tmp_path: Path) -> None:
     records = build_records(tmp_path, ["T_X-1", "T_Z-1"], [T1, T0], GATE)
     assert list(records) == [T0, T1]
     assert sorted(records[T0]) == ["T_X-1", "T_Z-1"]
+
+
+# --- Parent companies ----------------------------------------------------------------
+
+PARENT_HEADER = (
+    "lead_party,parent,grade,evidence,source,read_on,covers_from,covers_to\n"
+)
+
+
+def _parents(tmp_path: Path, rows: Sequence[str]) -> Path:
+    path = tmp_path / "parents.csv"
+    path.write_text(PARENT_HEADER + "".join(r + "\n" for r in rows), encoding="utf-8")
+    return path
+
+
+BASELINE = DateWindow("baseline", date(2025, 11, 6), date(2026, 3, 31))
+
+
+def test_parents_need_an_a_row_for_the_group(tmp_path: Path) -> None:
+    path = _parents(
+        tmp_path,
+        [
+            "Gas Co,Group G,A,e,s,2026-12-04,2024-11-06,2027-03-31",
+            "Battery Co,Group G,B,e,s,2026-12-04,2024-11-06,2027-03-31",
+            "Lone Co,Group L,B,e,s,2026-12-04,2024-11-06,2027-03-31",
+            "Unknown Co,Group U,C,e,s,2026-12-04,2024-11-06,2027-03-31",
+        ],
+    )
+    assert read_parents(path, BASELINE) == {
+        "Battery Co": "Group G",
+        "Gas Co": "Group G",
+    }
+
+
+def test_parents_must_cover_the_window(tmp_path: Path) -> None:
+    path = _parents(tmp_path, ["Gas Co,Group G,A,e,s,2026-12-04,2025-12-01,2027-03-31"])
+    assert read_parents(path, BASELINE) == {}
+
+
+@pytest.mark.parametrize(
+    ("rows", "match"),
+    [
+        (["Gas Co,,A,e,s,2026-12-04,2024-11-06,2027-03-31"], "without"),
+        (["Gas Co,G,D,e,s,2026-12-04,2024-11-06,2027-03-31"], "grade"),
+        (
+            [
+                "Gas Co,G,A,e,s,2026-12-04,2024-11-06,2027-03-31",
+                "Gas Co,G,A,e,s,2026-12-04,2024-11-06,2027-03-31",
+            ],
+            "twice",
+        ),
+    ],
+)
+def test_parents_reject_bad_rows(tmp_path: Path, rows: list[str], match: str) -> None:
+    with pytest.raises(WindowError, match=match):
+        read_parents(_parents(tmp_path, rows), BASELINE)
+
+
+def test_unit_parents() -> None:
+    leads = {"U2": "Battery Co", "U1": "Gas Co", "U3": "Other"}
+    parents = {"Gas Co": "G", "Battery Co": "G"}
+    assert unit_parents(leads, parents) == {"U1": "G", "U2": "G"}
+
+
+def test_committed_parent_table_reads() -> None:
+    root = Path(__file__).resolve().parents[1]
+    parents = read_parents(
+        root / "data" / "reference" / "parent_companies.csv", BASELINE
+    )
+    assert parents["THURROCK POWER LIMITED"] == parents["THURROCK STORAGE LIMITED"]
+    assert parents["Medway Power Ltd"] == parents["SSEPG (Operations) Ltd"]

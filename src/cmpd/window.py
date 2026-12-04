@@ -40,6 +40,7 @@ from it; `check_records` reports the records instead.
 
 from __future__ import annotations
 
+import csv
 import json
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -394,6 +395,49 @@ def lead_parties(raw: Path) -> dict[str, str]:
         if unit:
             found[unit] = str(row.get("leadPartyName") or "").strip()
     return found
+
+
+PARENT_GRADES = frozenset({"A", "B"})
+
+
+def read_parents(path: Path, window: DateWindow) -> dict[str, str]:
+    """PLAN §5.4 sensitivity: parent company by lead party, for one window.
+
+    A row counts when its grade is A or B and its evidence covers the whole
+    window. A parent is used only when at least one A row names it, so a
+    name alone (grade B) never creates a group; it only lets a lead party
+    join a group that A evidence shows (`data/reference/parent_companies.md`).
+    """
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    kept: dict[str, tuple[str, str]] = {}
+    for row in rows:
+        lead, parent, grade = (
+            row[k].strip() for k in ("lead_party", "parent", "grade")
+        )
+        if not lead or not parent:
+            raise WindowError(f"{path.name}: a row without a lead party or parent")
+        if lead in kept:
+            raise WindowError(f"{path.name}: {lead} listed twice")
+        if grade not in {"A", "B", "C"}:
+            raise WindowError(f"{path.name}: {lead}: grade {grade!r} not A, B or C")
+        first = date.fromisoformat(row["covers_from"])
+        last = date.fromisoformat(row["covers_to"])
+        if grade in PARENT_GRADES and first <= window.first and window.last <= last:
+            kept[lead] = (parent, grade)
+    anchored = {parent for parent, grade in kept.values() if grade == "A"}
+    return {
+        lead: parent for lead, (parent, _) in sorted(kept.items()) if parent in anchored
+    }
+
+
+def unit_parents(
+    leads: Mapping[str, str], parents: Mapping[str, str]
+) -> dict[str, str]:
+    """Each unit's parent, where its lead party has one."""
+    return {
+        unit: parents[lead] for unit, lead in sorted(leads.items()) if lead in parents
+    }
 
 
 def unit_kind(register_plant_type: str) -> UnitKind | None:
