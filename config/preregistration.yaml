@@ -32,7 +32,7 @@ method_development:
 # this block holds the rules in the form the code reads. cmpd.definitions
 # loads and checks it. Changed after commit only by a logged decision.
 definitions:
-  plan_version: 2.1.12
+  plan_version: 2.1.21
 
   groups:                                   # §5.1
     primary:
@@ -116,16 +116,31 @@ definitions:
     secondary_metric: share_of_common_base_pivotal_under_v0_not_v1
     jointly_pivotal_k: [2, 3]               # PJM three-pivotal-supplier style
     peaker_slice: true
-    interval:
+    interval:                               # fixed before Gate 1's first run (§7)
       level: 0.95
       method: block_bootstrap_by_day
-      replicates: null                      # fixed with the seeds before Gate 1's first run (§7)
-      seed: null
+      resample: every_day_of_the_window_with_replacement   # same number of days
+      statistic: pooled_numerator_over_pooled_denominator
+      bounds: percentile                    # 2.5th and 97.5th
+      replicates: 10000
+      seed: 20261204                        # numpy SeedSequence; stream 0 primary
+      draws: shared_by_every_view_metric_slice_and_enfield_run
+      empty_denominator: counted_and_reported
+      sensitivity_block_days: 7             # circular blocks; SeedSequence stream 1
     enfield_runs: [inside, outside]         # a SEIMPPR23 result holds only if it holds in both (§8)
 
   adoption:                                 # §5.6
     adoption_date: first_non_default_mdo_or_mdb_submission  # M4a
     v1_energy_before_adoption: mel_times_half_hour          # R25
+
+# Known-answer tests (PLAN §7): each synthetic group runs 100 times. Run i
+# draws from child stream i of numpy's SeedSequence(seed), so adding a test
+# never shifts another test's draws.
+known_answer:
+  plan_version: 2.1.21
+  runs: 100
+  seed: 20261205
+  streams: seed_sequence_child_i_for_run_i
 
 # The event audit (PLAN §5.7), fixed at §5.7 step 4 before any value in the
 # method-development window is read. Changed after commit only by a logged

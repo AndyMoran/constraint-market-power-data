@@ -20,6 +20,15 @@ SIGNS = frozenset({"positive", "negative"})
 VIEWS = ("V0", "V1", "V2")
 ENFIELD_RUNS = ("inside", "outside")
 HEADROOM_RULE = "sum_offer_pair_levels_capped_at_mel_minus_pn_floored_at_zero"
+BOOTSTRAP_RULES = {
+    "method": "block_bootstrap_by_day",
+    "resample": "every_day_of_the_window_with_replacement",
+    "statistic": "pooled_numerator_over_pooled_denominator",
+    "bounds": "percentile",
+    "draws": "shared_by_every_view_metric_slice_and_enfield_run",
+    "empty_denominator": "counted_and_reported",
+}
+KNOWN_ANSWER_STREAMS = "seed_sequence_child_i_for_run_i"
 
 
 class DefinitionsError(Exception):
@@ -33,6 +42,24 @@ class GroupRule:
     code: str
     relief_side: str
     scoring_flow_sign: str
+
+
+@dataclass(frozen=True)
+class Bootstrap:
+    """The interval's bootstrap settings (PLAN §5.5), fixed before Gate 1."""
+
+    level: Fraction
+    replicates: int
+    seed: int
+    sensitivity_block_days: int
+
+
+@dataclass(frozen=True)
+class KnownAnswer:
+    """How often each synthetic group runs, and its seed (PLAN §7)."""
+
+    runs: int
+    seed: int
 
 
 @dataclass(frozen=True)
@@ -53,9 +80,8 @@ class Definitions:
     v1_declaration_cut: Fraction
     pivotal_below: Fraction
     jointly_pivotal_k: tuple[int, ...]
-    interval_level: Fraction
+    interval: Bootstrap
     enfield_runs: tuple[str, ...]
-    pending: tuple[str, ...]
 
 
 def _block(raw: Mapping[str, object], key: str, where: str) -> Mapping[str, object]:
@@ -70,6 +96,13 @@ def _number(raw: Mapping[str, object], key: str, where: str) -> Fraction:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise DefinitionsError(f"{where}.{key}: not a number: {value!r}")
     return Fraction(str(value))
+
+
+def _whole(raw: Mapping[str, object], key: str, where: str, least: int) -> int:
+    value = raw.get(key)
+    if isinstance(value, bool) or not isinstance(value, int) or value < least:
+        raise DefinitionsError(f"{where}.{key}: not an integer >= {least}: {value!r}")
+    return value
 
 
 def _share(raw: Mapping[str, object], key: str, where: str) -> Fraction:
@@ -140,9 +173,25 @@ def _offered(raw: Mapping[str, object]) -> tuple[int, str, tuple[str, ...], Frac
     return minutes, HEADROOM_RULE, VIEWS, cut
 
 
+def _bootstrap(interval: Mapping[str, object]) -> Bootstrap:
+    where = "pivotality.interval"
+    for key, rule in BOOTSTRAP_RULES.items():
+        if interval.get(key) != rule:
+            raise DefinitionsError(f"{where}.{key}: {interval.get(key)!r}")
+    level = _share(interval, "level", where)
+    if level == 1:
+        raise DefinitionsError(f"{where}.level must be below 1")
+    return Bootstrap(
+        level=level,
+        replicates=_whole(interval, "replicates", where, 1),
+        seed=_whole(interval, "seed", where, 0),
+        sensitivity_block_days=_whole(interval, "sensitivity_block_days", where, 2),
+    )
+
+
 def _pivotality(
     raw: Mapping[str, object],
-) -> tuple[Fraction, tuple[int, ...], Fraction, tuple[str, ...], tuple[str, ...]]:
+) -> tuple[Fraction, tuple[int, ...], Bootstrap, tuple[str, ...]]:
     piv = _block(raw, "pivotality", "definitions")
     below = _number(piv, "pivotal_below", "pivotality")
     if below <= 0:
@@ -152,21 +201,18 @@ def _pivotality(
         isinstance(k, int) and not isinstance(k, bool) and k >= 2 for k in k_raw
     ):
         raise DefinitionsError("pivotality.jointly_pivotal_k: integers of 2 or more")
-    interval = _block(piv, "interval", "pivotality")
-    level = _share(interval, "level", "pivotality.interval")
-    pending = tuple(k for k in ("replicates", "seed") if interval.get(k) is None)
+    interval = _bootstrap(_block(piv, "interval", "pivotality"))
     runs = piv.get("enfield_runs")
     if not isinstance(runs, list) or tuple(runs) != ENFIELD_RUNS:
         raise DefinitionsError(f"pivotality.enfield_runs: {runs!r}")
-    return below, tuple(int(k) for k in k_raw), level, ENFIELD_RUNS, pending
+    return below, tuple(int(k) for k in k_raw), interval, ENFIELD_RUNS
 
 
 def parse_definitions(loaded: object) -> Definitions:
     """Check a loaded config's definitions block and return its rules.
 
     PLAN §5.1-5.6. Raises DefinitionsError on any missing rule or value out
-    of range. Settings not yet fixed (bootstrap replicates and seed, §7) are
-    listed in `pending`, never filled with a default.
+    of range. No setting is filled with a default.
     """
     if not isinstance(loaded, dict):
         raise DefinitionsError("config is not a mapping")
@@ -182,7 +228,7 @@ def parse_definitions(loaded: object) -> Definitions:
     if min_r <= 0:
         raise DefinitionsError("relief_actions.min_r_mwh must be above zero")
     minutes, rule, views, cut = _offered(raw)
-    below, k, level, runs, pending = _pivotality(raw)
+    below, k, interval, runs = _pivotality(raw)
     return Definitions(
         primary=primary,
         negative_control=control,
@@ -200,15 +246,35 @@ def parse_definitions(loaded: object) -> Definitions:
         v1_declaration_cut=cut,
         pivotal_below=below,
         jointly_pivotal_k=k,
-        interval_level=level,
+        interval=interval,
         enfield_runs=runs,
-        pending=pending,
     )
 
 
 def read_definitions(config_path: Path) -> Definitions:
     """Read and check the definitions block of the config file."""
     return parse_definitions(yaml.safe_load(config_path.read_text(encoding="utf-8")))
+
+
+def parse_known_answer(loaded: object) -> KnownAnswer:
+    """Check a loaded config's known_answer block and return its settings.
+
+    PLAN §7. Raises DefinitionsError on a missing or out-of-range setting.
+    """
+    if not isinstance(loaded, dict):
+        raise DefinitionsError("config is not a mapping")
+    raw = _block(loaded, "known_answer", "config")
+    if raw.get("streams") != KNOWN_ANSWER_STREAMS:
+        raise DefinitionsError(f"known_answer.streams: {raw.get('streams')!r}")
+    return KnownAnswer(
+        runs=_whole(raw, "runs", "known_answer", 1),
+        seed=_whole(raw, "seed", "known_answer", 0),
+    )
+
+
+def read_known_answer(config_path: Path) -> KnownAnswer:
+    """Read and check the known_answer block of the config file."""
+    return parse_known_answer(yaml.safe_load(config_path.read_text(encoding="utf-8")))
 
 
 TESTABLE = ("E1", "E2", "E3", "E4")

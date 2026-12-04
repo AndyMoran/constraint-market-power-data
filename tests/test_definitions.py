@@ -14,8 +14,10 @@ from cmpd.definitions import (
     DefinitionsError,
     parse_definitions,
     parse_event_audit,
+    parse_known_answer,
     read_definitions,
     read_event_audit,
+    read_known_answer,
 )
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "preregistration.yaml"
@@ -48,16 +50,23 @@ def test_repository_definitions_match_the_plan() -> None:
     assert d.v1_declaration_cut == Fraction(1, 4)
     assert d.pivotal_below == 1
     assert d.jointly_pivotal_k == (2, 3)
-    assert d.interval_level == Fraction(95, 100)
+    assert d.interval.level == Fraction(95, 100)
     assert d.enfield_runs == ("inside", "outside")
 
 
-def test_bootstrap_settings_are_listed_as_pending_not_defaulted() -> None:
-    assert read_definitions(CONFIG).pending == ("replicates", "seed")
+def test_bootstrap_settings_match_the_plan() -> None:
+    interval = read_definitions(CONFIG).interval
+    assert (interval.replicates, interval.seed) == (10000, 20261204)
+    assert interval.sensitivity_block_days == 7
+
+
+def test_known_answer_settings_match_the_plan() -> None:
+    settings = read_known_answer(CONFIG)
+    assert (settings.runs, settings.seed) == (100, 20261205)
 
 
 def test_definitions_name_the_plan_version() -> None:
-    assert _loaded()["definitions"]["plan_version"] == "2.1.12"
+    assert _loaded()["definitions"]["plan_version"] == "2.1.21"
 
 
 def _broken(path: list[str], value: object) -> dict[str, Any]:
@@ -98,6 +107,18 @@ _DELETE = object()
         (["pivotality", "pivotal_below"], 0),
         (["pivotality", "jointly_pivotal_k"], [1, 2]),
         (["pivotality", "interval", "level"], 95),
+        (["pivotality", "interval", "level"], 1),
+        (["pivotality", "interval", "replicates"], None),
+        (["pivotality", "interval", "replicates"], 0),
+        (["pivotality", "interval", "replicates"], 1e4),
+        (["pivotality", "interval", "replicates"], True),
+        (["pivotality", "interval", "seed"], None),
+        (["pivotality", "interval", "seed"], -1),
+        (["pivotality", "interval", "seed"], "20261204"),
+        (["pivotality", "interval", "bounds"], "bca"),
+        (["pivotality", "interval", "draws"], "separate_for_each_view"),
+        (["pivotality", "interval", "resample"], _DELETE),
+        (["pivotality", "interval", "sensitivity_block_days"], 1),
         (["pivotality", "enfield_runs"], ["inside"]),
     ],
 )
@@ -109,6 +130,30 @@ def test_a_broken_rule_is_refused(path: list[str], value: object) -> None:
 def test_a_config_that_is_not_a_mapping_is_refused() -> None:
     with pytest.raises(DefinitionsError):
         parse_definitions(["definitions"])
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("runs", 0),
+        ("runs", None),
+        ("seed", None),
+        ("seed", 1.5),
+        ("streams", "one_stream_for_every_run"),
+    ],
+)
+def test_a_broken_known_answer_setting_is_refused(key: str, value: object) -> None:
+    loaded = copy.deepcopy(_loaded())
+    loaded["known_answer"][key] = value
+    with pytest.raises(DefinitionsError):
+        parse_known_answer(loaded)
+
+
+def test_a_missing_known_answer_block_is_refused() -> None:
+    loaded = copy.deepcopy(_loaded())
+    del loaded["known_answer"]
+    with pytest.raises(DefinitionsError):
+        parse_known_answer(loaded)
 
 
 # --- Event audit (PLAN §5.7, step 4) ---------------------------------------
