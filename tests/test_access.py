@@ -550,6 +550,75 @@ def test_repository_config_matches_the_plan() -> None:
         assert day in config
 
 
+# --- The confirmatory window stays shut until it closes (PLAN §8) -----------
+
+CONFIRMATORY = DateWindow("confirmatory", date(2026, 11, 6), date(2027, 3, 31))
+FROZEN_RUNNING = AccessPolicy(
+    freeze=FreezeState(True, "v1.0-freeze", True),
+    method_window=None,
+    running=CONFIRMATORY,
+)
+
+
+@pytest.mark.parametrize(
+    ("first", "last"),
+    [
+        (date(2026, 11, 6), date(2026, 11, 6)),  # its first day
+        (date(2027, 3, 31), date(2027, 3, 31)),  # its last day
+        (date(2026, 3, 1), date(2026, 11, 6)),  # runs into it from before
+    ],
+)
+def test_running_window_refused_even_when_frozen(first: date, last: date) -> None:
+    with pytest.raises(ValueReadBeforeFreeze, match="frozen or not"):
+        prepare(_values(first, last), FROZEN_RUNNING)
+
+
+def test_frozen_policy_reads_the_baseline_while_confirmatory_runs() -> None:
+    prepared = prepare(_values(date(2025, 11, 6), date(2026, 3, 31)), FROZEN_RUNNING)
+    assert "2025-11-06 00:00:00" in _sql(prepared)
+
+
+@pytest.mark.parametrize(
+    ("today", "running"),
+    [
+        (date(2026, 12, 4), True),
+        (date(2027, 3, 31), True),  # its last day: still running
+        (date(2027, 4, 1), False),  # the day after: closed
+    ],
+)
+def test_policy_marks_confirmatory_running_until_it_closes(
+    tmp_path: Path, today: date, running: bool
+) -> None:
+    path = _config(
+        tmp_path, FREEZE + PLAN_WINDOWS + _method("false", "2024-11-06", "2025-03-31")
+    )
+    policy = read_policy(path, tmp_path, _git_listing([]), today=today)
+    assert (policy.running == CONFIRMATORY) is running
+
+
+def test_frozen_after_close_reads_the_confirmatory_window(tmp_path: Path) -> None:
+    frozen = "freeze:\n  frozen: true\n  tag: v1.0-freeze\n"
+    path = _config(
+        tmp_path, frozen + PLAN_WINDOWS + _method("false", "2024-11-06", "2025-03-31")
+    )
+    policy = read_policy(
+        path, tmp_path, _git_listing(["v1.0-freeze"]), today=date(2027, 4, 1)
+    )
+    prepared = prepare(_values(date(2026, 11, 6), date(2027, 3, 31)), policy)
+    assert "2026-11-06 00:00:00" in _sql(prepared)
+
+
+def test_plan_without_a_confirmatory_window_stops_every_read(tmp_path: Path) -> None:
+    windows = (
+        "plan_windows:\n  baseline:\n    first: 2025-11-06\n    last: 2026-03-31\n"
+    )
+    path = _config(
+        tmp_path, FREEZE + windows + _method("false", "2024-11-06", "2025-03-31")
+    )
+    with pytest.raises(AccessError, match="confirmatory"):
+        read_policy(path, tmp_path, _git_listing([]))
+
+
 # --- Dataset file listing ------------------------------------------------------
 
 

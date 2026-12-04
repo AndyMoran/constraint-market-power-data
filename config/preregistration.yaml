@@ -1,7 +1,10 @@
 # Definitions are added here at Gate 0 (PLAN §8), then frozen.
 # The access module reads the blocks below (CODING §5.9; PLAN §5.7 and §6).
 
-# Set frozen to true only in the commit that is tagged with `tag`.
+# Set frozen to true only in the commit that is tagged with `tag` (PLAN §8,
+# item 6). The registration tag v1.0-registered (item 4) is not this tag and
+# lifts nothing. Frozen or not, the confirmatory window's days are refused
+# until the day after its last day.
 freeze:
   frozen: false
   tag: v1.0-freeze
@@ -32,7 +35,7 @@ method_development:
 # this block holds the rules in the form the code reads. cmpd.definitions
 # loads and checks it. Changed after commit only by a logged decision.
 definitions:
-  plan_version: 2.1.21
+  plan_version: 2.1.22
 
   groups:                                   # §5.1
     primary:
@@ -45,7 +48,7 @@ definitions:
       scoring_flow_sign: positive           # diagram arrow south (Gate 0)
       max_pivotal_share_v0: 0.01            # above this, the pipeline is checked first
     excluded_codes: [SEIMPPR21, SEIMPPR33, SEIMP]
-    limit_sign: PROVISIONAL                 # Limit_MW's sense, until the example period or NESO's reply
+    limit_sign: positive                    # Limit_MW's sense, from the example period (WORKED_EXAMPLES §4)
 
   near_limit:                               # §5.1
     min_flow_to_limit_ratio: 0.98           # forecast flow in the scoring direction / forecast limit

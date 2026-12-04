@@ -2,7 +2,7 @@
 
 For: anyone deciding whether to rely on, review or reuse this project.
 
-**Status, 30 November 2026.** The plan is a draft (`PLAN.md`, v2.1.3) and is not frozen. No flow, limit, offer or gas unit value has been read. The first code is the access module, which enforces that rule. Gate 0 comes next.
+**Status, 4 December 2026.** The plan (`PLAN.md`, v2.1.22) is registered at tag `v1.0-registered` with a Zenodo DOI, and is not frozen. Gate 0 passed, Part 1 is published (`PART1.md`), and the event audit's method was worked out on winter 2024–25, a window Part 2 never uses (`WORKED_EXAMPLES.md`). Its predictions for the scored winter are in `predictions/`. No flow, limit, offer or gas unit value from any window Part 2 scores has been read. Next come the pivotality pipeline and its known-answer tests (Gate 1), then the freeze.
 
 ---
 
@@ -40,7 +40,7 @@ It does not study prices, markups or costs. It does not say why NESO skipped a b
 | `LITERATURE.md` | Prior work, and what this plan borrows from it |
 | `WRITING.md`, `PIPELINE_RULES.md`, `CODING.md` | How documents and code are written |
 | `config/preregistration.yaml` | Definitions, fixed at Gate 0 and frozen before any outcome data are pulled |
-| `src/cmpd/access.py` | The only way the code reads source data, from NESO's data portal and Elexon's BMRS. Before the freeze it refuses any value column |
+| `src/cmpd/access.py` | The only way the code reads source data, from NESO's data portal and Elexon's BMRS. Before the freeze it refuses any value column; until 1 April 2027 it refuses the confirmatory window's days, frozen or not |
 | `src/cmpd/probe.py` | Metadata only: each constraint group's time range and row count, its rows per day, a file's field names, or a dataset's file list |
 | `src/cmpd/definitions.py` | Reads and checks Part 2's definitions (`PLAN.md` §5.1–5.6) from the config |
 | `src/cmpd/pull.py` | Saves the event audit's method-window data (`PLAN.md` §5.7 step 7) to `data/raw/method_window/`; runs only while that window is open |
@@ -89,6 +89,6 @@ This project was developed with help from AI tools: Claude, ChatGPT, Microsoft C
 
 ## Licence and citation
 
-Code and documents: MIT (`LICENSE`). A Zenodo DOI will be minted when the plan is frozen.
+Code and documents: MIT (`LICENSE`). The plan is registered with a Zenodo DOI at tag `v1.0-registered`; the freeze will be a new version of the same record.
 
 Andy Moran (Heaviside Analytics) · ORCID [0009-0004-2194-8084](https://orcid.org/0009-0004-2194-8084)

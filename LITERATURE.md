@@ -1,6 +1,6 @@
 # Literature review
 
-For: anyone reviewing the plan who wants to know what has been done before, what this project borrows, and where it differs. Written against plan v1.8; the changes in §7 are folded into v1.9.
+For: anyone reviewing the plan who wants to know what has been done before, what this project borrows, and where it differs. Written against plan v1.8; the changes in §7 are folded into v1.9. Not revised since: where it describes the plan, `PLAN.md` governs.
 
 Searched 28 November 2026. Every source below was opened or its record checked on that date; anything not checked is marked PROVISIONAL. Section 7 lists what the review changes in the plan.
 

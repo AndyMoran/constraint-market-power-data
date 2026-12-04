@@ -4,7 +4,8 @@ PIPELINE_RULES §16 and CODING §5.9: before the freeze, code can read only
 field names, distinct codes, row counts and time ranges. A request that would
 return a value column raises ValueReadBeforeFreeze. The guard lifts only when
 config/preregistration.yaml says the plan is frozen *and* the freeze tag named
-there exists in the repository.
+there exists in the repository. Frozen or not, the confirmatory window's days
+are refused until the day after its last day (PLAN §8, item 6).
 
 One exception, PLAN §5.7: value rows may be read before the freeze inside the
 method-development window named in the config, once it is enabled. The window
@@ -50,6 +51,7 @@ from datetime import UTC, date, datetime, timedelta
 from enum import Enum
 from pathlib import Path
 from types import MappingProxyType
+from zoneinfo import ZoneInfo
 
 import yaml
 
@@ -241,20 +243,52 @@ class DateWindow:
 
 @dataclass(frozen=True)
 class AccessPolicy:
-    """What may be read: the freeze state and any open method window."""
+    """What may be read: the freeze state, any open method window, and any
+    plan window still running.
+
+    `running` is the confirmatory window while it has not yet closed (PLAN §8,
+    item 7). Its days stay refused even after the freeze, until the day after
+    its last day, so that the one scoring run is also the first look.
+    """
 
     freeze: FreezeState
     method_window: DateWindow | None
+    running: DateWindow | None = None
 
     def allows_values(self, first: date, last: date) -> bool:
         """True if value rows for these days may be read now."""
+        return self.refusal(first, last) is None
+
+    def refusal(self, first: date, last: date) -> str | None:
+        """Why value rows for these days may not be read now; None if they may."""
+        running = self.running
+        if running is not None and running.overlaps(DateWindow("request", first, last)):
+            return (
+                f"the {running.name} window runs until {running.last}; its days "
+                f"are refused until {running.last + timedelta(days=1)}, frozen or not"
+            )
         if self.freeze.is_frozen:
-            return True
+            return None
         window = self.method_window
-        return window is not None and window.contains(first, last)
+        if window is not None and window.contains(first, last):
+            return None
+        freeze = self.freeze
+        return (
+            f"requested before the freeze (config frozen={freeze.config_frozen}, "
+            f"tag {freeze.tag!r} exists={freeze.tag_exists}) and outside any "
+            "enabled method window"
+        )
+
+
+def uk_today() -> date:
+    """Today's date in UK local time, the time zone of the plan's windows."""
+    return datetime.now(ZoneInfo("Europe/London")).date()
 
 
 GitRunner = Callable[[list[str], Path], str]
+
+# The plan window scored once, after it closes (PLAN §6, §8 item 7).
+CONFIRMATORY = "confirmatory"
 
 
 def run_git(args: list[str], repo_root: Path) -> str:
@@ -277,7 +311,7 @@ def read_freeze_state(
 ) -> FreezeState:
     """Read the freeze flag and tag from the config, and check the tag exists.
 
-    PLAN §8, step 4. The config's `freeze` block must hold `frozen` (a
+    PLAN §8, item 6. The config's `freeze` block must hold `frozen` (a
     boolean) and `tag` (the freeze tag's name).
     """
     loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -304,12 +338,18 @@ def _parse_window(name: str, raw: object, source: Path) -> DateWindow:
 
 
 def read_policy(
-    config_path: Path, repo_root: Path, git: GitRunner = run_git
+    config_path: Path,
+    repo_root: Path,
+    git: GitRunner = run_git,
+    today: date | None = None,
 ) -> AccessPolicy:
     """Read the freeze state, the plan's windows and the method window.
 
-    PLAN §5.7 and §6. Raises AccessError if the method window overlaps any
-    plan window, enabled or not, so a bad config stops every read.
+    PLAN §5.7, §6 and §8. Raises AccessError if the method window overlaps any
+    plan window, enabled or not, so a bad config stops every read, and if the
+    plan has no confirmatory window. While today (UK local, from the clock
+    unless given) is on or before the confirmatory window's last day, that
+    window's days are refused, frozen or not.
     """
     freeze = read_freeze_state(config_path, repo_root, git)
     loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -332,7 +372,15 @@ def read_policy(
                 f"{config_path}: method window {method.first} to {method.last} "
                 f"overlaps plan window {window.name} {window.first} to {window.last}"
             )
-    return AccessPolicy(freeze=freeze, method_window=method if enabled else None)
+    confirmatory = next((w for w in plan if w.name == CONFIRMATORY), None)
+    if confirmatory is None:
+        raise AccessError(f"{config_path}: plan_windows has no {CONFIRMATORY!r} window")
+    on = uk_today() if today is None else today
+    return AccessPolicy(
+        freeze=freeze,
+        method_window=method if enabled else None,
+        running=confirmatory if on <= confirmatory.last else None,
+    )
 
 
 @dataclass(frozen=True)
@@ -617,11 +665,9 @@ def _prepare_bmrs(
         day, period = request.settlement_date, request.settlement_period
         if not 1 <= period <= 50:
             raise AccessError(f"bmrs: settlement period {period} not in 1-50")
-        if not policy.allows_values(day, day):
-            raise ValueReadBeforeFreeze(
-                f"bmrs: acceptance prices for {day} requested before the freeze "
-                "and outside any enabled method window"
-            )
+        reason = policy.refusal(day, day)
+        if reason is not None:
+            raise ValueReadBeforeFreeze(f"bmrs: acceptance prices for {day}: {reason}")
         url = _bmrs_url(
             f"/balancing/settlement/acceptances/all/{day.isoformat()}/{period}",
             [("format", "json")],
@@ -664,13 +710,11 @@ def _prepare_bmrs(
     for unit in units:
         if not _BM_UNIT.match(unit):
             raise AccessError(f"bmrs: not a BM unit ID: {unit!r}")
-    if not policy.allows_values(request.first, request.last):
-        freeze = policy.freeze
+    reason = policy.refusal(request.first, request.last)
+    if reason is not None:
         raise ValueReadBeforeFreeze(
             f"bmrs: {request.schema.name} rows for {request.first} to "
-            f"{request.last} requested before the freeze (config "
-            f"frozen={freeze.config_frozen}, tag {freeze.tag!r} "
-            f"exists={freeze.tag_exists}) and outside any enabled method window"
+            f"{request.last}: {reason}"
         )
     # With settlement periods given, from and to are read as settlement dates
     # (Elexon's specification, /datasets/BOD), so periods 1-50 cover whole days.
@@ -872,13 +916,10 @@ def prepare(request: Request, policy: AccessPolicy) -> PreparedRequest:
     _require_role(schema, request.time_field, FieldRole.TIME)
     if request.last < request.first:
         raise AccessError(f"{schema.name}: last day before first day")
-    if not policy.allows_values(request.first, request.last):
-        freeze = policy.freeze
+    reason = policy.refusal(request.first, request.last)
+    if reason is not None:
         raise ValueReadBeforeFreeze(
-            f"{schema.name}: value rows for {request.first} to {request.last} "
-            f"requested before the freeze (config frozen={freeze.config_frozen}, "
-            f"tag {freeze.tag!r} exists={freeze.tag_exists}) and outside any "
-            "enabled method window"
+            f"{schema.name}: value rows for {request.first} to {request.last}: {reason}"
         )
     if not request.fields:
         raise AccessError(f"{schema.name}: no fields requested")
@@ -910,13 +951,10 @@ def _day_value_rows(
     _require_role(schema, request.time_field, FieldRole.TIME)
     if request.last < request.first:
         raise AccessError(f"{schema.name}: last day before first day")
-    if not policy.allows_values(request.first, request.last):
-        freeze = policy.freeze
+    reason = policy.refusal(request.first, request.last)
+    if reason is not None:
         raise ValueReadBeforeFreeze(
-            f"{schema.name}: value rows for {request.first} to {request.last} "
-            f"requested before the freeze (config frozen={freeze.config_frozen}, "
-            f"tag {freeze.tag!r} exists={freeze.tag_exists}) and outside any "
-            "enabled method window"
+            f"{schema.name}: value rows for {request.first} to {request.last}: {reason}"
         )
     if not request.fields:
         raise AccessError(f"{schema.name}: no fields requested")

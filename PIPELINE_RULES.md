@@ -87,7 +87,7 @@ Every out-of-scope item is labelled either **deferred** (with what would bring i
 
 ## 16. Decide before looking, in code
 
-Before the freeze, the pipeline can read only counts, date ranges and metadata: never a flow, limit, offer, PN or gas unit value. The rule is enforced by the code that reads data (`CODING.md` §5), not by good intentions. Gate 0 and Part 1 run under it. The guard lifts only when the freeze tag exists, with one exception: value reads inside the method-development window, once it is opened by a logged decision (`PLAN.md` §5.7). That window may not overlap any plan window, and the code refuses to start if it does.
+Before the freeze, the pipeline can read only counts, date ranges and metadata: never a flow, limit, offer, PN or gas unit value. The rule is enforced by the code that reads data (`CODING.md` §5), not by good intentions. Gate 0 and Part 1 run under it. The guard lifts only when the freeze tag exists, with one exception: value reads inside the method-development window, once it is opened by a logged decision (`PLAN.md` §5.7). That window may not overlap any plan window, and the code refuses to start if it does. The freeze does not open the confirmatory window early: its days stay refused until the day after it closes, so the one scoring run is the first look at them (`PLAN.md` §8).
 
 ## 17. Join on what was known at the time
 
