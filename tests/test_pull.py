@@ -17,22 +17,31 @@ from cmpd.access import (
     AccessError,
     AccessPolicy,
     BmrsRows,
+    BmrsUnits,
     DateWindow,
     FreezeState,
     Response,
+    Transport,
     ValueReadBeforeFreeze,
     ValueRows,
 )
 from cmpd.pull import (
+    CONFIG,
     HAND_TABLE,
+    OUT_DIR,
+    REFERENCE_PATH,
     AuditUnit,
+    Job,
     UnitRole,
     audit_units,
     classify,
     main,
     month_spans,
     plan_jobs,
+    plan_relief_jobs,
+    plan_window,
     read_audit_units,
+    relief_side_units,
     run,
 )
 
@@ -203,3 +212,108 @@ def test_main_refuses_to_start_without_an_open_window(tmp_path: Path) -> None:
     )
     with pytest.raises(AccessError, match="not enabled"):
         main(["method-window"], repo_root=tmp_path, out=io.StringIO())
+
+
+# --- Relief-side pull ----------------------------------------------------------
+
+GROUPS = ("SEIMPPR23", "FLOWSTH")
+
+
+def test_relief_side_units_cover_both_groups_and_the_unassigned() -> None:
+    units = relief_side_units(ROOT / CONFIG, ROOT, GROUPS)
+    assert list(units) == sorted(set(units))
+    assert "T_EECL-1" in units  # Enfield, bracketed, unassigned for SEIMPPR23
+    assert "T_DAMC-1" in units
+    assert "E_ABERDARE" in units  # FLOWSTH's relief side only
+
+
+def test_plan_relief_jobs_method_window_has_no_declarations() -> None:
+    jobs = plan_relief_jobs(date(2024, 11, 6), date(2025, 3, 31), GROUPS, ["T_A-1"])
+    names = [
+        j.path.parts[0] if j.path.parts[0] != "bmrs" else j.path.parts[1] for j in jobs
+    ]
+    assert names.count("flows") == 2 * 5
+    assert {"BOD", "BOALF", "PN", "MELS"} <= set(names)
+    assert "MDO" not in names
+    assert jobs[-1] == Job(REFERENCE_PATH, BmrsUnits())
+
+
+def test_plan_relief_jobs_declarations_run_from_june_2026() -> None:
+    jobs = plan_relief_jobs(date(2026, 11, 6), date(2027, 3, 31), GROUPS, ["T_A-1"])
+    mdo = [j for j in jobs if j.path.parts[:2] == ("bmrs", "MDO")]
+    assert mdo[0].path.name == "2026-06-25.jsonl"
+    assert len(mdo) == 10  # June 2026 to March 2027
+    first = mdo[0].request
+    assert isinstance(first, BmrsRows)
+    assert first.first == date(2026, 6, 25)
+
+
+def test_plan_relief_jobs_need_sorted_units() -> None:
+    with pytest.raises(ValueError, match="sorted"):
+        plan_relief_jobs(date(2024, 11, 6), date(2024, 11, 30), GROUPS, ["B", "A"])
+
+
+def test_plan_window_by_name() -> None:
+    assert plan_window(ROOT / CONFIG, ROOT, "baseline") == DateWindow(
+        "baseline", date(2025, 11, 6), date(2026, 3, 31)
+    )
+    assert plan_window(ROOT / CONFIG, ROOT, "method_development").first == date(
+        2024, 11, 6
+    )
+    with pytest.raises(AccessError, match="no window named"):
+        plan_window(ROOT / CONFIG, ROOT, "summer")
+
+
+def _repo(tmp_path: Path, method_last: str) -> Path:
+    git = shutil.which("git")
+    assert git is not None
+    subprocess.run([git, "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "config").mkdir()
+    text = (ROOT / CONFIG).read_text(encoding="utf-8")
+    text = text.replace("last: 2025-03-31", f"last: {method_last}", 1)
+    (tmp_path / CONFIG).write_text(text, encoding="utf-8")
+    shutil.copytree(ROOT / "data" / "reference", tmp_path / "data" / "reference")
+    return tmp_path
+
+
+def _empty(calls: list[str]) -> Transport:
+    def send(url: str, timeout_s: float) -> Response:
+        calls.append(url)
+        if "bmrs" in url:
+            return Response(200, json.dumps({"data": []}).encode())
+        body = {"success": True, "result": {"fields": [], "records": []}}
+        return Response(200, json.dumps(body).encode())
+
+    return send
+
+
+def test_main_relief_side_states_its_scope_and_pulls(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, "2024-11-06")
+    out = io.StringIO()
+    calls: list[str] = []
+    assert (
+        main(
+            ["relief-side", "--window", "method_development"],
+            repo_root=repo,
+            transport=_empty(calls),
+            out=out,
+        )
+        == 0
+    )
+    lines = out.getvalue().splitlines()
+    assert lines[0].startswith("method_development 2024-11-06 to 2024-11-06: ")
+    assert lines[1].startswith(f"fetched {len(calls)}, already saved 0")
+    assert (repo / OUT_DIR / REFERENCE_PATH).exists()
+
+
+def test_main_relief_side_refuses_the_baseline_before_the_freeze(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path, "2024-11-06")
+    with pytest.raises(AccessError, match="before the freeze"):
+        main(
+            ["relief-side", "--window", "baseline"],
+            repo_root=repo,
+            transport=_empty([]),
+            out=io.StringIO(),
+        )

@@ -19,6 +19,8 @@ import pytest
 from cmpd.access import (
     BMRS_BOALF,
     BMRS_BOD,
+    BMRS_MDB,
+    BMRS_MDO,
     BMRS_MELS,
     BMRS_MNZT,
     BMRS_NDZ,
@@ -310,3 +312,54 @@ def test_day_list_is_inclusive_and_refuses_reversed_dates() -> None:
     ]
     with pytest.raises(ValueError):
         day_list(date(2025, 1, 2), date(2025, 1, 1))
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "start", "stop"),
+    [
+        # GMT on both ends: UK midnight is 00:00 UTC.
+        (
+            date(2026, 11, 6),
+            date(2026, 11, 30),
+            "2026-11-06T00:00Z",
+            "2026-12-01T00:00Z",
+        ),
+        # The spring change on 28 March 2027: midnight on the 29th is BST,
+        # so the range ends at 23:00 UTC on the 28th.
+        (
+            date(2027, 3, 28),
+            date(2027, 3, 28),
+            "2027-03-28T00:00Z",
+            "2027-03-28T23:00Z",
+        ),
+        # The autumn change on 25 October 2026: the day starts at 23:00 UTC.
+        (
+            date(2026, 10, 25),
+            date(2026, 10, 25),
+            "2026-10-24T23:00Z",
+            "2026-10-26T00:00Z",
+        ),
+    ],
+)
+def test_declarations_use_a_utc_timestamp_range(
+    first: date, last: date, start: str, stop: str
+) -> None:
+    """MDO and MDB take from and to as UTC timestamps covering whole UK days."""
+    for schema in (BMRS_MDO, BMRS_MDB):
+        prepared = prepare(BmrsRows(schema, ("T_KEMB-1",), first, last), FROZEN)
+        assert f"/datasets/{schema.name}/stream?" in prepared.url
+        assert _params(prepared.url) == [
+            ("from", start),
+            ("to", stop),
+            ("bmUnit", "T_KEMB-1"),
+        ]
+
+
+def test_declarations_are_values_refused_before_the_freeze() -> None:
+    with pytest.raises(ValueReadBeforeFreeze):
+        prepare(
+            BmrsRows(BMRS_MDO, ("T_KEMB-1",), date(2026, 11, 6), date(2026, 11, 30)),
+            NOT_FROZEN,
+        )
+    assert BMRS_MDO.fields["levelFrom"] is FieldRole.VALUE
+    assert BMRS_MDB.fields["publishTime"] is FieldRole.TIME

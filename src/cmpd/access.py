@@ -69,6 +69,8 @@ _TAG = re.compile(r"^v[0-9][A-Za-z0-9.\-]*$")
 _PACKAGE = re.compile(r"^[a-z0-9][a-z0-9_\-]{1,99}$")
 _FILE_KEYS = ("created", "id", "last_modified", "name")
 # Elexon BM unit IDs: letters, digits, underscore and hyphen (T_EECL-1, 2__ABC).
+UK_ZONE = ZoneInfo("Europe/London")
+MIDNIGHT = datetime.min.time()
 _BM_UNIT = re.compile(r"^[A-Z0-9][A-Z0-9_\-]{0,19}$")
 # Datasets with a /data-status endpoint in the specification of 2 Dec 2026
 # that this project needs (PLAN §12: BOD coverage for the method window).
@@ -497,6 +499,9 @@ class BmrsSchema:
 
     name: str
     fields: Mapping[str, FieldRole]
+    # MDO and MDB take a UTC timestamp range, not settlement dates and periods
+    # (Elexon's specification, /datasets/MDO/stream).
+    timestamp_range: bool = False
 
     def __post_init__(self) -> None:
         if not re.match(r"^[A-Z]{2,8}$", self.name):
@@ -561,6 +566,19 @@ BMRS_MNZT = BmrsSchema(
 BMRS_NDZ = BmrsSchema(
     "NDZ", {**_BMRS_ROW_KEYS, "time": FieldRole.TIME, "notice": FieldRole.VALUE}
 )
+# MDO and MDB (PLAN §5.3, §5.6): declared delivery energy, published from 25
+# June 2026. Fields as `dispatch-realisation` read them (its parse.py):
+# timeFrom, timeTo, levelFrom, levelTo, publishTime, serialNumber.
+_BMRS_DECLARATION = {
+    "dataset": FieldRole.CODE,
+    "nationalGridBmUnit": FieldRole.CODE,
+    "bmUnit": FieldRole.CODE,
+    **_BMRS_SPAN,
+    "publishTime": FieldRole.TIME,
+    "serialNumber": FieldRole.CODE,
+}
+BMRS_MDO = BmrsSchema("MDO", _BMRS_DECLARATION, timestamp_range=True)
+BMRS_MDB = BmrsSchema("MDB", _BMRS_DECLARATION, timestamp_range=True)
 
 # BMRS BM unit reference list. Capacities are registered, so REFERENCE.
 BMRS_UNIT_FIELDS: Mapping[str, FieldRole] = MappingProxyType(
@@ -656,6 +674,29 @@ def _bmrs_url(path: str, params: list[tuple[str, str]]) -> str:
     return f"{BMRS_BASE_URL}{path}?" + urllib.parse.urlencode(params)
 
 
+def _bmrs_span_params(request: BmrsRows) -> list[tuple[str, str]]:
+    """The date parameters of a /stream request for whole UK local days."""
+    if request.schema.timestamp_range:
+        # UK local midnights in UTC, so the range covers the same days as the
+        # settlement-date requests, clock changes included.
+        start = datetime.combine(request.first, MIDNIGHT, tzinfo=UK_ZONE)
+        stop = datetime.combine(
+            request.last + timedelta(days=1), MIDNIGHT, tzinfo=UK_ZONE
+        )
+        return [
+            ("from", start.astimezone(UTC).strftime("%Y-%m-%dT%H:%MZ")),
+            ("to", stop.astimezone(UTC).strftime("%Y-%m-%dT%H:%MZ")),
+        ]
+    # With settlement periods given, from and to are read as settlement dates
+    # (Elexon's specification, /datasets/BOD), so periods 1-50 cover whole days.
+    return [
+        ("from", request.first.isoformat()),
+        ("to", request.last.isoformat()),
+        ("settlementPeriodFrom", "1"),
+        ("settlementPeriodTo", "50"),
+    ]
+
+
 def _prepare_bmrs(
     request: BmrsDataStatus | BmrsUnits | BmrsRows | AcceptancePrices,
     policy: AccessPolicy,
@@ -716,15 +757,7 @@ def _prepare_bmrs(
             f"bmrs: {request.schema.name} rows for {request.first} to "
             f"{request.last}: {reason}"
         )
-    # With settlement periods given, from and to are read as settlement dates
-    # (Elexon's specification, /datasets/BOD), so periods 1-50 cover whole days.
-    params = [
-        ("from", request.first.isoformat()),
-        ("to", request.last.isoformat()),
-        ("settlementPeriodFrom", "1"),
-        ("settlementPeriodTo", "50"),
-        *(("bmUnit", unit) for unit in units),
-    ]
+    params = [*_bmrs_span_params(request), *(("bmUnit", unit) for unit in units)]
     return PreparedRequest(
         _bmrs_url(f"/datasets/{request.schema.name}/stream", params),
         frozenset(request.schema.fields),

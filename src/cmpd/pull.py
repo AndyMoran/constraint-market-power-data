@@ -18,6 +18,13 @@ complete (PIPELINE_RULES §5). A rerun skips every request whose two files
 exist, so an interrupted pull resumes where it stopped.
 
     python -m cmpd.pull method-window
+
+A second command pulls the same records for every unit either group's hand
+table places on its relief side or leaves unassigned, for any window the
+access module allows, with BMRS's BM unit list and, from 25 June 2026, MDO
+and MDB. The window loader (`cmpd.window`) reads what it saves.
+
+    python -m cmpd.pull relief-side --window method_development
 """
 
 from __future__ import annotations
@@ -36,9 +43,13 @@ from enum import Enum
 from pathlib import Path
 from typing import TextIO
 
+import yaml
+
 from cmpd.access import (
     BMRS_BOALF,
     BMRS_BOD,
+    BMRS_MDB,
+    BMRS_MDO,
     BMRS_MELS,
     BMRS_MNZT,
     BMRS_PN,
@@ -47,6 +58,8 @@ from cmpd.access import (
     AccessError,
     AccessPolicy,
     BmrsRows,
+    BmrsUnits,
+    DateWindow,
     DayValueRows,
     Sleeper,
     Transport,
@@ -56,6 +69,7 @@ from cmpd.access import (
     urllib_transport,
 )
 from cmpd.definitions import read_definitions
+from cmpd.unit_assignment import Side, read_hand_table, read_settings
 
 LOGGER = logging.getLogger(__name__)
 
@@ -75,6 +89,13 @@ BREAKDOWN_FIELDS = (
     "Voltage constraints cost",
 )
 BREAKDOWN_2024_25 = (date(2024, 4, 1), date(2025, 3, 31))
+# MDO and MDB are published from 25 June 2026 (`dispatch-realisation`
+# DATA_SOURCES R6; GC0166 went live in NESO's control room on 30 June 2026).
+# A window's adoption dates (PLAN §5.6) need every declaration from then on.
+DECLARATIONS_FIRST = date(2026, 6, 25)
+DECLARATION_DATASETS = (BMRS_MDO, BMRS_MDB)
+RAW_ROOT = Path("data/raw")
+REFERENCE_PATH = Path("reference") / "bmunits.jsonl"
 
 
 class UnitRole(Enum):
@@ -169,7 +190,7 @@ class Job:
     """One request and where its rows go, relative to the output folder."""
 
     path: Path
-    request: ValueRows | BmrsRows | DayValueRows
+    request: ValueRows | BmrsRows | DayValueRows | BmrsUnits
 
 
 def plan_jobs(
@@ -206,6 +227,71 @@ def plan_jobs(
         )
         jobs.append(Job(Path("constraint_breakdown") / f"{first}.jsonl", breakdown))
     return tuple(jobs)
+
+
+def relief_side_units(
+    config_path: Path, repo_root: Path, groups: Sequence[str]
+) -> tuple[str, ...]:
+    """Every BM unit a group's hand table puts on its relief side or leaves
+    unassigned, across the groups, sorted (PLAN §5.1, §8).
+
+    Unassigned units, Enfield among them, enter the bracketed runs and the
+    sensitivity that places every unassigned unit on the relief side.
+    """
+    wanted = {Side.RELIEF, Side.UNASSIGNED}
+    found: set[str] = set()
+    for group in groups:
+        settings = read_settings(config_path, group, repo_root)
+        found.update(u.bmu_id for u in read_hand_table(settings) if u.side in wanted)
+    return tuple(sorted(found))
+
+
+def plan_relief_jobs(
+    first: date, last: date, groups: Sequence[str], units: Sequence[str]
+) -> tuple[Job, ...]:
+    """Every request for one window's relief-side records, in a fixed order.
+
+    Forecast rows and BOD, BOALF, PN and MELS go where the method-window pull
+    puts them, so a unit already saved there is not fetched again. MDO and
+    MDB run from 25 June 2026 to the window's last day, for adoption dates,
+    and only when the window reaches that date. BMRS's BM unit list is
+    saved once: it gives lead parties as of the day it is fetched.
+    """
+    if list(units) != sorted(set(units)):
+        raise ValueError("units must be sorted and distinct")
+    spans = month_spans(first, last)
+    jobs = [j for j in plan_jobs(first, last, groups, ()) if j.path.parts[0] == "flows"]
+    for schema in UNIT_DATASETS:
+        for unit in units:
+            for start, end in spans:
+                request = BmrsRows(schema, (unit,), start, end)
+                path = Path("bmrs") / schema.name / unit / f"{start}.jsonl"
+                jobs.append(Job(path, request))
+    if last >= DECLARATIONS_FIRST:
+        for schema in DECLARATION_DATASETS:
+            for unit in units:
+                for start, end in month_spans(DECLARATIONS_FIRST, last):
+                    request = BmrsRows(schema, (unit,), start, end)
+                    path = Path("bmrs") / schema.name / unit / f"{start}.jsonl"
+                    jobs.append(Job(path, request))
+    jobs.append(Job(REFERENCE_PATH, BmrsUnits()))
+    return tuple(jobs)
+
+
+def plan_window(config_path: Path, repo_root: Path, name: str) -> DateWindow:
+    """A window by its config name: `method_development` or a plan window."""
+    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    raw = (
+        loaded.get("method_development")
+        if name == "method_development"
+        else (loaded.get("plan_windows") or {}).get(name)
+    )
+    if not isinstance(raw, dict):
+        raise AccessError(f"{config_path}: no window named {name!r}")
+    first, last = raw.get("first"), raw.get("last")
+    if not isinstance(first, date) or not isinstance(last, date):
+        raise AccessError(f"{config_path}: window {name} needs first and last dates")
+    return DateWindow(name, first, last)
 
 
 def _meta_path(path: Path) -> Path:
@@ -282,9 +368,15 @@ def main(
     commands = parser.add_subparsers(dest="command", required=True)
     window = commands.add_parser("method-window", help="PLAN §5.7 step 7")
     window.add_argument("--out", type=Path, default=OUT_DIR)
+    relief = commands.add_parser(
+        "relief-side", help="every relief-side unit's records for one window"
+    )
+    relief.add_argument("--window", required=True)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     policy = read_policy(repo_root / CONFIG, repo_root)
+    if args.command == "relief-side":
+        return _pull_relief_side(repo_root, args.window, policy, transport, out)
     method = policy.method_window
     if method is None:
         raise AccessError("the method window is not enabled in the config")
@@ -298,6 +390,38 @@ def main(
     print(
         f"requests {len(jobs)}: fetched {summary.fetched}, already saved "
         f"{summary.skipped}; rows saved {summary.rows}",
+        file=out,
+    )
+    return 0
+
+
+def _pull_relief_side(
+    repo_root: Path,
+    name: str,
+    policy: AccessPolicy,
+    transport: Transport,
+    out: TextIO,
+) -> int:
+    """Pull one window's relief-side records; state the scope first (CODING §5.7)."""
+    config = repo_root / CONFIG
+    window = plan_window(config, repo_root, name)
+    reason = policy.refusal(window.first, window.last)
+    if reason is not None:
+        raise AccessError(f"{name}: {reason}")
+    definitions = read_definitions(config)
+    groups = (definitions.primary.code, definitions.negative_control.code)
+    units = relief_side_units(config, repo_root, groups)
+    jobs = plan_relief_jobs(window.first, window.last, groups, units)
+    print(
+        f"{name} {window.first} to {window.last}: {len(units)} units, "
+        f"{len(jobs)} requests",
+        file=out,
+    )
+    folder = OUT_DIR if name == "method_development" else RAW_ROOT / name
+    summary = run(jobs, policy, repo_root / folder, transport)
+    print(
+        f"fetched {summary.fetched}, already saved {summary.skipped}; "
+        f"rows saved {summary.rows}",
         file=out,
     )
     return 0
