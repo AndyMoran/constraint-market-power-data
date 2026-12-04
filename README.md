@@ -2,7 +2,7 @@
 
 For: anyone deciding whether to rely on, review or reuse this project.
 
-**Status, 4 December 2026.** The plan (`PLAN.md`, v2.1.22) is registered at tag `v1.0-registered` with a Zenodo DOI, and is not frozen. Gate 0 passed, Part 1 is published (`PART1.md`), and the event audit's method was worked out on winter 2024–25, a window Part 2 never uses (`WORKED_EXAMPLES.md`). Its predictions for the scored winter are in `predictions/`. No flow, limit, offer or gas unit value from any window Part 2 scores has been read. Next come the pivotality pipeline and its known-answer tests (Gate 1), then the freeze.
+**Status, 4 December 2026.** The plan (`PLAN.md`, v2.1.22) is registered at tag `v1.0-registered`, DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853), and is not frozen. Gate 0 passed, Part 1 is published (`PART1.md`), and the event audit's method was worked out on winter 2024–25, a window Part 2 never uses (`WORKED_EXAMPLES.md`). Its predictions for the scored winter are in `predictions/`. No flow, limit, offer or gas unit value from any window Part 2 scores has been read. Next come the pivotality pipeline and its known-answer tests (Gate 1), then the freeze.
 
 ---
 
@@ -89,6 +89,6 @@ This project was developed with help from AI tools: Claude, ChatGPT, Microsoft C
 
 ## Licence and citation
 
-Code and documents: MIT (`LICENSE`). The plan is registered with a Zenodo DOI at tag `v1.0-registered`; the freeze will be a new version of the same record.
+Code and documents: MIT (`LICENSE`). The plan is registered at tag `v1.0-registered`: DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853). The freeze will be a new version of the same Zenodo record.
 
 Andy Moran (Heaviside Analytics) · ORCID [0009-0004-2194-8084](https://orcid.org/0009-0004-2194-8084)
