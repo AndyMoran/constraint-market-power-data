@@ -2,7 +2,7 @@
 
 For: anyone deciding whether to rely on, review or reuse this project.
 
-**Status, 4 December 2026.** The plan (`PLAN.md`, v2.1.22) is registered at tag `v1.0-registered`, DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853), and is not frozen. Gate 0 passed, Part 1 is published (`PART1.md`), and the event audit's method was worked out on winter 2024–25, a window Part 2 never uses (`WORKED_EXAMPLES.md`). Its predictions for the scored winter are in `predictions/`. No flow, limit, offer or gas unit value from any window Part 2 scores has been read. Next come the pivotality pipeline and its known-answer tests (Gate 1), then the freeze.
+**Status, 4 December 2026.** The plan (`PLAN.md`, v2.1.23) is registered at tag `v1.0-registered`, DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853), and is not frozen. Gate 0 passed, Part 1 is published (`PART1.md`), and the event audit's method was worked out on winter 2024–25, a window Part 2 never uses (`WORKED_EXAMPLES.md`). Its predictions for the scored winter are in `predictions/`. No flow, limit, offer or gas unit value from any window Part 2 scores has been read. The pivotality pipeline is built and passed its known-answer tests (Gate 1): on 12 synthetic groups, 100 runs each, it recovered every planted answer (`python -m cmpd.known_answer`). Next comes the freeze.
 
 ---
 

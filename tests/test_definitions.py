@@ -67,7 +67,7 @@ def test_known_answer_settings_match_the_plan() -> None:
 
 
 def test_definitions_name_the_plan_version() -> None:
-    assert _loaded()["definitions"]["plan_version"] == "2.1.22"
+    assert _loaded()["definitions"]["plan_version"] == "2.1.23"
 
 
 def _broken(path: list[str], value: object) -> dict[str, Any]:
