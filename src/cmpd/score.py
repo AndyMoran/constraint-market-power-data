@@ -60,6 +60,7 @@ class UnitRecords:
     actions: tuple[Action, ...] = ()
     adopted: bool = False
     mdo: tuple[MdoNotice, ...] = ()
+    defect: str | None = None  # why the loader could not use a record, if so
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,9 @@ def _period(
         rec = records.get(unit.bm_unit)
         if rec is None:
             offered.append(Incomplete(unit.bm_unit, start, "no records"))
+            continue
+        if rec.defect is not None:
+            offered.append(Incomplete(unit.bm_unit, start, rec.defect))
             continue
         mdo = mdo_at_gate_closure(rec.mdo, start, gate_closure) if rec.adopted else None
         inputs = UnitInputs(
