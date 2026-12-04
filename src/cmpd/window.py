@@ -46,12 +46,14 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 from cmpd.access import DateWindow
 from cmpd.event_audit import settlement_of
+from cmpd.interconnectors import BATCH_FOLDER
 from cmpd.offered import MdoNotice, OfferPair, Ramp, UnitKind
 from cmpd.portfolios import UnitRecord
 from cmpd.pull import REFERENCE_PATH, UnitRole, classify
@@ -89,11 +91,44 @@ def _read_jsonl(path: Path) -> Iterator[dict[str, Any]]:
 
 
 def unit_rows(raw: Path, dataset: str, bm_unit: str) -> list[dict[str, Any]]:
-    """Every saved row of one dataset for one unit, file by file in name order."""
+    """Every saved row of one dataset for one unit, file by file in name order.
+
+    An interconnector unit's rows sit in its link's batch files, with the
+    other units of the link; they are picked out by `bmUnit`.
+    """
     folder = raw / "bmrs" / dataset / bm_unit
+    own = (
+        [r for path in sorted(folder.glob("*.jsonl")) for r in _read_jsonl(path)]
+        if folder.is_dir()
+        else []
+    )
+    return own + list(_link_rows(raw, dataset).get(bm_unit, ()))
+
+
+def _link_rows(raw: Path, dataset: str) -> Mapping[str, tuple[dict[str, Any], ...]]:
+    """One dataset's interconnector rows by unit, read once per set of files."""
+    folder = raw / "bmrs" / dataset / BATCH_FOLDER
     if not folder.is_dir():
-        return []
-    return [r for path in sorted(folder.glob("*.jsonl")) for r in _read_jsonl(path)]
+        return {}
+    files = tuple(
+        (str(p), p.stat().st_mtime_ns, p.stat().st_size)
+        for p in sorted(folder.glob("*/*.jsonl"))
+    )
+    return _split_by_unit(files)
+
+
+@lru_cache(maxsize=8)
+def _split_by_unit(
+    files: tuple[tuple[str, int, int], ...],
+) -> Mapping[str, tuple[dict[str, Any], ...]]:
+    found: dict[str, list[dict[str, Any]]] = {}
+    for name, _, _ in files:
+        for row in _read_jsonl(Path(name)):
+            unit = str(row.get("bmUnit") or "").strip()
+            if not unit:
+                raise WindowError(f"{name}: a row without bmUnit")
+            found.setdefault(unit, []).append(row)
+    return {unit: tuple(rows) for unit, rows in found.items()}
 
 
 # --- Segments ------------------------------------------------------------------
@@ -496,6 +531,31 @@ def relief_records(
             )
         )
     return tuple(units), tuple(left_out)
+
+
+def interconnector_records(
+    links: Mapping[str, Sequence[str]],
+    leads: Mapping[str, str],
+    parents: Mapping[str, str] | None = None,
+) -> tuple[UnitRecord, ...]:
+    """PLAN §5.3: a relief side's interconnector units, by link then unit.
+
+    They offer nothing in any view (at their offered volume in a
+    sensitivity), and their flagged acceptances count in R. Each unit keeps
+    its lead party, the trader, as every other unit does.
+    """
+    units = sorted({u for link_units in links.values() for u in link_units})
+    return tuple(
+        UnitRecord(
+            bm_unit=unit,
+            lead_party=leads.get(unit, ""),
+            kind=UnitKind.INTERCONNECTOR,
+            gas_mw=0.0,
+            peaker=False,
+            parent=(parents or {}).get(unit),
+        )
+        for unit in units
+    )
 
 
 def forecast_rows(raw: Path, group: str) -> tuple[Mapping[str, Any], ...]:

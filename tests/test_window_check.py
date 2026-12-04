@@ -98,6 +98,36 @@ def _raw(tmp_path: Path) -> Path:
     # WORKED_EXAMPLES §3.2. Kemsley: PN at MEL, so headroom zero.
     _unit(raw, "T_DAMC-1", pn=0, mel=812, offer=500, accepted=224)
     _unit(raw, "T_KEMB-1", pn=50, mel=50, offer=50, accepted=None)
+    # One unit per relief-side link; IFA's is accepted at 100 MW above a zero
+    # PN for the half-hour, saved with another unit in its link's batch file.
+    links = ("BRITNED", "ELECLINK", "FRANCE", "GREENLINK", "IFA2", "NEMOLINK")
+    _write(
+        raw / "reference" / "bmunits.jsonl",
+        [{"elexonBmUnit": f"I_X{k[:3]}-1", "interconnectorId": k} for k in links],
+    )
+    batch = "2025-01-01.jsonl"
+    period = {"settlementDate": "2025-01-17", "settlementPeriod": 23}
+    _write(
+        raw / "bmrs" / "PN" / "_links" / "FRANCE-abc" / batch,
+        [
+            {**period, **_span(T0, T1, 0), "bmUnit": "I_XFRA-1"},
+            {**period, **_span(T0, T1, 0), "bmUnit": "I_XOTHER-1"},
+        ],
+    )
+    _write(
+        raw / "bmrs" / "BOALF" / "_links" / "FRANCE-abc" / batch,
+        [
+            {
+                **_span(T0, T1, 100),
+                "bmUnit": "I_XFRA-1",
+                "acceptanceNumber": 9,
+                "soFlag": True,
+                "acceptanceTime": _z(T0 - timedelta(hours=1)),
+                "amendmentFlag": "ORI",
+                "deemedBoFlag": False,
+            }
+        ],
+    )
     return raw
 
 
@@ -113,6 +143,22 @@ def test_run_check_end_to_end(tmp_path: Path) -> None:
     assert primary["near_limit_half_hours"] == len({h.start for h in HAND_VALUES})
     assert primary["boalf_flags"] == {"amendmentFlag=ORI": 1, "deemedBoFlag=False": 1}
     assert groups[1]["near_limit_half_hours"] == 1
+    links = primary["interconnectors"]
+    assert sorted(links) == ["BRITNED", "ELECLINK", "FRANCE", "NEMOLINK"]
+    assert links["FRANCE"]["units_with_acceptances"] == 1
+    hand_hours = len({h.start for h in HAND_VALUES})
+    # 100 MW for the one near-limit half-hour that the acceptance covers.
+    assert links["FRANCE"]["flagged_mwh_in_near_limit_half_hours"] == 50.0
+    assert links["BRITNED"]["flagged_mwh_in_near_limit_half_hours"] == 0.0
+    assert sum(links["BRITNED"]["unit_half_hours_by_status"].values()) == hand_hours
+    assert sorted(groups[1]["interconnectors"]) == [
+        "BRITNED",
+        "ELECLINK",
+        "FRANCE",
+        "GREENLINK",
+        "IFA2",
+        "NEMOLINK",
+    ]
     assert report["event_audit_disagreements"] == 0
     with (out / "against_hand_values.tsv").open(encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))

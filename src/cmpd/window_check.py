@@ -51,7 +51,15 @@ from cmpd.offered import (
     mel_energy_mwh,
     unit_period,
 )
-from cmpd.pull import CONFIG, OUT_DIR, AuditUnit, UnitRole, read_audit_units
+from cmpd.pull import (
+    CONFIG,
+    OUT_DIR,
+    REFERENCE_PATH,
+    AuditUnit,
+    UnitRole,
+    interconnector_units,
+    read_audit_units,
+)
 from cmpd.pull import HAND_TABLE as SEIMPPR23_TABLE
 from cmpd.relief import Action, UnitActions, accepted_mwh, forecast_count
 from cmpd.score import UnitRecords
@@ -256,6 +264,43 @@ def check_group(
     return summary, sources, described
 
 
+def check_links(
+    raw: Path,
+    links: Mapping[str, Sequence[str]],
+    starts: Sequence[datetime],
+    gate_closure: timedelta,
+) -> dict[str, object]:
+    """Records-only summary of one group's relief-side interconnectors.
+
+    Interconnectors offer nothing in any view; what matters is the flagged
+    energy their acceptances add to R, so that is what is reported, by link.
+    """
+    found: dict[str, object] = {}
+    for link, units in sorted(links.items()):
+        statuses: Counter[str] = Counter()
+        flags: Counter[str] = Counter()
+        flagged = 0.0
+        with_acceptances = 0
+        for bm_unit in units:
+            source = read_unit(raw, bm_unit)
+            flags.update(source.boalf_flags)
+            with_acceptances += bool(source.actions)
+            for start in starts:
+                row = describe(
+                    bm_unit, start, unit_records(source, start, gate_closure)
+                )
+                statuses[_reason_class(row.status)] += 1
+                flagged += row.flagged_mwh or 0.0
+        found[link] = {
+            "units": len(units),
+            "units_with_acceptances": with_acceptances,
+            "flagged_mwh_in_near_limit_half_hours": round(flagged, 3),
+            "unit_half_hours_by_status": dict(sorted(statuses.items())),
+            "boalf_flags": dict(sorted(flags.items())),
+        }
+    return found
+
+
 def _reason_class(status: str) -> str:
     """A status without its times, so reasons can be counted."""
     return status.split(" at ")[0].split(" from ")[0]
@@ -319,6 +364,8 @@ def run_check(repo_root: Path, raw: Path, out_dir: Path) -> dict[str, object]:
             starts = sorted({*starts, *(h.start for h in HAND_VALUES)})
         units = group_units(config, repo_root, group)
         summary, sources, described = check_group(raw, group, units, starts, gate)
+        links = interconnector_units(repo_root, [group], raw / REFERENCE_PATH)
+        summary["interconnectors"] = check_links(raw, links, starts, gate)
         groups.append(summary)
         all_described.extend(described)
         if group == definitions.primary.code:

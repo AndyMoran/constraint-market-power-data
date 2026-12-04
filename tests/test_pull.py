@@ -276,9 +276,18 @@ def _repo(tmp_path: Path, method_last: str) -> Path:
     return tmp_path
 
 
+LINK_UNITS = [
+    {"elexonBmUnit": f"I_X{link[:3]}-{n}", "interconnectorId": link}
+    for link in ("BRITNED", "ELECLINK", "FRANCE", "GREENLINK", "IFA2", "NEMOLINK")
+    for n in (1, 2)
+] + [{"elexonBmUnit": "I_XVIK-1", "interconnectorId": "VIKINGLINK"}]
+
+
 def _empty(calls: list[str]) -> Transport:
     def send(url: str, timeout_s: float) -> Response:
         calls.append(url)
+        if "/reference/bmunits" in url:
+            return Response(200, json.dumps({"data": LINK_UNITS}).encode())
         if "bmrs" in url:
             return Response(200, json.dumps({"data": []}).encode())
         body = {"success": True, "result": {"fields": [], "records": []}}
@@ -302,7 +311,12 @@ def test_main_relief_side_states_its_scope_and_pulls(tmp_path: Path) -> None:
     )
     lines = out.getvalue().splitlines()
     assert lines[0].startswith("method_development 2024-11-06 to 2024-11-06: ")
-    assert lines[1].startswith(f"fetched {len(calls)}, already saved 0")
+    assert "12 interconnector units on 6 links (BRITNED, ELECLINK, FRANCE, " in lines[0]
+    # The BM unit list is fetched first, on its own.
+    assert "/reference/bmunits" in calls[0]
+    assert lines[1].startswith(f"fetched {len(calls) - 1}, already saved 1;")
+    assert not any("I_XVIK" in c for c in calls)
+    assert sum("I_XFRA-1&bmUnit=I_XFRA-2" in c for c in calls) == 4
     assert (repo / OUT_DIR / REFERENCE_PATH).exists()
 
 
@@ -317,3 +331,18 @@ def test_main_relief_side_refuses_the_baseline_before_the_freeze(
             transport=_empty([]),
             out=io.StringIO(),
         )
+
+
+def test_plan_relief_jobs_fetch_each_link_in_batches() -> None:
+    units = tuple(f"I_IFD-{i:03d}" for i in range(60))
+    jobs = plan_relief_jobs(
+        date(2024, 11, 6), date(2024, 12, 31), GROUPS, [], {"FRANCE": units}
+    )
+    linked = [j for j in jobs if "_links" in j.path.parts]
+    # Two batches (50 and 10), two months, four datasets.
+    assert len(linked) == 2 * 2 * 4
+    first = linked[0]
+    assert isinstance(first.request, BmrsRows)
+    assert first.request.bm_units == units[:50]
+    assert first.path.parts[:3] == ("bmrs", "BOD", "_links")
+    assert first.path.parts[3].startswith("FRANCE-")

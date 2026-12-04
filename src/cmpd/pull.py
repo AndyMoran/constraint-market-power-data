@@ -36,7 +36,7 @@ import json
 import logging
 import sys
 import time
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import Enum
@@ -69,6 +69,16 @@ from cmpd.access import (
     urllib_transport,
 )
 from cmpd.definitions import read_definitions
+from cmpd.interconnectors import (
+    BATCH_FOLDER,
+    LINKS_PATH,
+    SIDES_PATH,
+    batch_name,
+    batches,
+    link_units,
+    read_links,
+    relief_links,
+)
 from cmpd.unit_assignment import Side, read_hand_table, read_settings
 
 LOGGER = logging.getLogger(__name__)
@@ -246,8 +256,28 @@ def relief_side_units(
     return tuple(sorted(found))
 
 
+def interconnector_units(
+    repo_root: Path, groups: Sequence[str], reference: Path
+) -> dict[str, tuple[str, ...]]:
+    """Each relief-side interconnector's BM units, across the groups."""
+    links = read_links(repo_root / LINKS_PATH)
+    ids = sorted(
+        {i for g in groups for i in relief_links(links, repo_root / SIDES_PATH, g)}
+    )
+    rows = [
+        json.loads(line)
+        for line in reference.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    return link_units(rows, ids)
+
+
 def plan_relief_jobs(
-    first: date, last: date, groups: Sequence[str], units: Sequence[str]
+    first: date,
+    last: date,
+    groups: Sequence[str],
+    units: Sequence[str],
+    links: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[Job, ...]:
     """Every request for one window's relief-side records, in a fixed order.
 
@@ -256,6 +286,10 @@ def plan_relief_jobs(
     MDB run from 25 June 2026 to the window's last day, for adoption dates,
     and only when the window reaches that date. BMRS's BM unit list is
     saved once: it gives lead parties as of the day it is fetched.
+
+    `links` maps each relief-side interconnector to its BM units. A link's
+    units are fetched together, in batches, under `bmrs/<dataset>/_links/`;
+    the loader splits the rows by `bmUnit` (PLAN v2.1.24).
     """
     if list(units) != sorted(set(units)):
         raise ValueError("units must be sorted and distinct")
@@ -267,6 +301,14 @@ def plan_relief_jobs(
                 request = BmrsRows(schema, (unit,), start, end)
                 path = Path("bmrs") / schema.name / unit / f"{start}.jsonl"
                 jobs.append(Job(path, request))
+    for schema in UNIT_DATASETS:
+        for link, link_units_ in sorted((links or {}).items()):
+            for batch in batches(link_units_):
+                folder = Path("bmrs") / schema.name / BATCH_FOLDER
+                for start, end in spans:
+                    request = BmrsRows(schema, batch, start, end)
+                    path = folder / batch_name(link, batch) / f"{start}.jsonl"
+                    jobs.append(Job(path, request))
     if last >= DECLARATIONS_FIRST:
         for schema in DECLARATION_DATASETS:
             for unit in units:
@@ -411,13 +453,18 @@ def _pull_relief_side(
     definitions = read_definitions(config)
     groups = (definitions.primary.code, definitions.negative_control.code)
     units = relief_side_units(config, repo_root, groups)
-    jobs = plan_relief_jobs(window.first, window.last, groups, units)
+    folder = OUT_DIR if name == "method_development" else RAW_ROOT / name
+    # The BM unit list carries no values; it comes first because it names
+    # each interconnector's units.
+    run([Job(REFERENCE_PATH, BmrsUnits())], policy, repo_root / folder, transport)
+    links = interconnector_units(repo_root, groups, repo_root / folder / REFERENCE_PATH)
+    jobs = plan_relief_jobs(window.first, window.last, groups, units, links)
     print(
         f"{name} {window.first} to {window.last}: {len(units)} units, "
-        f"{len(jobs)} requests",
+        f"{sum(len(u) for u in links.values())} interconnector units on "
+        f"{len(links)} links ({', '.join(links) or 'none'}), {len(jobs)} requests",
         file=out,
     )
-    folder = OUT_DIR if name == "method_development" else RAW_ROOT / name
     summary = run(jobs, policy, repo_root / folder, transport)
     print(
         f"fetched {summary.fetched}, already saved {summary.skipped}; "

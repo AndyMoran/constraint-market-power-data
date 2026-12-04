@@ -1,0 +1,11 @@
+interconnector_id,link,landing_substation,note
+FRANCE,IFA,SELLINDGE A,IFA's GB converter station is at Sellindge in Kent
+ELECLINK,ElecLink,SELLINDGE B,ElecLink's GB converter station is at Folkestone and connects at Sellindge
+NEMOLINK,Nemo Link,RICHBOROUGH,Nemo's GB converter station is at Richborough in Kent
+BRITNED,BritNed,GRAIN,BritNed's GB converter station is on the Isle of Grain
+IFA2,IFA2,CHILLING,IFA2's GB converter station is at Daedalus near Fareham and connects at Chilling
+GREENLINK,Greenlink,PEMBROKE,Greenlink's GB converter station is at Pembroke
+VIKINGLINK,Viking Link,BICKER FEN,Viking Link's GB converter station is at Bicker Fen in Lincolnshire
+NSL,North Sea Link,BLYTH,North Sea Link's GB converter station is at Blyth
+EWIC,East West Interconnector,CONNAHS QUAY,EWIC's GB converter station is at Shotton and connects at Connah's Quay
+MOYLE,Moyle,AUCHENCROSH,Moyle lands at Auchencrosh in Ayrshire; off the diagram so on neither relief side

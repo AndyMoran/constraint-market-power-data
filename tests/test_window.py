@@ -33,6 +33,7 @@ from cmpd.window import (
     build_records,
     declarations_from,
     forecast_rows,
+    interconnector_records,
     lead_parties,
     load_window,
     mdo_notices,
@@ -45,6 +46,7 @@ from cmpd.window import (
     unit_kind,
     unit_parents,
     unit_records,
+    unit_rows,
 )
 
 GATE = timedelta(hours=1)
@@ -611,3 +613,40 @@ def test_committed_parent_table_reads() -> None:
     )
     assert parents["THURROCK POWER LIMITED"] == parents["THURROCK STORAGE LIMITED"]
     assert parents["Medway Power Ltd"] == parents["SSEPG (Operations) Ltd"]
+
+
+def test_unit_rows_pick_a_link_unit_out_of_its_batch(tmp_path: Path) -> None:
+    rows = [
+        {"bmUnit": "I_A-1", "n": 1},
+        {"bmUnit": "I_B-1", "n": 2},
+        {"bmUnit": "I_A-1", "n": 3},
+    ]
+    _write(tmp_path, "PN", "_links/FRANCE-x", rows[:2])
+    _write(tmp_path, "PN", "_links/FRANCE-x", rows[2:], "2025-02-01.jsonl")
+    assert [r["n"] for r in unit_rows(tmp_path, "PN", "I_A-1")] == [1, 3]
+    assert [r["n"] for r in unit_rows(tmp_path, "PN", "I_B-1")] == [2]
+    assert unit_rows(tmp_path, "PN", "I_C-1") == []
+    assert unit_rows(tmp_path, "BOD", "I_A-1") == []
+    # A file saved later is read: the split follows the files on disk.
+    _write(tmp_path, "PN", "_links/FRANCE-y", [{"bmUnit": "I_C-1", "n": 4}])
+    assert [r["n"] for r in unit_rows(tmp_path, "PN", "I_C-1")] == [4]
+
+
+def test_unit_rows_refuse_a_batch_row_without_a_unit(tmp_path: Path) -> None:
+    _write(tmp_path, "PN", "_links/NSL-x", [{"n": 1}])
+    with pytest.raises(WindowError, match="without bmUnit"):
+        unit_rows(tmp_path, "PN", "I_A-1")
+
+
+def test_interconnector_records_offer_nothing_and_keep_their_trader() -> None:
+    records = interconnector_records(
+        {"FRANCE": ("I_IFD-B", "I_IFD-A"), "NEMOLINK": ("I_IND-A",)},
+        {"I_IFD-A": "Trader A"},
+        {"I_IFD-A": "Parent A"},
+    )
+    assert [r.bm_unit for r in records] == ["I_IFD-A", "I_IFD-B", "I_IND-A"]
+    assert {r.kind for r in records} == {UnitKind.INTERCONNECTOR}
+    assert records[0].lead_party == "Trader A"
+    assert records[0].parent == "Parent A"
+    assert records[1].lead_party == ""
+    assert all(r.gas_mw == 0.0 and not r.peaker for r in records)
