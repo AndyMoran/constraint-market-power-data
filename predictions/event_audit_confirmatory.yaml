@@ -1,0 +1,172 @@
+# Second prediction for the event audit: confirmatory window
+# (PLAN §5.7 step 8). Winter 2026-27, 6 Nov 2026 to 31 Mar 2027, SEIMPPR23.
+# Committed as predictions/event_audit_confirmatory.yaml; frozen with the rest (§8).
+# Numbers drafted with Claude and accepted by Andy Moran, 4 Dec 2026. Nothing here
+# is an observed rate for the confirmatory window.
+#
+# WHAT IS DIFFERENT FROM THE FIRST PREDICTION
+# The first prediction was blind to a past window. This one is blind to a
+# window that is running now. The method window's results (WORKED_EXAMPLES.md)
+# may be used: that is what step 8 is for. Between the windows came GC0166,
+# fleet growth and new service terms (PLAN §9), so each lesson's `why` says
+# whether it should carry over.
+#
+# INFORMATION RULE
+# - Allowed: any source in PLAN §6's seen lists, whatever its date; the
+#   method window's results; general knowledge stated in a `why`.
+# - Allowed with a cut: dispatch-realisation's PN, BOALF and MDO pulls, up to
+#   5 Nov 2026 only.
+# - Not allowed: any value from 6 Nov 2026 on, for SEIMPPR23 or for these units.
+#   That includes dispatch-realisation's pulls for 6-16 Nov 2026, which were
+#   seen but must not inform this sheet.
+# - Seen by accident, 4 Dec 2026: energycount.co.uk's Sheaf page, with
+#   status "not yet running in full". It is logged in PLAN §6. The scenarios
+#   rest on the REMIT notice of Sep 2026 that the page cites, not on that status.
+#
+# MEANING OF THE NUMBERS
+# As in the first prediction: elicited values, central = one coherent central
+# scenario (about the median count, not the mean), 90% subjective interval
+# on the derived counts. Low and high stages are about the 20th and 80th
+# percentiles of each stage, so that the derived counts span 90%.
+#
+# RULES NOW IN FORCE (fixed in step 7, before this sheet)
+# - The latest acceptance sets the gas unit's level (BSC). The covering run
+#   is a labelled sensitivity.
+# - A (t, p) with gas energy in t below 0.5 MWh is reported apart, not an event.
+# - Unknown inputs give "cannot be tested", never zero.
+# - E4 uses MDO in this window, a different test from the method window's
+#   MEL x 0.5 h. It is not compared directly (PLAN §5.7).
+
+prediction:
+  window: confirmatory
+  group: SEIMPPR23
+  written_by: Andy Moran
+  written_on: "2026-12-04"
+  config_commit: bda17fa           # main after patch 0032 (PLAN v2.1.19)
+  interval: 0.90
+  interval_type: elicited_subjective
+  information_rule: "PLAN §6 seen sources, any date; method-window results; dispatch-realisation pulls to 5 Nov 2026 only; no value from 6 Nov 2026 on"
+
+  facts:
+    half_hours_in_window: 7006     # 146 days x 48, less 2 for the spring change (28 Mar 2027)
+    half_hours_with_forecast_rows: 6862   # ASSUMED: 7,006 less the 144 half-hours of 11-13 Nov 2026,
+                                          # which have no rows (rows-per-day count, seen 30 Nov 2026).
+                                          # Days after 28 Nov 2026 assumed complete. Method window: 92.19%.
+    gas_units_on_relief_side: 12   # Gate 0 hand table, side "inside" (13 with Enfield)
+    batteries_on_relief_side: 20   # PLAN rule; 1,321 MW by BMRS generation capacity
+    batteries_operating_before_window: 6   # PN other than zero on 73-134 days, 25 Jun-5 Nov 2026
+                                           # (fleet_activity.py, 3 Dec 2026): E_BRETB-2, E_CONTB-1,
+                                           # E_BROAB-1, E_CLAYB-1, E_CLAYB-2, T_KEMB-1. All <= 52 MW.
+                                           # The other 14 are outside that pull, so unknown, not idle.
+    sheaf_t_sandb_1: "249 MW. REMIT notice, Sep 2026 (via energycount.co.uk, read 4 Dec 2026): commissioning from Oct 2026, full capacity expected late Nov 2026"
+    gas_energy_per_event_mwh: {q25: 85, median: 149, q75: 240}   # method window, 154 events
+    events_one_battery_could_cover_by_size:   # share of method-window events with gas energy
+      mw_50: 0.11                             # at or below the battery's MW x 0.5 h, less 0.5 MWh
+      mw_249: 0.44
+
+  scenarios:
+    low_event:
+      fleet: "Sheaf commissioning slips; it rarely offers this winter. Largest offering battery about 52 MW."
+      near_limit_share:
+        value: 0.02
+        why: "Method window 0.031. A milder winter or higher limits. Below the method window, not far below: one winter is weak evidence of the rate."
+      gas_acceptance_share:
+        value: 0.4
+        why: "Method window measured only gas acceptance x passed-over battery (0.37). Split here as gas 0.40 x battery 0.55 = 0.22, a quieter winter with fewer flagged gas calls."
+      gas_units_per_qualifying_period:
+        value: 1.6
+        why: "Method window 2.11. Fewer units called together in a mild winter."
+      passed_over_battery_share:
+        value: 0.55
+        why: "Six batteries confirmed running before the window, against eight passed over in the method window; at least one idle offering battery is likely in most qualifying half-hours."
+      headline_chain:
+        E2_ruled_out: 0.38
+        cheaper_given_E2: 0.50
+        big_enough_given_cheaper: 0.03
+        pooled_big_enough_given_cheaper: 0.05
+        why: "Big enough is conditional: among events with E2 ruled out and at least one passed-over battery cheaper than gas, the share where one of those cheaper batteries also rules out E3 and E4 (headroom and declared energy at least the gas energy in t). Being idle, offering and cheaper are already in the earlier links. Without Sheaf the largest battery offers about 26 MWh in t against a median gas call of 149 MWh. In the method window this conditional share was about 0.02: 1 headline event. Judgment, not derived."
+    central:
+      fleet: "Sheaf offering from about December, for most of the window."
+      near_limit_share:
+        value: 0.035
+        why: "Close to the method window's 0.031. No seen source says this winter or SEIMPPR23's limits differ; the old central of 0.10 was three times too high."
+      gas_acceptance_share:
+        value: 0.55
+        why: "Split of the method window's 0.37 product: gas 0.55 x battery 0.70 = 0.385, a little above it because more batteries are offering."
+      gas_units_per_qualifying_period:
+        value: 2.1
+        why: "Method window 2.11. Set by how NESO runs the relief-side CCGTs, which nothing seen says has changed."
+      passed_over_battery_share:
+        value: 0.7
+        why: "More batteries offering than in 2024-25 (Brentwood 2 new, Sheaf commissioning), so an idle offering battery is more likely in a qualifying half-hour."
+      headline_chain:
+        E2_ruled_out: 0.48
+        cheaper_given_E2: 0.65
+        big_enough_given_cheaper: 0.10
+        pooled_big_enough_given_cheaper: 0.15
+        why: "E2 equals tests.E2 central. Cheaper: a little below E1's 0.70. Big enough is conditional: among events with E2 ruled out and a cheaper passed-over battery, the share where one cheaper battery also has headroom and declared energy at least the gas energy in t. Idle, offering and cheaper are already counted. It rises from the method window's 0.02 because Sheaf, when it is among the cheaper batteries, is large enough for many gas calls. Sheaf's size could cover 44% of method-window gas calls, but that is a ceiling on a different denominator, not support for 0.10. Judgment. Pooled lets the cheaper batteries add their headroom together."
+    high_event:
+      fleet: "Sheaf offering at full 249 MW from late November."
+      near_limit_share:
+        value: 0.08
+        why: "A cold winter with sustained peaks, about 2.5 times the method window. Moves with the next two stages."
+      gas_acceptance_share:
+        value: 0.7
+        why: "Most near-limit half-hours get a flagged gas call in a tight winter."
+      gas_units_per_qualifying_period:
+        value: 2.8
+        why: "Several relief-side CCGTs called together in stressed peaks. Bound: 12 gas units."
+      passed_over_battery_share:
+        value: 0.85
+        why: "Sheaf and up to 13 other batteries offering; an idle one in almost every qualifying half-hour."
+      headline_chain:
+        E2_ruled_out: 0.58
+        cheaper_given_E2: 0.80
+        big_enough_given_cheaper: 0.25
+        pooled_big_enough_given_cheaper: 0.35
+        why: "Big enough is conditional, as in the central scenario: among events with E2 ruled out and a cheaper passed-over battery, the share where one cheaper battery also has enough headroom and declared energy. Sheaf offers at full size from late November and is often among the cheaper batteries. The 44% size figure is a ceiling on a different denominator, not support for 0.25. Judgment. Pooled lets the cheaper batteries add their headroom together."
+
+  tests:
+    E1_price:
+      ruled_out: {central: 0.70, low: 0.50, high: 0.85}
+      cannot_be_tested: 0.03
+      why: "Method window 0.69 (the old central of 0.45 was too low). More batteries offering gives more chances that one undercuts gas. Cannot be tested 0.03 as in the method window (no accepted-price row)."
+    E2_already_committed:
+      ruled_out: {central: 0.48, low: 0.35, high: 0.60}
+      cannot_be_tested: 0.38
+      why: "Method window 0.49 ruled out and 0.39 cannot be tested, because the gas units publish no MNZT. That is a publication habit that nothing seen says has changed, so the untestable share carries over."
+    E3_battery_power:
+      ruled_out: {central: 0.15, low: 0.06, high: 0.30}
+      cannot_be_tested: 0.01
+      why: "Method window 0.08, with no relief-side battery above about 51 MW. Rebuilt from the fleet: about 0.11 by size without Sheaf, up to 0.44 with it, less for price and charge. Central assumes Sheaf offers for most of the window. MEL was known at every instant in the method window, so cannot be tested stays near zero."
+    E4_battery_energy:
+      ruled_out: {central: 0.35, low: 0.20, high: 0.60}
+      cannot_be_tested: 0.02
+      why: "New test: MDO at gate closure for batteries that declare it, MEL x 0.5 h before a battery's adoption date (PLAN §5.3). MDO is energy over the whole discharge, not one half-hour, so it exceeds headroom: a 50 MW, 2-hour battery may declare about 100 MWh, enough for about 29% of method-window gas calls; Sheaf (373.5 MWh reported) for nearly all. Declarations are unverified and may be overstated (PLAN row 2a)."
+    E5_contracts: {cannot_be_tested: 1.0}
+    E6_location: {cannot_be_tested: 1.0}
+    E7_voltage_inertia:
+      cannot_be_tested: 1.0
+      share_of_events_on_marked_days:
+        central: 0.85
+        low: 0.70
+        high: 0.95
+        why: "Method window 0.90: GB-wide inertia or voltage costs are above zero on most winter days. The old 0.01-0.12 was wrong."
+    E8_neso_reason: {cannot_be_tested: 1.0}
+
+  subsets:
+    peaker_p:
+      central: 0.01
+      low: 0.0
+      high: 0.05
+      why: "Method window 0 of 154. Peakers start rarely; a few events if the winter is tight. Computed, never published (§10)."
+    enfield_p:
+      central: 0.02
+      low: 0.0
+      high: 0.08
+      why: "Method window 2 of 154. Enfield was held on during a shutdown ramp; such cases are occasional."
+    gas_energy_below_tolerance_reported_apart:
+      central: 0.02
+      low: 0.005
+      high: 0.05
+      why: "Share of (t, p) pairs reported apart, relative to events. Method window 3 beside 154."
