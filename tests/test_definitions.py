@@ -63,6 +63,7 @@ def test_bootstrap_settings_match_the_plan() -> None:
 def test_known_answer_settings_match_the_plan() -> None:
     settings = read_known_answer(CONFIG)
     assert (settings.runs, settings.seed) == (100, 20261205)
+    assert settings.pass_band == Fraction(2, 100)
 
 
 def test_definitions_name_the_plan_version() -> None:
@@ -140,6 +141,8 @@ def test_a_config_that_is_not_a_mapping_is_refused() -> None:
         ("seed", None),
         ("seed", 1.5),
         ("streams", "one_stream_for_every_run"),
+        ("pass_band", 0),
+        ("pass_band", None),
     ],
 )
 def test_a_broken_known_answer_setting_is_refused(key: str, value: object) -> None:

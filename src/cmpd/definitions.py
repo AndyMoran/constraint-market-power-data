@@ -60,6 +60,7 @@ class KnownAnswer:
 
     runs: int
     seed: int
+    pass_band: Fraction
 
 
 @dataclass(frozen=True)
@@ -303,6 +304,7 @@ def parse_known_answer(loaded: object) -> KnownAnswer:
     return KnownAnswer(
         runs=_whole(raw, "runs", "known_answer", 1),
         seed=_whole(raw, "seed", "known_answer", 0),
+        pass_band=_share(raw, "pass_band", "known_answer"),
     )
 
 

@@ -150,6 +150,7 @@ known_answer:
   runs: 100
   seed: 20261205
   streams: seed_sequence_child_i_for_run_i
+  pass_band: 0.02                           # ±2 percentage points, where §7 gives a band
 
 # The event audit (PLAN §5.7), fixed at §5.7 step 4 before any value in the
 # method-development window is read. Changed after commit only by a logged
