@@ -251,6 +251,40 @@ def parse_definitions(loaded: object) -> Definitions:
     )
 
 
+COMPLEMENTARY_RULE = "withhold_any_cell_recoverable_from_a_published_total"
+
+
+@dataclass(frozen=True)
+class DisclosureRules:
+    """PLAN §10's thresholds for Part 2's public results."""
+
+    min_gas_portfolios: int
+    min_peaker_portfolios: int
+    joint_extra_gas_portfolios: int
+
+
+def parse_disclosure(loaded: object) -> DisclosureRules:
+    """Check a loaded config's definitions.disclosure block (PLAN §10)."""
+    if not isinstance(loaded, dict):
+        raise DefinitionsError("config is not a mapping")
+    raw = _block(_block(loaded, "definitions", "config"), "disclosure", "definitions")
+    if raw.get("complementary") != COMPLEMENTARY_RULE:
+        raise DefinitionsError(
+            f"disclosure.complementary: {raw.get('complementary')!r}"
+        )
+    where = "definitions.disclosure"
+    return DisclosureRules(
+        min_gas_portfolios=_whole(raw, "min_gas_portfolios", where, 1),
+        min_peaker_portfolios=_whole(raw, "min_peaker_portfolios", where, 1),
+        joint_extra_gas_portfolios=_whole(raw, "joint_extra_gas_portfolios", where, 0),
+    )
+
+
+def read_disclosure(config_path: Path) -> DisclosureRules:
+    """Read and check the definitions.disclosure block of the config file."""
+    return parse_disclosure(yaml.safe_load(config_path.read_text(encoding="utf-8")))
+
+
 def read_definitions(config_path: Path) -> Definitions:
     """Read and check the definitions block of the config file."""
     return parse_definitions(yaml.safe_load(config_path.read_text(encoding="utf-8")))

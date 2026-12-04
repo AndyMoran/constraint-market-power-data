@@ -132,6 +132,12 @@ definitions:
       sensitivity_block_days: 7             # circular blocks; SeedSequence stream 1
     enfield_runs: [inside, outside]         # a SEIMPPR23 result holds only if it holds in both (§8)
 
+  disclosure:                               # §10, public results by group and view
+    min_gas_portfolios: 3                   # a group result
+    min_peaker_portfolios: 3                # the peaker slice, whatever the gas count
+    joint_extra_gas_portfolios: 2           # k jointly pivotal needs k + 2 gas portfolios
+    complementary: withhold_any_cell_recoverable_from_a_published_total
+
   adoption:                                 # §5.6
     adoption_date: first_non_default_mdo_or_mdb_submission  # M4a
     v1_energy_before_adoption: mel_times_half_hour          # R25
