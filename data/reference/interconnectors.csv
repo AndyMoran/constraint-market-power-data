@@ -1,11 +1,11 @@
 interconnector_id,link,landing_substation,note
-FRANCE,IFA,SELLINDGE A,IFA's GB converter station is at Sellindge in Kent
-ELECLINK,ElecLink,SELLINDGE B,ElecLink's GB converter station is at Folkestone and connects at Sellindge
-NEMOLINK,Nemo Link,RICHBOROUGH,Nemo's GB converter station is at Richborough in Kent
-BRITNED,BritNed,GRAIN,BritNed's GB converter station is on the Isle of Grain
-IFA2,IFA2,CHILLING,IFA2's GB converter station is at Daedalus near Fareham and connects at Chilling
-GREENLINK,Greenlink,PEMBROKE,Greenlink's GB converter station is at Pembroke
-VIKINGLINK,Viking Link,BICKER FEN,Viking Link's GB converter station is at Bicker Fen in Lincolnshire
-NSL,North Sea Link,BLYTH,North Sea Link's GB converter station is at Blyth
-EWIC,East West Interconnector,CONNAHS QUAY,EWIC's GB converter station is at Shotton and connects at Connah's Quay
-MOYLE,Moyle,AUCHENCROSH,Moyle lands at Auchencrosh in Ayrshire; off the diagram so on neither relief side
+FRANCE,IFA,SELLINDGE A,NESO Interconnector Register (4 Dec 2026): IFA Interconnector at Sellindge 400kV Substation
+ELECLINK,ElecLink,SELLINDGE B,NESO Interconnector Register (4 Dec 2026): ElecLink at Sellindge 400kV Substation
+NEMOLINK,Nemo Link,RICHBOROUGH,NESO Interconnector Register (4 Dec 2026): Nemo Link at Richborough 400kV
+BRITNED,BritNed,GRAIN,NESO Interconnector Register (4 Dec 2026): Britned at Grain 400kV Substation
+IFA2,IFA2,CHILLING,NESO Interconnector Register (4 Dec 2026): IFA2 Interconnector at Chilling 400kV Substation
+GREENLINK,Greenlink,PEMBROKE,NESO Interconnector Register (4 Dec 2026): Greenlink at Pembroke 400kV Substation
+VIKINGLINK,Viking Link,BICKER FEN,NESO Interconnector Register (4 Dec 2026): Viking Link at Bicker Fen 400kV Substation
+NSL,North Sea Link,BLYTH,NESO Interconnector Register (4 Dec 2026): NS Link at Blyth GSP
+EWIC,East West Interconnector,CONNAHS QUAY,"NESO Interconnector Register (4 Dec 2026): East West Interconnector at Deeside 400kV Substation; Deeside is not on the diagram, and Connah's Quay beside it is outside both relief sides"
+MOYLE,Moyle,AUCHENCROSH,NESO Interconnector Register (4 Dec 2026): Moyle at Auchencrosh 275kV; off the diagram so on neither relief side

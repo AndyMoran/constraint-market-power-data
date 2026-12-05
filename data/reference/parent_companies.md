@@ -23,13 +23,13 @@
 - Indian Queens is operated by Triton Power, a joint venture of SSE Thermal and Equinor.
 - VPI Power Ltd: VPI Holding's 2025 group statement lists no other relief-side lead party ([registry](https://modern-slavery-statement-registry.service.gov.uk/statement-summary/C6qui2qi/2025/group)).
 - Whitetower Energy (Croydon, Derby, Exeter): bought by Rockland Capital in 2019 (GEM wiki, citing Rockland). No other Rockland lead party found.
-- Sutton Bridge Power Generation: its controlling shareholder changed twice in 2025 (Companies House PSC). No merge.
+- Sutton Bridge Power Generation (company 02586357): no merge with Severn in either window. Its Companies House PSC record, read on 5 December 2026, names Sutton Bridge Power Generation Holdings Limited (16542332) from 9 September 2025, whose own PSC record names GB Distributed Power Limited from 18 August 2025, both at an address in Bristol ([PSC](https://find-and-update.company-information.service.gov.uk/company/02586357/persons-with-significant-control), [holding company PSC](https://find-and-update.company-information.service.gov.uk/company/16542332/persons-with-significant-control)). The two earlier controlling companies, until 9 September 2025, gave Severn Power Station as their address, which fits common control with Severn before then; that is before the baseline window opened on 6 November 2025. No other relief-side lead party under GB Distributed Power was searched for.
 - Clay Tye and Contego (Tesla is lead party): FRV and Harmony Energy, with no gas. Richborough and Sheaf: Pacific Green developed both, with no gas.
 - Hirwaun (Drax) was commissioned in May 2026, and Millbrook is still commissioning, so neither is in the baseline window.
 
 ## Still open
 
-- **Severn and Sutton Bridge (needs your check).** Calon Energy owned Severn until Centrica completed its purchase on 7 May 2026 ([Centrica](https://www.centrica.com/media-centre/news/2026/centrica-completes-acquisition-of-850mw-severn-power-station/)), so the table gives Severn Power Limited parent Calon, grade A, through 6 May 2026. Calon also owned Sutton Bridge before its 2020 administration. If Calon still controlled Sutton Bridge Power Generation in the baseline window (6 Nov 2025 to 31 Mar 2026), the two gas portfolios merge there. Its Companies House PSC record (company 02586357) shows two changes in 2025, and I could not read it today. Until it is read, Sutton Bridge stays its own portfolio (grade C).
+- Severn and Sutton Bridge: settled on 5 December 2026 (see above). Severn Power Limited keeps parent Calon, grade A, through 6 May 2026, alone among relief-side lead parties.
 
 - Uniper, EP UK Investments (EPH), UK Power Reserve (Sembcorp), Conrad Energy and Peak Gen: no second relief-side lead party under the same parent found yet. A Companies House PSC pass on each gas lead party would confirm this.
 - Evidence dates: each row covers both windows unless a source shows a change. The baseline window opened on 6 November 2025.
