@@ -6,7 +6,7 @@
 # lifts nothing. Frozen or not, the confirmatory window's days are refused
 # until the day after its last day.
 freeze:
-  frozen: false
+  frozen: true                              # 5 December 2026, PLAN v2.1.25
   tag: v1.0-freeze
 
 # The plan's windows (PLAN §6), first and last days inclusive, UK local dates.

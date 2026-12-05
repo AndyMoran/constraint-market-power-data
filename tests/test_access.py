@@ -256,14 +256,16 @@ def test_malformed_freeze_block_raises(tmp_path: Path, text: str) -> None:
         read_freeze_state(path, tmp_path, _git_listing([]))
 
 
-def test_repository_config_is_not_frozen() -> None:
+def test_repository_config_is_frozen() -> None:
+    """PLAN §8 item 6: frozen on 5 December 2026; the guard also needs the tag."""
     root = Path(__file__).resolve().parents[1]
     state = read_freeze_state(
         root / "config" / "preregistration.yaml",
         root,
         _git_listing([]),
     )
-    assert state.config_frozen is False
+    assert state.config_frozen is True
+    assert not state.is_frozen
 
 
 # --- Fetching ------------------------------------------------------------------
@@ -538,12 +540,12 @@ def test_malformed_window_config_raises(tmp_path: Path, extra: str) -> None:
 
 
 def test_repository_config_matches_the_plan() -> None:
-    """The config's windows are PLAN §6's; only the method window is open."""
+    """The config's windows are PLAN §6's; the method window is still enabled."""
     root = Path(__file__).resolve().parents[1]
     policy = read_policy(
         root / "config" / "preregistration.yaml", root, _git_listing([])
     )
-    assert not policy.freeze.config_frozen
+    assert policy.freeze.config_frozen
     assert policy.method_window == WINTER_2024
     config = (root / "config" / "preregistration.yaml").read_text(encoding="utf-8")
     for day in ("2025-11-06", "2026-03-31", "2026-06-25", "2026-11-05", "2027-03-31"):
