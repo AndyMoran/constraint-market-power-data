@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import io
 import json
 import shutil
@@ -67,6 +68,11 @@ KEMSLEY = AuditUnit("T_KEMB-1", UnitRole.BATTERY, "inside")
         ("Wind Offshore", UnitRole.OTHER),
         ("Oil & AGT", UnitRole.OTHER),
         ("Biomass", UnitRole.OTHER),
+        ("Batteries", UnitRole.BATTERY),
+        ("Stored Energy", UnitRole.BATTERY),
+        ("Thermal", UnitRole.OTHER),
+        ("Demand;Hydrogen", UnitRole.OTHER),
+        ("Nuclear", UnitRole.OTHER),
     ],
 )
 def test_classify_reads_the_register_plant_type(
@@ -346,3 +352,21 @@ def test_plan_relief_jobs_fetch_each_link_in_batches() -> None:
     assert first.request.bm_units == units[:50]
     assert first.path.parts[:3] == ("bmrs", "BOD", "_links")
     assert first.path.parts[3].startswith("FRANCE-")
+
+
+def test_flowsth_hand_table_carries_register_plant_types() -> None:
+    """PLAN v2.1.24: every FLOWSTH relief-side or unassigned unit has a type
+    column, filled from the register entries Gate 0 linked (F)."""
+    path = ROOT / "data" / "reference" / "bmu_hand_table_flowsth.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = {r["bmu_id"]: r for r in csv.DictReader(handle)}
+    wanted = [r for r in rows.values() if r["flowsth_side"] in {"south", "unassigned"}]
+    assert len(wanted) == 196
+    assert all(r["plant_type_source"] for r in wanted)
+    roles = {u: classify(r["register_plant_type"]) for u, r in rows.items()}
+    assert roles["T_PEMB-11"] is UnitRole.GAS
+    assert roles["T_HOWCO-5"] is UnitRole.OTHER
+    assert roles["T_SUTBS-1"] is UnitRole.UNTYPED
+    assert roles["T_TEBWS-1"] is UnitRole.UNTYPED
+    assert roles["E_BROFB-1"] is UnitRole.BATTERY
+    assert roles["E_DOLLB-1"] is UnitRole.BATTERY

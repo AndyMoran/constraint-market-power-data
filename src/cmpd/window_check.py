@@ -62,7 +62,7 @@ from cmpd.pull import (
 )
 from cmpd.pull import HAND_TABLE as SEIMPPR23_TABLE
 from cmpd.relief import Action, UnitActions, accepted_mwh, forecast_count
-from cmpd.score import UnitRecords
+from cmpd.score import UnitRecords, left_out
 from cmpd.unit_assignment import Side, read_hand_table, read_settings
 from cmpd.window import UnitSource, read_unit, unit_records
 
@@ -297,9 +297,12 @@ def check_links(
             flags.update(source.boalf_flags)
             with_acceptances += bool(source.actions)
             for start in starts:
-                row = describe(
-                    bm_unit, start, unit_records(source, start, gate_closure)
-                )
+                records = unit_records(source, start, gate_closure)
+                reason = left_out(UnitKind.INTERCONNECTOR, records)
+                if reason is not None:
+                    statuses[reason] += 1
+                    continue
+                row = describe(bm_unit, start, records)
                 statuses[_reason_class(row.status)] += 1
                 flagged += row.flagged_mwh or 0.0
         found[link] = {

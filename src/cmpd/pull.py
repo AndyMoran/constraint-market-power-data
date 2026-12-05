@@ -122,17 +122,19 @@ def classify(register_plant_type: str) -> UnitRole:
     """PLAN §5.7: a battery's entry lists storage and no gas; both is mixed.
 
     Gas means the entry names CCGT, OCGT or gas; storage means it names
-    energy storage or ESS. An empty entry or "?" has no plant type. Units are
-    never classified by name (PIPELINE_RULES §9).
+    energy storage, stored energy, batteries or ESS (the embedded capacity
+    registers write "Batteries" and "Stored Energy", PLAN v2.1.24). An empty
+    entry or "?" has no plant type. Units are never classified by name
+    (PIPELINE_RULES §9).
     """
     text = register_plant_type.strip()
     if text in {"", "?"}:
         return UnitRole.UNTYPED
     lowered = text.lower()
     gas = any(t in lowered for t in ("ccgt", "ocgt", "gas"))
-    storage = "energy storage" in lowered or any(
-        part.strip() == "ess" for part in lowered.split(";")
-    )
+    storage = any(
+        t in lowered for t in ("energy storage", "stored energy", "batter")
+    ) or any(part.strip() == "ess" for part in lowered.split(";"))
     if gas and storage:
         return UnitRole.MIXED
     if gas:
