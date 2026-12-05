@@ -24,6 +24,7 @@ from cmpd.offered import (
     OfferPair,
     Ramp,
     UnitInputs,
+    UnitKind,
     UnitPeriod,
     mdo_at_gate_closure,
     unit_period,
@@ -61,6 +62,23 @@ class UnitRecords:
     adopted: bool = False
     mdo: tuple[MdoNotice, ...] = ()
     defect: str | None = None  # why the loader could not use a record, if so
+    absent: bool = False  # outside the unit's PN records in the window
+
+
+def left_out(kind: UnitKind, records: UnitRecords) -> str | None:
+    """Why a unit is left out of one half-hour, or None (PLAN v2.1.24).
+
+    A unit is absent before its first PN record in the window and after its
+    last, when no acceptance touches the half-hour: it was not in the
+    Balancing Mechanism then. An interconnector unit with no PN and no
+    acceptance in the half-hour holds no position: it offers nothing in any
+    view and adds nothing to R. A gap anywhere else stays incomplete.
+    """
+    if records.absent:
+        return "absent: outside its PN records"
+    if kind is UnitKind.INTERCONNECTOR and not records.pn and not records.actions:
+        return "interconnector: no PN and no acceptance"
+    return None
 
 
 @dataclass(frozen=True)
@@ -110,6 +128,8 @@ def _period(
         rec = records.get(unit.bm_unit)
         if rec is None:
             offered.append(Incomplete(unit.bm_unit, start, "no records"))
+            continue
+        if left_out(unit.kind, rec) is not None:
             continue
         if rec.defect is not None:
             offered.append(Incomplete(unit.bm_unit, start, rec.defect))

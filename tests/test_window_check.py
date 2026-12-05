@@ -143,6 +143,9 @@ def test_run_check_end_to_end(tmp_path: Path) -> None:
     assert primary["near_limit_half_hours"] == len({h.start for h in HAND_VALUES})
     assert primary["boalf_flags"] == {"amendmentFlag=ORI": 1, "deemedBoFlag=False": 1}
     assert groups[1]["near_limit_half_hours"] == 1
+    # Units without files are absent everywhere; Damhead and Kemsley are
+    # complete in the half-hour their PN covers and absent in the other two.
+    assert primary["half_hours_with_every_unit_complete_or_absent"] == 3
     links = primary["interconnectors"]
     assert sorted(links) == ["BRITNED", "ELECLINK", "FRANCE", "NEMOLINK"]
     assert links["FRANCE"]["units_with_acceptances"] == 1

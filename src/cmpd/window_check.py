@@ -117,6 +117,9 @@ class UnitHalfHour:
 def describe(bm_unit: str, start: datetime, records: UnitRecords) -> UnitHalfHour:
     """The loader's inputs and per-unit quantities for one unit and half-hour."""
     end = start + HALF_HOUR
+    if records.absent:
+        reason = "absent: outside its PN records"
+        return UnitHalfHour(bm_unit, start, reason, None, None, None, None, None)
     accepted = accepted_mwh(
         UnitActions(bm_unit, records.actions, records.pn), start, end
     )
@@ -185,7 +188,10 @@ def compare_with_audit(
     rows: list[dict[str, object]] = []
     for start in starts:
         end = start + HALF_HOUR
-        mine = describe(unit.bm_unit, start, unit_records(source, start, gate_closure))
+        records = unit_records(source, start, gate_closure)
+        if records.absent:
+            continue  # left out of the half-hour: nothing to compare
+        mine = describe(unit.bm_unit, start, records)
         local = view(data, start - timedelta(hours=1), end + timedelta(hours=1))
         theirs = {
             "headroom_mwh": headroom(local, start, end),
@@ -248,7 +254,12 @@ def check_group(
             described.append(row)
             statuses[_reason_class(row.status)] += 1
     complete_periods = sum(
-        all(r.status == "complete" for r in described if r.start == s) for s in starts
+        all(
+            r.status == "complete" or r.status.startswith("absent")
+            for r in described
+            if r.start == s
+        )
+        for s in starts
     )
     summary: dict[str, object] = {
         "group": group,
@@ -256,7 +267,7 @@ def check_group(
         "units": len(units),
         "unit_half_hours": len(starts) * len(units),
         "unit_half_hours_by_status": dict(sorted(statuses.items())),
-        "half_hours_with_every_unit_complete": complete_periods,
+        "half_hours_with_every_unit_complete_or_absent": complete_periods,
         "units_with_no_rows": dict(sorted(no_rows.items())),
         "boalf_flags": dict(sorted(flags.items())),
         "acceptances_with_overlapping_segments": overlaps,

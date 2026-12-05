@@ -405,13 +405,25 @@ def test_unit_records_at_the_autumn_clock_change(tmp_path: Path) -> None:
             },
         ],
     )
+    _write(
+        tmp_path,
+        "PN",
+        "T_Y-1",
+        [
+            {
+                "settlementDate": "2024-10-27",
+                "settlementPeriod": 5,
+                **_span(start, start + timedelta(minutes=30), 0),
+            }
+        ],
+    )
     records = unit_records(read_unit(tmp_path, "T_Y-1"), start, GATE)
     assert records.pairs == (OfferPair(1, MW(25)),)
 
 
 def test_unit_with_no_files_has_empty_records(tmp_path: Path) -> None:
     records = unit_records(read_unit(tmp_path, "T_NONE-1"), T0, GATE)
-    assert records == UnitRecords(pairs=(), pn=(), mel=(), actions=())
+    assert records == UnitRecords(pairs=(), pn=(), mel=(), actions=(), absent=True)
 
 
 # --- Units and the window -----------------------------------------------------------
@@ -695,3 +707,39 @@ def test_unit_source_near_finds_every_touching_row() -> None:
         assert [
             a for a in actions if any(touches(r.start, r.end) for r in a.ramps)
         ] == [a for a in near_actions if any(touches(r.start, r.end) for r in a.ramps)]
+
+
+# --- Units outside their PN records (PLAN v2.1.24) ---------------------------------
+
+
+def _pn_rows(a: datetime, b: datetime) -> list[dict[str, object]]:
+    step = timedelta(minutes=30)
+    return [
+        {"settlementDate": "x", "settlementPeriod": 0, **_span(t, t + step, 10)}
+        for t in (a + step * i for i in range(int((b - a) / step)))
+    ]
+
+
+def test_a_unit_is_absent_outside_its_pn_records(tmp_path: Path) -> None:
+    hh = timedelta(minutes=30)
+    # PN from T0 for two hours, with one half-hour missing in the middle.
+    rows = [r for r in _pn_rows(T0, T0 + 4 * hh) if r["timeFrom"] != _z(T0 + hh)]
+    _write(tmp_path, "PN", "T_P-1", rows)
+    source = read_unit(tmp_path, "T_P-1")
+    assert unit_records(source, T0 - hh, GATE).absent
+    assert not unit_records(source, T0, GATE).absent
+    # A gap between the first and last record is not absence.
+    middle = unit_records(source, T0 + hh, GATE)
+    assert not middle.absent
+    assert middle.pn == ()
+    assert not unit_records(source, T0 + 3 * hh, GATE).absent
+    assert unit_records(source, T0 + 4 * hh, GATE).absent
+
+
+def test_an_acceptance_keeps_a_unit_present_outside_its_pn(tmp_path: Path) -> None:
+    hh = timedelta(minutes=30)
+    _write(tmp_path, "PN", "T_P-1", _pn_rows(T0, T0 + hh))
+    _write(tmp_path, "BOALF", "T_P-1", [_boalf(1, T0 + hh, T0 + 2 * hh, 50, True)])
+    records = unit_records(read_unit(tmp_path, "T_P-1"), T0 + hh, GATE)
+    assert not records.absent
+    assert len(records.actions) == 1

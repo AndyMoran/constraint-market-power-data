@@ -369,6 +369,9 @@ class UnitSource:
     _pn_spans: _Spans = field(init=False, repr=False, compare=False)
     _mel_spans: _Spans = field(init=False, repr=False, compare=False)
     _action_spans: _Spans = field(init=False, repr=False, compare=False)
+    _pn_span: tuple[datetime, datetime] | None = field(
+        init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         # Built once, so each half-hour reads only the rows near it.
@@ -384,6 +387,23 @@ class UnitSource:
         }
         for name, found in spans.items():
             object.__setattr__(self, name, _Spans(found))
+        object.__setattr__(
+            self,
+            "_pn_span",
+            (min(r.start for r in self.pn), max(r.end for r in self.pn))
+            if self.pn
+            else None,
+        )
+
+    def outside_pn(self, start: datetime, end: datetime) -> bool:
+        """Whether [start, end) lies before the first PN record or after the last.
+
+        A unit with no PN record at all is outside everywhere.
+        """
+        if self._pn_span is None:
+            return True
+        first, last = self._pn_span
+        return end <= first or start >= last
 
     def near(
         self, start: datetime, end: datetime
@@ -455,6 +475,8 @@ def unit_records(
     actions = tuple(
         a for a in near_actions if any(r.start < end and r.end > start for r in a.ramps)
     )
+    if not actions and source.outside_pn(start, end):
+        return UnitRecords((), (), (), absent=True)
     return UnitRecords(
         pairs=pairs if not isinstance(pairs, str) else (),
         pn=pn if not isinstance(pn, str) else (),
