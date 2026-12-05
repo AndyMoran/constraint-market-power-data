@@ -2,7 +2,7 @@
 
 For: anyone deciding whether to rely on, review or reuse this project.
 
-**Status, 5 December 2026.** The plan (`PLAN.md`, v2.1.25) is frozen at tag `v1.0-freeze`. It was registered earlier at tag `v1.0-registered`, DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853). Gate 0 passed, Part 1 is published (`PART1.md`), and the event audit's method was worked out on winter 2024–25, a window Part 2 never uses (`WORKED_EXAMPLES.md`). Its predictions for the scored winter are in `predictions/`. The pivotality pipeline passed its known-answer tests (Gate 1): on 12 synthetic groups, 100 runs each, it recovered every planted answer (`python -m cmpd.known_answer`). The window loader was checked, records only, on winter 2024–25 (`python -m cmpd.window_check`). No flow, limit, offer or gas unit value from any window Part 2 scores has been read. The scored winter closes on 31 March 2027; the code refuses its data until 1 April 2027, and the one scoring run follows.
+**Status, 5 December 2026.** The plan (`PLAN.md`, v2.1.25) is frozen at tag `v1.0-freeze`, DOI [10.5281/zenodo.24870598](https://doi.org/10.5281/zenodo.24870598). It was registered earlier at tag `v1.0-registered`, DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853). Gate 0 passed, Part 1 is published (`PART1.md`), and the event audit's method was worked out on winter 2024–25, a window Part 2 never uses (`WORKED_EXAMPLES.md`). Its predictions for the scored winter are in `predictions/`. The pivotality pipeline passed its known-answer tests (Gate 1): on 12 synthetic groups, 100 runs each, it recovered every planted answer (`python -m cmpd.known_answer`). The window loader was checked, records only, on winter 2024–25 (`python -m cmpd.window_check`). No flow, limit, offer or gas unit value from any window Part 2 scores has been read. The scored winter closes on 31 March 2027; the code refuses its data until 1 April 2027, and the one scoring run follows.
 
 ---
 
@@ -89,6 +89,6 @@ This project was developed with help from AI tools: Claude, ChatGPT, Microsoft C
 
 ## Licence and citation
 
-Code and documents: MIT (`LICENSE`). The plan is registered at tag `v1.0-registered`: DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853). The freeze is a new version of the same Zenodo record.
+Code and documents: MIT (`LICENSE`). The plan is registered at tag `v1.0-registered`: DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853). The plan is frozen at tag `v1.0-freeze`: DOI [10.5281/zenodo.24870598](https://doi.org/10.5281/zenodo.24870598), a new version of the same Zenodo record.
 
 Andy Moran (Heaviside Analytics) · ORCID [0009-0004-2194-8084](https://orcid.org/0009-0004-2194-8084)
