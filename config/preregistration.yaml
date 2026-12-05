@@ -35,7 +35,7 @@ method_development:
 # this block holds the rules in the form the code reads. cmpd.definitions
 # loads and checks it. Changed after commit only by a logged decision.
 definitions:
-  plan_version: 2.1.23
+  plan_version: 2.1.24
 
   groups:                                   # §5.1
     primary:
@@ -146,7 +146,7 @@ definitions:
 # draws from child stream i of numpy's SeedSequence(seed), so adding a test
 # never shifts another test's draws.
 known_answer:
-  plan_version: 2.1.23
+  plan_version: 2.1.24
   runs: 100
   seed: 20261205
   streams: seed_sequence_child_i_for_run_i
