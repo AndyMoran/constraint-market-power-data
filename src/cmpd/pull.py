@@ -144,6 +144,22 @@ def classify(register_plant_type: str) -> UnitRole:
     return UnitRole.OTHER
 
 
+UNSTATED_FUEL = ("oil & agt", "chp", "combined heat and power", "thermal")
+
+
+def fuel_unstated(register_plant_type: str) -> bool:
+    """Whether an entry with no gas named is one that might still burn gas.
+
+    "Oil & AGT", CHP and "Thermal" entries count as not gas unless a written
+    source says the unit burns gas; a labelled sensitivity counts them as gas
+    (PLAN v2.1.24). Andy chose this on 5 December 2026.
+    """
+    if classify(register_plant_type) is not UnitRole.OTHER:
+        return False
+    lowered = register_plant_type.lower()
+    return any(t in lowered for t in UNSTATED_FUEL)
+
+
 @dataclass(frozen=True)
 class AuditUnit:
     """A unit the event audit can name, with its role and Gate 0 side."""

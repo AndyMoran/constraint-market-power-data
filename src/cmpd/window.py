@@ -57,7 +57,7 @@ from cmpd.event_audit import settlement_of
 from cmpd.interconnectors import BATCH_FOLDER
 from cmpd.offered import MdoNotice, OfferPair, Ramp, UnitKind
 from cmpd.portfolios import UnitRecord
-from cmpd.pull import REFERENCE_PATH, UnitRole, classify
+from cmpd.pull import REFERENCE_PATH, UnitRole, classify, fuel_unstated
 from cmpd.quantities import MW, MWh
 from cmpd.relief import Action
 from cmpd.score import UnitRecords, Window
@@ -566,12 +566,14 @@ def relief_records(
     leads: Mapping[str, str],
     bracketed: Sequence[str],
     parents: Mapping[str, str] | None = None,
+    unstated_fuel_as_gas: bool = False,
 ) -> tuple[tuple[UnitRecord, ...], tuple[tuple[str, str], ...]]:
     """PLAN §5.4: the relief side's unit records, and units left out with reasons.
 
     A unit with no register plant type is left out and listed (PLAN v2.1.24).
     Gas capacity is BMRS's registered generation capacity for a unit whose
-    register entry lists gas.
+    register entry lists gas. `unstated_fuel_as_gas` is the labelled
+    sensitivity that counts "Oil & AGT", CHP and "Thermal" entries as gas.
     """
     side_column = f"{group.lower()}_side"
     relief = {"SEIMPPR23": "inside", "FLOWSTH": "south"}[group]
@@ -590,7 +592,9 @@ def relief_records(
             left_out.append((bm_unit, "no register plant type"))
             continue
         role = classify(plant)
-        gas = role in {UnitRole.GAS, UnitRole.MIXED}
+        gas = role in {UnitRole.GAS, UnitRole.MIXED} or (
+            unstated_fuel_as_gas and fuel_unstated(plant)
+        )
         units.append(
             UnitRecord(
                 bm_unit=bm_unit,

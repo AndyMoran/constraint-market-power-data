@@ -743,3 +743,20 @@ def test_an_acceptance_keeps_a_unit_present_outside_its_pn(tmp_path: Path) -> No
     records = unit_records(read_unit(tmp_path, "T_P-1"), T0 + hh, GATE)
     assert not records.absent
     assert len(records.actions) == 1
+
+
+def test_oil_chp_and_thermal_count_as_gas_only_in_the_sensitivity() -> None:
+    rows = [
+        _hand("E_PGH", "inside", "Oil & AGT", "6"),
+        _hand("E_CHP-1", "inside", "CHP (Combined Heat and Power)", "20"),
+        _hand("E_THM-1", "inside", "Thermal", "40"),
+        _hand("T_WND-1", "inside", "Wind Offshore", "300"),
+    ]
+    main, _ = relief_records(rows, "SEIMPPR23", {}, bracketed=[])
+    assert all(u.gas_mw == 0.0 for u in main)
+    sens, _ = relief_records(
+        rows, "SEIMPPR23", {}, bracketed=[], unstated_fuel_as_gas=True
+    )
+    gas = {u.bm_unit: u.gas_mw for u in sens}
+    assert gas == {"E_CHP-1": 20.0, "E_PGH": 6.0, "E_THM-1": 40.0, "T_WND-1": 0.0}
+    assert {u.kind for u in sens} == {UnitKind.NON_STORAGE}

@@ -98,6 +98,9 @@ definitions:
     secondary_units: own_portfolio
     span_technologies: true                 # a portfolio's batteries count in its own Q
     gas_portfolio: registered_gas_capacity_on_relief_side
+    oil_chp_thermal_entries:                # "Oil & AGT", CHP, "Thermal" (v2.1.24)
+      primary: not_gas_unless_a_written_source_says_gas
+      sensitivity: counted_as_gas
     peaker_tag:                             # from the register entry the hand table links
       peaker:
         tec_plant_type: ["OCGT (Open Cycle Gas Turbine)", "Gas Reciprocating"]

@@ -36,6 +36,7 @@ from cmpd.pull import (
     UnitRole,
     audit_units,
     classify,
+    fuel_unstated,
     main,
     month_spans,
     plan_jobs,
@@ -370,3 +371,20 @@ def test_flowsth_hand_table_carries_register_plant_types() -> None:
     assert roles["T_TEBWS-1"] is UnitRole.UNTYPED
     assert roles["E_BROFB-1"] is UnitRole.BATTERY
     assert roles["E_DOLLB-1"] is UnitRole.BATTERY
+
+
+@pytest.mark.parametrize(
+    ("plant_type", "unstated"),
+    [
+        ("Oil & AGT", True),
+        ("CHP (Combined Heat and Power)", True),
+        ("CHP", True),
+        ("Thermal", True),
+        ("CCGT", False),  # gas already
+        ("Energy Storage System;CHP", False),  # storage: a battery
+        ("Wind Offshore", False),
+        ("?", False),
+    ],
+)
+def test_fuel_unstated(plant_type: str, unstated: bool) -> None:
+    assert fuel_unstated(plant_type) is unstated
