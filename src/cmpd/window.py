@@ -42,9 +42,10 @@ from __future__ import annotations
 
 import csv
 import json
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from itertools import pairwise
@@ -332,6 +333,28 @@ def mdo_notices(
 # --- One unit ------------------------------------------------------------------
 
 
+class _Spans:
+    """Finds which of many time spans may touch a half-hour, without a full scan.
+
+    `near` returns, in their original order, the positions of every span
+    that starts before `end` and may end after `start`: a superset of those
+    touching the half-hour, so callers still apply their own exact test.
+    """
+
+    def __init__(self, spans: Sequence[tuple[datetime, datetime]]) -> None:
+        self._order = sorted(range(len(spans)), key=lambda i: spans[i][0])
+        self._starts = [spans[i][0] for i in self._order]
+        self._reach: list[datetime] = []  # latest end among spans so far
+        for i in self._order:
+            end = spans[i][1]
+            self._reach.append(max(self._reach[-1], end) if self._reach else end)
+
+    def near(self, start: datetime, end: datetime) -> list[int]:
+        last = bisect_left(self._starts, end)
+        first = bisect_right(self._reach, start, hi=last)
+        return sorted(self._order[first:last])
+
+
 @dataclass(frozen=True)
 class UnitSource:
     """Everything saved for one unit, parsed once."""
@@ -343,6 +366,34 @@ class UnitSource:
     actions: tuple[Action, ...]
     declarations: tuple[Declaration, ...]
     boalf_flags: Mapping[str, int]  # amendment and deemed flags, counted
+    _pn_spans: _Spans = field(init=False, repr=False, compare=False)
+    _mel_spans: _Spans = field(init=False, repr=False, compare=False)
+    _action_spans: _Spans = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        # Built once, so each half-hour reads only the rows near it.
+        spans = {
+            "_pn_spans": [(r.start, r.end) for r in self.pn],
+            "_mel_spans": [(n.ramp.start, n.ramp.end) for n in self.mel],
+            "_action_spans": [
+                (min(r.start for r in a.ramps), max(r.end for r in a.ramps))
+                if a.ramps
+                else (datetime.max.replace(tzinfo=UTC),) * 2
+                for a in self.actions
+            ],
+        }
+        for name, found in spans.items():
+            object.__setattr__(self, name, _Spans(found))
+
+    def near(
+        self, start: datetime, end: datetime
+    ) -> tuple[tuple[Ramp, ...], tuple[Segment, ...], tuple[Action, ...]]:
+        """PN, MEL and acceptances that may touch [start, end), in saved order."""
+        return (
+            tuple(self.pn[i] for i in self._pn_spans.near(start, end)),
+            tuple(self.mel[i] for i in self._mel_spans.near(start, end)),
+            tuple(self.actions[i] for i in self._action_spans.near(start, end)),
+        )
 
 
 def read_unit(raw: Path, bm_unit: str) -> UnitSource:
@@ -397,13 +448,12 @@ def unit_records(
     end = start + HALF_HOUR
     cutoff = start - gate_closure
     pairs = bod_pairs(source.bod.get(settlement_of(start), ()))
-    pn = pn_ramps(source.pn, start, end)
-    mel = mel_ramps(source.mel, start, end)
+    near_pn, near_mel, near_actions = source.near(start, end)
+    pn = pn_ramps(near_pn, start, end)
+    mel = mel_ramps(near_mel, start, end)
     defects = [d for d in (pairs, pn, mel) if isinstance(d, str)]
     actions = tuple(
-        a
-        for a in source.actions
-        if any(r.start < end and r.end > start for r in a.ramps)
+        a for a in near_actions if any(r.start < end and r.end > start for r in a.ramps)
     )
     return UnitRecords(
         pairs=pairs if not isinstance(pairs, str) else (),

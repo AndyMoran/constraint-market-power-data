@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -21,11 +22,13 @@ from cmpd.offered import (
 )
 from cmpd.pull import REFERENCE_PATH
 from cmpd.quantities import MW, MWh
+from cmpd.relief import Action
 from cmpd.score import UnitRecords
 from cmpd.window import (
     Declaration,
     MethodWindowScoring,
     Segment,
+    UnitSource,
     WindowError,
     actions_from,
     adopted_by,
@@ -650,3 +653,45 @@ def test_interconnector_records_offer_nothing_and_keep_their_trader() -> None:
     assert records[0].parent == "Parent A"
     assert records[1].lead_party == ""
     assert all(r.gas_mw == 0.0 and not r.peaker for r in records)
+
+
+def test_unit_source_near_finds_every_touching_row() -> None:
+    """The index gives the same rows, in the same order, as a full scan."""
+    rng = random.Random(20261205)  # noqa: S311 - fixed test data, not security
+    base = datetime(2025, 1, 1, tzinfo=UTC)
+
+    def span() -> tuple[datetime, datetime]:
+        a = base + timedelta(minutes=rng.randrange(0, 2880))
+        return a, a + timedelta(minutes=rng.choice([1, 30, 90, 600, 2000]))
+
+    pn = tuple(
+        sorted(
+            (Ramp(*span(), MW(1), MW(1)) for _ in range(200)),
+            key=lambda r: (r.start, r.end),
+        )
+    )
+    mel = tuple(Segment(Ramp(*span(), MW(2), MW(2)), base, i) for i in range(200))
+    actions = tuple(
+        Action(i, True, tuple(Ramp(*span(), MW(3), MW(3)) for _ in range(2)))
+        for i in range(100)
+    )
+    source = UnitSource("U", {}, pn, mel, actions, (), {})
+    for k in range(0, 2880, 30):
+        start = base + timedelta(minutes=k)
+        end = start + timedelta(minutes=30)
+        near_pn, near_mel, near_actions = source.near(start, end)
+
+        def touches(
+            a: datetime, b: datetime, start: datetime = start, end: datetime = end
+        ) -> bool:
+            return a < end and b > start
+
+        assert [r for r in pn if touches(r.start, r.end)] == [
+            r for r in near_pn if touches(r.start, r.end)
+        ]
+        assert [n for n in mel if touches(n.ramp.start, n.ramp.end)] == [
+            n for n in near_mel if touches(n.ramp.start, n.ramp.end)
+        ]
+        assert [
+            a for a in actions if any(touches(r.start, r.end) for r in a.ramps)
+        ] == [a for a in near_actions if any(touches(r.start, r.end) for r in a.ramps)]
