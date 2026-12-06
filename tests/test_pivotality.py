@@ -322,3 +322,14 @@ def test_a_settled_view_is_settled_on_a_fine_grid() -> None:
             q = {c: MWh(v + y) if c == code else v for c, v in q0.items()}
             assert score_view(q, r, portfolios, SETTINGS) == found
     assert settled > 50
+
+
+def test_a_hole_in_a_low_r_half_hour_is_excluded_for_r_and_marked() -> None:
+    """R 0.5 MWh is below the minimum whatever MEL was, so the half-hour is
+    excluded for R. It stays marked, because the rule as frozen counted it
+    incomplete, and the frozen-rule coverage figure must say so."""
+    got = scored(holed(0.5, 90, 60, hole("E_C-1", UnitKind.BATTERY, 50)))
+    assert got.status is Status.LOW_R
+    assert got.bounded
+    table = count_table([got])
+    assert (table.r_below_minimum, table.incomplete, table.bounded) == (1, 0, 1)

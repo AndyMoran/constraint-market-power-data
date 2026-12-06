@@ -105,7 +105,7 @@ class PeriodScore:
     reason: str
     opposing: bool
     views: tuple[ViewScore, ...]  # in VIEWS order; empty unless scored
-    bounded: bool = False  # scored from bounds on a MEL hole (deviation D2)
+    bounded: bool = False  # had a MEL hole that deviation D2 settled
 
     def view(self, view: View) -> ViewScore:
         """This half-hour's score under one view."""
@@ -288,14 +288,22 @@ def score_period(
     if relief.r_mwh < 0:
         raise PivotalityError(f"R below zero at {period.start}")
     r_mwh = MWh(relief.r_mwh * float(settings.r_scale))
-    if r_mwh < settings.min_r_mwh:
-        return PeriodScore(
-            period.start, day, Status.LOW_R, "R below minimum", relief.opposing, ()
-        )
     units = [u for u in period.units if isinstance(u, UnitPeriod)]
     bounded = sorted(
         (u for u in period.units if isinstance(u, Bounded)), key=lambda b: b.bm_unit
     )
+    if r_mwh < settings.min_r_mwh:
+        # R needs no MEL, so a MEL hole cannot change this exclusion (D2). It
+        # is still marked, because the rule as frozen counted it incomplete.
+        return PeriodScore(
+            period.start,
+            day,
+            Status.LOW_R,
+            "R below minimum",
+            relief.opposing,
+            (),
+            bool(bounded),
+        )
     if bounded:
         views_or_reason = _bounded_views(units, bounded, portfolios, r_mwh, settings)
         if isinstance(views_or_reason, str):
