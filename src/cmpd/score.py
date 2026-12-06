@@ -19,6 +19,7 @@ from fractions import Fraction
 from typing import Any
 
 from cmpd.offered import (
+    Bounded,
     Incomplete,
     MdoNotice,
     OfferPair,
@@ -26,6 +27,7 @@ from cmpd.offered import (
     UnitInputs,
     UnitKind,
     UnitPeriod,
+    bounded_period,
     mdo_at_gate_closure,
     unit_period,
 )
@@ -49,6 +51,10 @@ from cmpd.relief import (
 )
 
 HALF_HOUR = timedelta(minutes=30)
+# Deviation D2 (PLAN §14): a unit whose only missing record is part of its
+# MEL is bounded, not incomplete. `unit_period` checks PN before MEL, so this
+# reason means PN, BOD and any MDO are complete.
+MEL_HOLE = "MEL "
 
 
 @dataclass(frozen=True)
@@ -122,7 +128,7 @@ def _period(
 ) -> PeriodInputs:
     """One near-limit half-hour's inputs; a unit without records is incomplete."""
     end = start + HALF_HOUR
-    offered: list[UnitPeriod | Incomplete] = []
+    offered: list[UnitPeriod | Incomplete | Bounded] = []
     actions: list[UnitActions] = []
     for unit in units:
         rec = records.get(unit.bm_unit)
@@ -138,7 +144,11 @@ def _period(
         inputs = UnitInputs(
             unit.bm_unit, unit.kind, rec.pairs, rec.pn, rec.mel, rec.adopted, mdo
         )
-        offered.append(unit_period(inputs, start, end))
+        built = unit_period(inputs, start, end)
+        if isinstance(built, Incomplete) and built.reason.startswith(MEL_HOLE):
+            offered.append(bounded_period(inputs, start, end, built.reason))
+        else:
+            offered.append(built)
         actions.append(UnitActions(unit.bm_unit, rec.actions, rec.pn))
     return PeriodInputs(start, relief_period(actions, start), tuple(offered))
 

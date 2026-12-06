@@ -10,6 +10,7 @@ import pytest
 from cmpd.event_audit import MelNotice, Segment, UnitData, headroom
 from cmpd.event_audit import OfferPair as AuditPair
 from cmpd.offered import (
+    Bounded,
     Incomplete,
     MdoNotice,
     OfferedError,
@@ -20,8 +21,10 @@ from cmpd.offered import (
     UnitKind,
     UnitPeriod,
     View,
+    bounded_period,
     capability_mwh,
     clipped_mean,
+    energy_high_mwh,
     gap_in,
     mdo_at_gate_closure,
     mel_energy_mwh,
@@ -301,3 +304,47 @@ def test_a_battery_without_declared_energy_cannot_enter_v1() -> None:
     assert energy(unit, View.V2) == pytest.approx(1.0)
     with pytest.raises(OfferedError):
         energy(unit, View.V1)
+
+
+# --- Deviation D2: bounds on a MEL hole ---------------------------------------
+
+
+def test_bounded_period_bounds_by_the_uncapped_offer() -> None:
+    """Offer pairs of 30 and 20 MW (and a bid, ignored) give at most 50 MW
+    over the half-hour: 25 MWh, whatever MEL was in the hole."""
+    end = T + timedelta(minutes=30)
+    pn = (Ramp(T, end, MW(0), MW(0)),)
+    pairs = (OfferPair(1, MW(30)), OfferPair(2, MW(20)), OfferPair(-1, MW(-40)))
+    mel = (Ramp(T, T + timedelta(minutes=5), MW(100), MW(100)),)
+    inputs = UnitInputs("E_X-1", UnitKind.BATTERY, pairs, pn, mel)
+    hole = unit_period(inputs, T, end)
+    assert isinstance(hole, Incomplete)
+    got = bounded_period(inputs, T, end, hole.reason)
+    assert got.offered_high_mwh == pytest.approx(25.0)
+    assert got.mdo_mwh is None
+    with pytest.raises(OfferedError):
+        bounded_period(
+            UnitInputs("E_X-1", UnitKind.BATTERY, pairs, (), mel), T, end, ""
+        )
+
+
+def test_energy_high_by_kind_view_and_sensitivity() -> None:
+    cut = Fraction(1, 4)
+    battery = Bounded("E_X-1", T, UnitKind.BATTERY, "MEL gap", MWh(25))
+    adopted = Bounded("E_X-1", T, UnitKind.BATTERY, "MEL gap", MWh(25), MWh(12))
+    gas = Bounded("T_G-1", T, UnitKind.NON_STORAGE, "MEL gap", MWh(25))
+    link = Bounded("I_L-1", T, UnitKind.INTERCONNECTOR, "MEL gap", MWh(25))
+    main = Sensitivity.MAIN
+    assert energy_high_mwh(battery, View.V0, main, cut) == 0.0
+    assert energy_high_mwh(battery, View.V1, main, cut) == 25.0
+    assert energy_high_mwh(adopted, View.V1, main, cut) == 12.0
+    cut_run = Sensitivity.DECLARATION_CUT
+    assert energy_high_mwh(adopted, View.V1, cut_run, cut) == pytest.approx(9.0)
+    capability = Sensitivity.CAPABILITY
+    assert energy_high_mwh(battery, View.V2, capability, cut) == float("inf")
+    assert energy_high_mwh(gas, View.V0, main, cut) == 25.0
+    assert energy_high_mwh(link, View.V2, main, cut) == 0.0
+    links = Sensitivity.INTERCONNECTORS
+    assert energy_high_mwh(link, View.V2, links, cut) == 25.0
+    with pytest.raises(OfferedError):
+        energy_high_mwh(gas, View.V0, main, Fraction(0))

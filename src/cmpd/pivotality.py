@@ -26,19 +26,23 @@ decision log when Gate 1 is recorded:
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import Enum
 from fractions import Fraction
+from itertools import pairwise
 
 from cmpd.event_audit import settlement_of
 from cmpd.offered import (
+    Bounded,
     Incomplete,
     Sensitivity,
     UnitPeriod,
     View,
+    energy_high_mwh,
     offered_energy_mwh,
 )
 from cmpd.portfolios import Portfolio
@@ -66,7 +70,7 @@ class PeriodInputs:
 
     start: datetime
     relief: ReliefPeriod | Incomplete
-    units: tuple[UnitPeriod | Incomplete, ...]
+    units: tuple[UnitPeriod | Incomplete | Bounded, ...]
 
 
 @dataclass(frozen=True)
@@ -101,6 +105,7 @@ class PeriodScore:
     reason: str
     opposing: bool
     views: tuple[ViewScore, ...]  # in VIEWS order; empty unless scored
+    bounded: bool = False  # scored from bounds on a MEL hole (deviation D2)
 
     def view(self, view: View) -> ViewScore:
         """This half-hour's score under one view."""
@@ -168,10 +173,107 @@ def score_view(
     )
 
 
+def _breakpoints(
+    q0: Mapping[str, float],
+    code: str,
+    gas: Sequence[str],
+    r_mwh: float,
+    ks: Sequence[int],
+    below: float,
+) -> set[float]:
+    """Deviation D2: every y at which a view's score can change as portfolio
+    `code`'s offered energy rises from q0[code] to q0[code] + y.
+
+    `score_view` compares sums of portfolios' Q with R and ranks portfolios
+    by Q. Each comparison involving `code` is linear in y, so it can change
+    only where it is an equality: these are those points.
+    """
+    a0 = q0[code]
+    total = sum(q0.values())
+    others = sorted((v for c, v in q0.items() if c != code), reverse=True)
+    points = {r_mwh - total, -a0}
+    points.update(below * r_mwh - (total - v) for c, v in q0.items() if c != code)
+    points.update(v - a0 for v in others)
+    rivals = sorted((q0[c] for c in gas if c != code), reverse=True)
+    for k in ks:
+        points.add(below * r_mwh - total + sum(rivals[:k]))
+    return points
+
+
+def _determined_view(
+    q0: Mapping[str, MWh],
+    code: str,
+    high: float,
+    r_mwh: MWh,
+    portfolios: Sequence[Portfolio],
+    settings: Settings,
+) -> ViewScore | None:
+    """Deviation D2: a view's score if it is the same for every energy from
+    zero to `high` added to portfolio `code`, else None.
+
+    The score is constant between consecutive breakpoints, so it is tested at
+    zero, at `high`, at every breakpoint between, and between each pair.
+    """
+    below = float(settings.pivotal_below)
+    gas = [p.code for p in portfolios if p.gas]
+    inner = sorted(
+        y
+        for y in _breakpoints(q0, code, gas, r_mwh, settings.jointly_pivotal_k, below)
+        if 0 < y < high
+    )
+    top = high if math.isfinite(high) else (inner[-1] if inner else 0.0) + 1.0
+    points = sorted({0.0, *inner, top})
+    tests = [*points, *((a + b) / 2 for a, b in pairwise(points))]
+    found = set()
+    for y in tests:
+        q = {c: MWh(v + y) if c == code else v for c, v in q0.items()}
+        found.add(score_view(q, r_mwh, portfolios, settings))
+    return found.pop() if len(found) == 1 else None
+
+
+def _bounded_views(
+    units: Sequence[UnitPeriod],
+    bounded: Sequence[Bounded],
+    portfolios: Sequence[Portfolio],
+    r_mwh: MWh,
+    settings: Settings,
+) -> tuple[ViewScore, ...] | str:
+    """Deviation D2: every view's score with MEL holes bounded, or why not.
+
+    Bounded units outside every portfolio add nothing to any Q. Those in more
+    than one portfolio would need more than one unknown: not scored.
+    """
+    owner = {u: p.code for p in portfolios for u in p.units}
+    owned = [b for b in bounded if b.bm_unit in owner]
+    codes = {owner[b.bm_unit] for b in owned}
+    if len(codes) > 1:
+        return "MEL holes in more than one portfolio"
+    views = []
+    for v in VIEWS:
+        q0 = portfolio_q(units, portfolios, v, settings)
+        if not codes:
+            views.append(score_view(q0, r_mwh, portfolios, settings))
+            continue
+        high = sum(
+            energy_high_mwh(b, v, settings.sensitivity, settings.v1_declaration_cut)
+            for b in owned
+        )
+        (code,) = codes
+        found = _determined_view(q0, code, high, r_mwh, portfolios, settings)
+        if found is None:
+            return f"MEL hole; {v.value} differs within its bounds"
+        views.append(found)
+    return tuple(views)
+
+
 def score_period(
     period: PeriodInputs, portfolios: Sequence[Portfolio], settings: Settings
 ) -> PeriodScore:
-    """PLAN §5.5: score one near-limit half-hour, or say why it is excluded."""
+    """PLAN §5.5: score one near-limit half-hour, or say why it is excluded.
+
+    A unit with a hole in its MEL is bounded, and the half-hour is scored
+    only if every view's score is the same across the bounds (deviation D2).
+    """
     day = settlement_of(period.start)[0]
     incomplete = [
         x for x in (period.relief, *period.units) if isinstance(x, Incomplete)
@@ -191,6 +293,25 @@ def score_period(
             period.start, day, Status.LOW_R, "R below minimum", relief.opposing, ()
         )
     units = [u for u in period.units if isinstance(u, UnitPeriod)]
+    bounded = sorted(
+        (u for u in period.units if isinstance(u, Bounded)), key=lambda b: b.bm_unit
+    )
+    if bounded:
+        views_or_reason = _bounded_views(units, bounded, portfolios, r_mwh, settings)
+        if isinstance(views_or_reason, str):
+            hole = bounded[0]
+            reason = f"{hole.bm_unit}: {hole.reason}; {views_or_reason}"
+            return PeriodScore(period.start, day, Status.INCOMPLETE, reason, False, ())
+        holes = ", ".join(f"{b.bm_unit}: {b.reason}" for b in bounded)
+        return PeriodScore(
+            period.start,
+            day,
+            Status.SCORED,
+            f"bounded ({holes})",
+            relief.opposing,
+            views_or_reason,
+            True,
+        )
     views = tuple(
         score_view(
             portfolio_q(units, portfolios, v, settings), r_mwh, portfolios, settings
@@ -297,6 +418,7 @@ class CountTable:
     r_below_minimum: int
     shortfall: Mapping[str, int]  # by view
     common_base: int
+    bounded: int = 0  # scored from MEL bounds (deviation D2), inside the counts above
 
 
 def count_table(scores: Sequence[PeriodScore]) -> CountTable:
@@ -310,4 +432,5 @@ def count_table(scores: Sequence[PeriodScore]) -> CountTable:
             for v in VIEWS
         },
         common_base=sum(_in_base(s) for s in scores),
+        bounded=sum(s.bounded for s in scores),
     )

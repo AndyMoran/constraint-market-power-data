@@ -126,6 +126,64 @@ class Incomplete:
     reason: str
 
 
+@dataclass(frozen=True)
+class Bounded:
+    """A unit's half-hour with a hole in its published MEL (deviation D2).
+
+    Nothing is filled. The unit's offered energy is known only to lie between
+    zero and an upper bound from its BOD: its offer levels held for the whole
+    half-hour, with no MEL cap. An adopted battery's MDO still caps V1.
+    """
+
+    bm_unit: str
+    start: datetime
+    kind: UnitKind
+    reason: str
+    offered_high_mwh: MWh  # sum of offer levels x 0.5 h
+    mdo_mwh: MWh | None = None  # adopted batteries only
+
+
+def bounded_period(
+    inputs: UnitInputs, start: datetime, end: datetime, reason: str
+) -> Bounded:
+    """Deviation D2: bounds for a unit whose only gap is in its MEL."""
+    hours = _check_span(start, end)
+    if gap_in(inputs.pn, start, end) is not None:
+        raise OfferedError(f"{inputs.bm_unit}: bounds need complete PN")
+    level = offered_mw(inputs.pairs)
+    mdo = inputs.mdo_mwh if inputs.adopted else None
+    return Bounded(inputs.bm_unit, start, inputs.kind, reason, MWh(level * hours), mdo)
+
+
+def energy_high_mwh(
+    unit: Bounded, view: View, sensitivity: Sensitivity, cut: Fraction
+) -> float:
+    """Deviation D2: the most a bounded unit could offer in one view (PLAN §5.3).
+
+    The least is always zero. Capability without the offer rule has no
+    bound, because it rests on MEL alone.
+    """
+    if not 0 < cut < 1:
+        raise OfferedError(f"declaration cut out of range: {cut}")
+    if unit.kind is UnitKind.INTERCONNECTOR:
+        return (
+            unit.offered_high_mwh if sensitivity is Sensitivity.INTERCONNECTORS else 0.0
+        )
+    if unit.kind is UnitKind.NON_STORAGE:
+        return unit.offered_high_mwh
+    if view is View.V0:
+        return 0.0
+    energy = (
+        math.inf if sensitivity is Sensitivity.CAPABILITY else unit.offered_high_mwh
+    )
+    if view is View.V2 or unit.mdo_mwh is None:
+        return energy
+    declared = unit.mdo_mwh
+    if sensitivity is Sensitivity.DECLARATION_CUT:
+        declared = MWh(declared * float(1 - cut))
+    return min(energy, declared)
+
+
 def offered_mw(pairs: Iterable[OfferPair]) -> MW:
     """The sum of the offer pairs' levels (BSC Section T, 3.4A.1).
 

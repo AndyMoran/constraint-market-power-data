@@ -14,6 +14,13 @@ asks for:
 - each labelled sensitivity of §5.2-5.4 as a run of its own;
 - §10's disclosure rules, applied by code to the public table.
 
+Deviation D2 (PLAN §14, 6 December 2026): a unit whose only missing record
+is part of its MEL, a hole in BMRS's own published data, is bounded rather
+than incomplete. Its half-hour is scored when every view's result is the
+same for any offered energy between zero and its uncapped offer
+(`cmpd.pivotality`); otherwise it stays incomplete. Coverage is reported
+under both rules.
+
 Runs. SEIMPPR23 is scored with Enfield inside and outside (§8, Gate 0's
 bracket), and every sensitivity is run under both placements, because a
 SEIMPPR23 result holds only if it holds in both. FLOWSTH's unassigned units
@@ -316,12 +323,19 @@ def score_group(
     return tuple(runs)
 
 
-def complete_share(result: WindowResult) -> Fraction | None:
-    """PLAN §8 item 7: the share of near-limit half-hours with complete records."""
+def complete_share(result: WindowResult, frozen_rule: bool = False) -> Fraction | None:
+    """PLAN §8 item 7: the share of near-limit half-hours with usable records.
+
+    Under deviation D2 a half-hour scored from bounds on a MEL hole counts;
+    `frozen_rule` gives the share under the rule as frozen, where it does not.
+    """
     table = result.table
     if table.near_limit == 0:
         return None
-    return Fraction(table.near_limit - table.incomplete, table.near_limit)
+    usable = table.near_limit - table.incomplete
+    if frozen_rule:
+        usable -= table.bounded
+    return Fraction(usable, table.near_limit)
 
 
 def incomplete_reasons(result: WindowResult) -> dict[str, int]:
@@ -330,6 +344,9 @@ def incomplete_reasons(result: WindowResult) -> dict[str, int]:
     for s in result.scores:
         if s.status is Status.INCOMPLETE:
             reason = s.reason.split(": ", 1)[-1]
+            if ";" in reason:  # a MEL hole the bounds could not settle (D2)
+                found["MEL hole, result differs within its bounds"] += 1
+                continue
             found[reason.split(" at ")[0].split(" from ")[0]] += 1
     return dict(sorted(found.items()))
 
@@ -453,6 +470,8 @@ def count_row(group: str, run: GroupRun) -> dict[str, object]:
         **{f"shortfall_{v}": n for v, n in sorted(t.shortfall.items())},
         "common_base": t.common_base,
         "complete_share": _f(complete_share(run.result)),
+        "complete_share_frozen_rule": _f(complete_share(run.result, frozen_rule=True)),
+        "bounded_mel_hole": t.bounded,
         "gas_portfolios": run.gas_portfolios,
         "peaker_portfolios": run.peaker_portfolios,
     }
@@ -484,9 +503,9 @@ class GroupReport:
         """The runs whose coverage decides whether the group is reported."""
         return tuple(r for r in self.runs if r.spec.is_main)
 
-    def coverage_passes(self) -> bool:
-        """PLAN §8 item 7: every main run has at least 95% complete records."""
-        shares = [complete_share(r.result) for r in self.main_runs()]
+    def coverage_passes(self, frozen_rule: bool = False) -> bool:
+        """PLAN §8 item 7: every main run has at least 95% usable records."""
+        shares = [complete_share(r.result, frozen_rule) for r in self.main_runs()]
         return all(s is not None and s >= COMPLETE_MIN_SHARE for s in shares)
 
 
@@ -505,10 +524,15 @@ def _group_summary(report: GroupReport) -> dict[str, object]:
     main_units = report.units.by_set[UnitSet.MAIN]
     return {
         "coverage_passes": report.coverage_passes(),
+        "coverage_passes_frozen_rule": report.coverage_passes(frozen_rule=True),
         "complete_share_min": _f(COMPLETE_MIN_SHARE),
         "main_runs": {
             r.spec.label: {
                 "complete_share": _f(complete_share(r.result)),
+                "complete_share_frozen_rule": _f(
+                    complete_share(r.result, frozen_rule=True)
+                ),
+                "bounded_mel_hole": r.result.table.bounded,
                 "incomplete_by_reason": incomplete_reasons(r.result),
                 "units_outside_every_portfolio": len(r.result.excluded_units),
             }
@@ -553,18 +577,19 @@ def unit_rows(reports: Sequence[GroupReport]) -> list[dict[str, object]]:
 
 
 def incomplete_rows(reports: Sequence[GroupReport]) -> list[dict[str, object]]:
-    """Internal list of each main run's incomplete half-hours, with reasons."""
+    """Internal list of each main run's incomplete and bounded half-hours."""
     return [
         {
             "group": report.group,
             "placement": run.spec.placement,
             "start": s.start.isoformat(),
+            "status": "bounded" if s.bounded else s.status.value,
             "reason": s.reason,
         }
         for report in reports
         for run in report.main_runs()
         for s in run.result.scores
-        if s.status is Status.INCOMPLETE
+        if s.status is Status.INCOMPLETE or s.bounded
     ]
 
 

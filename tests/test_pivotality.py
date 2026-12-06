@@ -5,9 +5,17 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from fractions import Fraction
 
+import numpy as np
 import pytest
 
-from cmpd.offered import Incomplete, Sensitivity, UnitKind, UnitPeriod, View
+from cmpd.offered import (
+    Bounded,
+    Incomplete,
+    Sensitivity,
+    UnitKind,
+    UnitPeriod,
+    View,
+)
 from cmpd.pivotality import (
     PeriodInputs,
     PeriodScore,
@@ -15,10 +23,12 @@ from cmpd.pivotality import (
     Settings,
     Status,
     ViewScore,
+    _determined_view,
     count_table,
     metrics,
     portfolio_q,
     score_period,
+    score_view,
 )
 from cmpd.portfolios import Portfolio
 from cmpd.quantities import MWh
@@ -224,3 +234,91 @@ def test_a_shortfall_only_in_a_later_view_is_a_fault() -> None:
     )
     with pytest.raises(PivotalityError):
         metrics([bad], ())
+
+
+# --- Deviation D2: MEL holes bounded ------------------------------------------
+
+
+def hole(unit: str, kind: UnitKind, high: float) -> Bounded:
+    return Bounded(unit, T, kind, "MEL gap from 17:05", MWh(high))
+
+
+def holed(r: float, a: float, b: float, *holes: Bounded) -> PeriodInputs:
+    units: tuple[UnitPeriod | Bounded, ...] = (
+        gas("T_A-1", a),
+        gas("T_B-1", b),
+        *holes,
+    )
+    return PeriodInputs(T, ReliefPeriod(T, MWh(r), False), units)
+
+
+def test_a_hole_whose_bounds_change_nothing_is_scored() -> None:
+    """R 100; A 90, B 60 (gas); C's battery has a MEL hole and offers at most
+    5 MWh. V1 and V2: A's rivals offer 60 + y <= 65 < 100 and B's offer
+    90 + y <= 95 < 100, so both stay pivotal for any y in [0, 5]; A and B
+    together leave y < 100. Every view is settled: scored, marked bounded."""
+    got = scored(holed(100, 90, 60, hole("E_C-1", UnitKind.BATTERY, 5)))
+    assert got.status is Status.SCORED
+    assert got.bounded
+    assert got.reason.startswith("bounded (E_C-1")
+    plain = scored(period(100, 90, 60, 0, 0))
+    assert got.views == plain.views
+    assert count_table([got]).bounded == 1
+
+
+def test_a_hole_whose_bounds_change_a_view_stays_incomplete() -> None:
+    """As above with the battery offering at most 50 MWh: in V1, A's rivals
+    offer 60 + y, which reaches 100 at y = 40. V1 is not settled."""
+    got = scored(holed(100, 90, 60, hole("E_C-1", UnitKind.BATTERY, 50)))
+    assert got.status is Status.INCOMPLETE
+    assert got.reason.endswith("V1 differs within its bounds")
+
+
+def test_holes_in_two_portfolios_stay_incomplete() -> None:
+    got = scored(
+        holed(
+            100,
+            90,
+            0,
+            hole("E_C-1", UnitKind.BATTERY, 1),
+            hole("T_B-1", UnitKind.NON_STORAGE, 1),
+        )
+    )
+    assert got.status is Status.INCOMPLETE
+    assert got.reason.endswith("MEL holes in more than one portfolio")
+
+
+def test_a_hole_outside_every_portfolio_changes_nothing() -> None:
+    got = scored(holed(100, 90, 60, hole("T_X-1", UnitKind.NON_STORAGE, 500)))
+    assert got.status is Status.SCORED
+    assert got.bounded
+
+
+def test_a_settled_view_is_settled_on_a_fine_grid() -> None:
+    """Random half-hours: whenever the breakpoints say a view is settled, its
+    score is the same at 2,001 evenly spaced energies across the bounds."""
+    rng = np.random.default_rng(20261206)
+    portfolios = (
+        Portfolio("A", ("a",), gas=True, peaker=False),
+        Portfolio("B", ("b",), gas=True, peaker=True),
+        Portfolio("C", ("c",), gas=True, peaker=False),
+        Portfolio("D", ("d",), gas=False, peaker=False),
+    )
+    settled = 0
+    for _ in range(400):
+        q0 = {
+            c: MWh(0.0 if rng.random() < 0.3 else float(rng.uniform(0, 120)))
+            for c in "ABCD"
+        }
+        code = "ABCD"[int(rng.integers(4))]
+        high = float(rng.uniform(0, 150))
+        r = MWh(float(rng.uniform(1, 200)))
+        found = _determined_view(q0, code, high, r, portfolios, SETTINGS)
+        if found is None:
+            continue
+        settled += 1
+        for i in range(2001):
+            y = high * i / 2000
+            q = {c: MWh(v + y) if c == code else v for c, v in q0.items()}
+            assert score_view(q, r, portfolios, SETTINGS) == found
+    assert settled > 50

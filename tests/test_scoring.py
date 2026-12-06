@@ -229,24 +229,65 @@ def test_score_plan_window_end_to_end(tmp_path: Path) -> None:
         assert (out / name).read_bytes() == (again / name).read_bytes()
 
 
-def test_an_incomplete_unit_fails_coverage(tmp_path: Path) -> None:
-    raw = _raw(tmp_path)
-    # Medway's MEL covers only the first ten minutes: a gap, so incomplete.
-    path = raw / "bmrs" / "MELS" / "T_MEDP-1" / "2025-12-01.jsonl"
+def _cut_mel(raw: Path, unit: str, level: float) -> None:
+    """Leave a unit's MEL covering only the first ten minutes: a MEL hole."""
+    path = raw / "bmrs" / "MELS" / unit / "2025-12-01.jsonl"
     short = {
-        **_span(T0 - timedelta(hours=1), T0 + timedelta(minutes=10), 20),
+        **_span(T0 - timedelta(hours=1), T0 + timedelta(minutes=10), level),
         "notificationTime": _z(T0 - timedelta(hours=2)),
         "notificationSequence": 1,
     }
     _write(path, [short])
+
+
+def test_a_mel_hole_that_could_change_a_result_fails_coverage(
+    tmp_path: Path,
+) -> None:
+    """Medway offers 20 MW, so with its MEL unknown it offers 0 to 10 MWh.
+    At 0 the two largest gas portfolios include one offering nothing, so
+    they are not jointly pivotal; above 0 they are. Deviation D2 leaves the
+    half-hour incomplete."""
+    raw = _raw(tmp_path)
+    _cut_mel(raw, "T_MEDP-1", 20)
     summary = _plain(score_plan_window(ROOT, raw, tmp_path / "o", "baseline", FROZEN))
     seimp = summary["groups"]["SEIMPPR23"]
     assert seimp["coverage_passes"] is False
+    assert seimp["coverage_passes_frozen_rule"] is False
     run = seimp["main_runs"]["main | enfield_inside"]
     assert run["complete_share"] == "0.0000"
-    assert sum(run["incomplete_by_reason"].values()) == 1
+    assert run["incomplete_by_reason"] == {
+        "MEL hole, result differs within its bounds": 1
+    }
     rows = _rows(tmp_path / "o" / "incomplete_internal.tsv")
     assert {r["reason"].split(":")[0] for r in rows} == {"T_MEDP-1"}
+    assert {r["status"] for r in rows} == {"incomplete"}
+
+
+def test_a_mel_hole_that_changes_nothing_is_scored_from_bounds(
+    tmp_path: Path,
+) -> None:
+    """A London Array unit (lead party F) offers 1 MW with a MEL hole:
+    0 to 0.5 MWh, which moves no comparison with R = 50 MWh. The half-hour
+    is scored under deviation D2 and fails only under the frozen rule."""
+    raw = _raw(tmp_path)
+    _unit(raw, "T_LARYW-1", mel=100, offer=1, accepted=0)
+    _cut_mel(raw, "T_LARYW-1", 100)
+    reference = raw / "reference" / "bmunits.jsonl"
+    rows = [json.loads(line) for line in reference.read_text().splitlines()]
+    _write(reference, [*rows, {"elexonBmUnit": "T_LARYW-1", "leadPartyName": "F"}])
+    out = tmp_path / "o"
+    summary = _plain(score_plan_window(ROOT, raw, out, "baseline", FROZEN))
+    seimp = summary["groups"]["SEIMPPR23"]
+    assert seimp["coverage_passes"] is True
+    assert seimp["coverage_passes_frozen_rule"] is False
+    run = seimp["main_runs"]["main | enfield_inside"]
+    assert run["bounded_mel_hole"] == 1
+    assert run["complete_share_frozen_rule"] == "0.0000"
+    results = _rows(out / "results_internal.tsv")
+    main_in = {"group": "SEIMPPR23", "run": "main", "placement": "enfield_inside"}
+    assert _share(results, **main_in, metric="primary V0")["share"] == "1.0000"
+    listed = _rows(out / "incomplete_internal.tsv")
+    assert {r["status"] for r in listed} == {"bounded"}
 
 
 def test_refuses_the_running_confirmatory_window_and_the_method_window(
