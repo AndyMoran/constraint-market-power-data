@@ -36,6 +36,7 @@ DATA_SOURCES.md at its first live use.
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import re
@@ -1037,13 +1038,19 @@ def fetch(
     """Fetch a URL with at most four attempts, retrying only transient failures.
 
     CODING §5.2: waits of 2, 4 and 8 seconds; timeouts, connection errors,
-    HTTP 429 and 5xx are retried; any other status fails at once.
+    HTTP 429 and 5xx are retried; any other status fails at once. A body cut
+    off mid-transfer (`http.client.IncompleteRead`) is a connection error.
     """
     last_failure = "no attempt made"
     for attempt in range(MAX_ATTEMPTS):
         try:
             response = transport(url, TIMEOUT_S)
-        except (TimeoutError, urllib.error.URLError, OSError) as err:
+        except (
+            TimeoutError,
+            urllib.error.URLError,
+            OSError,
+            http.client.IncompleteRead,
+        ) as err:
             last_failure = f"{type(err).__name__}: {err}"
         else:
             if response.status == 200:

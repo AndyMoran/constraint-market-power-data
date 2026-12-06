@@ -6,6 +6,7 @@ and the guard stays on when the config says frozen but the tag is missing.
 
 from __future__ import annotations
 
+import http.client
 import json
 import subprocess
 import urllib.error
@@ -298,6 +299,14 @@ def test_fetch_retries_transient_failures_then_succeeds() -> None:
     waits: list[float] = []
     assert fetch("u", "scope", script, waits.append) == b"ok"
     assert waits == [2.0, 4.0, 8.0]
+
+
+def test_fetch_retries_a_body_cut_off_mid_transfer() -> None:
+    """BMRS dropped a chunked reply after 11.9 MB on 6 December 2026."""
+    script = Script([http.client.IncompleteRead(b"partial"), Response(200, b"ok")])
+    waits: list[float] = []
+    assert fetch("u", "scope", script, waits.append) == b"ok"
+    assert waits == [2.0]
 
 
 def test_fetch_gives_up_after_four_attempts() -> None:
