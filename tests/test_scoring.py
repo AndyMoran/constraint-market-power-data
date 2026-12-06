@@ -21,6 +21,7 @@ from cmpd.scoring import (
     _as_battery,
     degraded_modes,
     main,
+    read_cost_days,
     run_specs,
     score_plan_window,
 )
@@ -321,3 +322,54 @@ def test_main_prints_summary_and_headline(tmp_path: Path) -> None:
     text = out.getvalue()
     assert '"format_version": 1' in text
     assert "SEIMPPR23\tenfield_inside\tprimary V0\t1.0000 [1.0000, 1.0000]" in text
+
+
+def test_the_seimp_cross_check_rescored_over_cost_days(tmp_path: Path) -> None:
+    """SEIMP has a cost above zero on 10 December 2025, the near-limit day,
+    and on 11 December; zero on 12 December. So the one near-limit
+    half-hour falls on a cost day, one cost day has no near-limit
+    half-hour, and every SEIMPPR23 share is repeated over cost days."""
+    raw = _raw(tmp_path)
+    costs = [
+        {"Constraint Group": "SEIMP", "Daily Cost GBP": c, "Settlement Date": d}
+        for d, c in (("2025-12-10", 5000), ("2025-12-11", "12.37"), ("2025-12-12", 0.0))
+    ]
+    _write(raw / "thermal_costs" / "SEIMP" / "2025-11-06.jsonl", costs)
+    out = tmp_path / "o"
+    summary = _plain(score_plan_window(ROOT, raw, out, "baseline", FROZEN))
+    check = summary["daily_cross_check"]
+    assert check["label"] == "PROVISIONAL: GROUP MAPPING"
+    assert check["days_cost_above_zero"] == 2
+    assert check["near_limit_on_cost_days"] == 1
+    assert check["share_on_cost_days"] == "1.0000"
+    assert check["cost_days_without_near_limit"] == 1
+    assert "daily_cross_check" not in summary["degraded_modes"]
+    rows = _rows(out / "results_internal.tsv")
+    label = "SEIMPPR23 | SEIMP cost days (PROVISIONAL: GROUP MAPPING)"
+    got = _share(
+        rows, group=label, run="main", placement="enfield_inside", metric="primary V0"
+    )
+    assert (got["share"], got["denominator"]) == ("1.0000", "1")
+
+
+def test_cost_days_refuse_another_group_and_days_outside(tmp_path: Path) -> None:
+    window = DateWindow("baseline", date(2025, 11, 6), date(2026, 3, 31))
+    folder = tmp_path / "thermal_costs" / "SEIMP"
+    assert read_cost_days(tmp_path, "SEIMP", window) is None
+    row = {
+        "Constraint Group": "ESTEX",
+        "Daily Cost GBP": 1,
+        "Settlement Date": "2025-12-01",
+    }
+    _write(folder / "a.jsonl", [row])
+    with pytest.raises(ScoringError):
+        read_cost_days(tmp_path, "SEIMP", window)
+    late = {**row, "Constraint Group": "SEIMP", "Settlement Date": "2026-04-01"}
+    _write(folder / "a.jsonl", [late])
+    with pytest.raises(ScoringError):
+        read_cost_days(tmp_path, "SEIMP", window)
+    twice = [{**late, "Settlement Date": "2025-12-01"}] * 2
+    _write(folder / "a.jsonl", twice)
+    got = read_cost_days(tmp_path, "SEIMP", window)
+    assert got is not None
+    assert got.days_with_more_than_one_row == 1

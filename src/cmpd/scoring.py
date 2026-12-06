@@ -36,10 +36,16 @@ main run:
   gas (§5.3, v2.1.24);
 - `untyped_storage_as_battery`: Hutton counted as a battery (§5.3).
 
-What this module does not do, and says so in its output (PIPELINE_RULES
-§10): the SEIMP daily cross-check (§5.1) needs NESO's Thermal Constraint
-Costs, which no pull saves yet; and in a window that ends before MDO began
-(25 June 2026) every battery is before its adoption date (§5.6).
+The SEIMP daily cross-check (§5.1): every SEIMPPR23 share again over the
+near-limit half-hours on days with a SEIMP thermal constraint cost above
+zero, with how many near-limit half-hours fall on such days and how many
+such days have none. Only whether a day's cost is above zero is used. It is
+labelled PROVISIONAL until NESO confirms that SEIMP covers SEIMPPR23.
+
+What the output names as missing (PIPELINE_RULES §10): the cross-check
+when no costs are saved for the window, and, in a window that ends before
+MDO began (25 June 2026), MDO, since every battery is then before its
+adoption date (§5.6).
 
 Added after the freeze, before any value in the baseline window was read,
 as a logged deviation (PLAN §14, 5 December 2026).
@@ -56,11 +62,14 @@ import sys
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from enum import Enum
 from fractions import Fraction
 from pathlib import Path
 from typing import Any, TextIO
+
+import yaml
 
 from cmpd.access import AccessError, AccessPolicy, DateWindow, read_policy, run_git
 from cmpd.bootstrap import Draws, Interval, block_draws, interval, primary_draws
@@ -72,13 +81,14 @@ from cmpd.definitions import (
 )
 from cmpd.disclosure import Cell, Published, disclose
 from cmpd.offered import Sensitivity
-from cmpd.pivotality import Settings, Share, Status
+from cmpd.pivotality import Settings, Share, Status, metrics
 from cmpd.portfolios import Grouping, UnitRecord
 from cmpd.pull import (
     CONFIG,
     DECLARATIONS_FIRST,
     RAW_ROOT,
     REFERENCE_PATH,
+    THERMAL_COSTS_FOLDER,
     interconnector_units,
     plan_window,
 )
@@ -593,18 +603,138 @@ def incomplete_rows(reports: Sequence[GroupReport]) -> list[dict[str, object]]:
     ]
 
 
-def degraded_modes(window: DateWindow) -> dict[str, str]:
+def degraded_modes(window: DateWindow, costs_saved: bool = False) -> dict[str, str]:
     """PIPELINE_RULES §10: planned inputs this run goes without, as fields."""
-    modes = {
-        "daily_cross_check": "not run: no pull saves NESO's Thermal Constraint "
-        "Costs yet (PLAN §5.1)",
-    }
+    modes = {}
+    if not costs_saved:
+        modes["daily_cross_check"] = (
+            "not run: no thermal constraint costs saved for this window; run "
+            "cmpd.pull relief-side (PLAN §5.1)"
+        )
     if window.last < DECLARATIONS_FIRST:
         modes["mdo"] = (
             "none in the window: MDO and MDB start on 25 June 2026, so every "
             "battery is before its adoption date (PLAN §5.6)"
         )
     return modes
+
+
+@dataclass(frozen=True)
+class CrossCheck:
+    """PLAN §5.1's daily cross-check settings, from the config."""
+
+    group: str  # the thermal-cost group, SEIMP
+    applies_to: str  # the forecast group it is set beside, SEIMPPR23
+    label: str
+
+
+def read_cross_check(config: Path) -> CrossCheck | None:
+    """The config's definitions.daily_cross_check block, or None if absent."""
+    loaded = yaml.safe_load(config.read_text(encoding="utf-8"))
+    block = (loaded.get("definitions") or {}).get("daily_cross_check")
+    if not block:
+        return None
+    if block.get("uses") != "cost_above_zero":
+        raise ScoringError("daily_cross_check: only cost_above_zero is defined")
+    return CrossCheck(
+        str(block["group"]), str(block["applies_to"]), str(block["label"])
+    )
+
+
+@dataclass(frozen=True)
+class CostDays:
+    """Which days of a window had a thermal constraint cost above zero."""
+
+    rows: int
+    days_with_a_row: frozenset[date]
+    days_above_zero: frozenset[date]
+    days_with_more_than_one_row: int
+
+
+def read_cost_days(raw: Path, group: str, window: DateWindow) -> CostDays | None:
+    """PLAN §5.1: days with the group's cost above zero; its size is never used.
+
+    None when no file is saved. A day with more than one row counts as above
+    zero if any row is, and is counted.
+    """
+    folder = raw / THERMAL_COSTS_FOLDER / group
+    if not folder.is_dir():
+        return None
+    rows = [
+        json.loads(line)
+        for path in sorted(folder.glob("*.jsonl"))
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    seen: Counter[date] = Counter()
+    above: set[date] = set()
+    for row in rows:
+        if row.get("Constraint Group") != group:
+            raise ScoringError(
+                f"thermal costs: a row for {row.get('Constraint Group')}"
+            )
+        day = date.fromisoformat(str(row["Settlement Date"])[:10])
+        if not window.first <= day <= window.last:
+            raise ScoringError(f"thermal costs: {day} outside {window.name}")
+        seen[day] += 1
+        if Decimal(str(row["Daily Cost GBP"])) > 0:  # value may be "12.5"
+            above.add(day)
+    return CostDays(
+        len(rows),
+        frozenset(seen),
+        frozenset(above),
+        sum(n > 1 for n in seen.values()),
+    )
+
+
+def cross_check_rows(
+    label: str,
+    runs: Sequence[GroupRun],
+    days: frozenset[date],
+    ks: Sequence[int],
+    draws: tuple[Draws, Draws],
+    level: Fraction,
+) -> list[ShareRow]:
+    """PLAN §5.1: every share again over near-limit half-hours on cost days."""
+    out = []
+    for run in runs:
+        kept = [s for s in run.result.scores if s.day in days]
+        for metric, share in sorted(metrics(kept, ks).items()):
+            out.append(
+                ShareRow(
+                    label,
+                    run,
+                    metric,
+                    share,
+                    interval(share, draws[0], level),
+                    interval(share, draws[1], level),
+                )
+            )
+    return out
+
+
+def cross_check_summary(
+    check: CrossCheck, costs: CostDays, report: GroupReport
+) -> dict[str, object]:
+    """PLAN §5.1: how the near-limit half-hours sit against the cost days."""
+    main = report.main_runs()[0].result
+    near_days = [s.day for s in main.scores]
+    on_cost = sum(d in costs.days_above_zero for d in near_days)
+    return {
+        "label": check.label,
+        "cost_group": check.group,
+        "applies_to": check.applies_to,
+        "rows": costs.rows,
+        "days_with_a_row": len(costs.days_with_a_row),
+        "days_with_more_than_one_row": costs.days_with_more_than_one_row,
+        "days_cost_above_zero": len(costs.days_above_zero),
+        "near_limit_half_hours": len(near_days),
+        "near_limit_on_cost_days": on_cost,
+        "share_on_cost_days": _f(
+            Fraction(on_cost, len(near_days)) if near_days else None
+        ),
+        "cost_days_without_near_limit": len(costs.days_above_zero - set(near_days)),
+    }
 
 
 def score_plan_window(
@@ -636,14 +766,29 @@ def score_plan_window(
     block = block_draws(days, definitions.interval)
     reports: list[GroupReport] = []
     share_list: list[ShareRow] = []
+    level = definitions.interval.level
+    check = read_cross_check(config)
+    costs = None if check is None else read_cost_days(raw, check.group, window)
+    extra: dict[str, object] = {}
     for group in (definitions.primary.code, definitions.negative_control.code):
         report = _score_one(repo_root, raw, group, window, policy, definitions)
         reports.append(report)
-        share_list.extend(
-            share_rows(group, report.runs, single, block, definitions.interval.level)
-        )
+        share_list.extend(share_rows(group, report.runs, single, block, level))
+        if check is not None and costs is not None and group == check.applies_to:
+            label = f"{group} | {check.group} cost days ({check.label})"
+            share_list.extend(
+                cross_check_rows(
+                    label,
+                    report.runs,
+                    costs.days_above_zero,
+                    definitions.jointly_pivotal_k,
+                    (single, block),
+                    level,
+                )
+            )
+            extra["daily_cross_check"] = cross_check_summary(check, costs, report)
     return _write_outputs(
-        repo_root, out_dir, window, definitions, rules, reports, share_list
+        repo_root, out_dir, window, definitions, rules, reports, share_list, extra
     )
 
 
@@ -677,6 +822,7 @@ def _write_outputs(
     rules: DisclosureRules,
     reports: Sequence[GroupReport],
     share_list: Sequence[ShareRow],
+    extra: Mapping[str, object],
 ) -> dict[str, object]:
     published = {p.name: p for p in disclose([_cell(r) for r in share_list], (), rules)}
     table = results_table(share_list, published)
@@ -696,7 +842,8 @@ def _write_outputs(
         },
         "groups": {r.group: _group_summary(r) for r in reports},
         "negative_control": negative_control(flowsth, definitions.max_pivotal_share_v0),
-        "degraded_modes": degraded_modes(window),
+        "degraded_modes": degraded_modes(window, "daily_cross_check" in extra),
+        **extra,
         "cells": len(table),
         "cells_withheld": sum(bool(r["withheld"]) for r in table),
     }

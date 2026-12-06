@@ -55,6 +55,8 @@ from cmpd.access import (
     BMRS_PN,
     CONSTRAINT_BREAKDOWN_2024_25,
     CONSTRAINT_FLOWS,
+    THERMAL_COSTS_2025_26,
+    THERMAL_COSTS_2026_27,
     AccessError,
     AccessPolicy,
     BmrsRows,
@@ -103,6 +105,13 @@ BREAKDOWN_2024_25 = (date(2024, 4, 1), date(2025, 3, 31))
 # DATA_SOURCES R6; GC0166 went live in NESO's control room on 30 June 2026).
 # A window's adoption dates (PLAN §5.6) need every declaration from then on.
 DECLARATIONS_FIRST = date(2026, 6, 25)
+# NESO's Thermal Constraint Costs, by financial year (PLAN §5.1 cross-check).
+THERMAL_COST_FILES = (
+    (date(2025, 4, 1), date(2026, 3, 31), THERMAL_COSTS_2025_26),
+    (date(2026, 4, 1), date(2027, 3, 31), THERMAL_COSTS_2026_27),
+)
+THERMAL_COST_FIELDS = ("Settlement Date", "Constraint Group", "Daily Cost GBP")
+THERMAL_COSTS_FOLDER = Path("thermal_costs")
 DECLARATION_DATASETS = (BMRS_MDO, BMRS_MDB)
 RAW_ROOT = Path("data/raw")
 REFERENCE_PATH = Path("reference") / "bmunits.jsonl"
@@ -296,6 +305,7 @@ def plan_relief_jobs(
     groups: Sequence[str],
     units: Sequence[str],
     links: Mapping[str, Sequence[str]] | None = None,
+    cost_group: str | None = None,
 ) -> tuple[Job, ...]:
     """Every request for one window's relief-side records, in a fixed order.
 
@@ -308,6 +318,9 @@ def plan_relief_jobs(
     `links` maps each relief-side interconnector to its BM units. A link's
     units are fetched together, in batches, under `bmrs/<dataset>/_links/`;
     the loader splits the rows by `bmUnit` (PLAN v2.1.24).
+
+    `cost_group` adds NESO's thermal constraint costs for that group, for
+    PLAN §5.1's daily cross-check.
     """
     if list(units) != sorted(set(units)):
         raise ValueError("units must be sorted and distinct")
@@ -334,8 +347,43 @@ def plan_relief_jobs(
                     request = BmrsRows(schema, (unit,), start, end)
                     path = Path("bmrs") / schema.name / unit / f"{start}.jsonl"
                     jobs.append(Job(path, request))
+    jobs.extend(thermal_cost_jobs(first, last, cost_group))
     jobs.append(Job(REFERENCE_PATH, BmrsUnits()))
     return tuple(jobs)
+
+
+def thermal_cost_jobs(first: date, last: date, group: str | None) -> tuple[Job, ...]:
+    """PLAN §5.1's daily cross-check: one group's thermal constraint costs.
+
+    One request per financial-year file the window touches, saved under
+    thermal_costs/<group>/<first day>.jsonl. None asks for nothing.
+    """
+    if group is None:
+        return ()
+    jobs = []
+    for file_first, file_last, schema in THERMAL_COST_FILES:
+        a, b = max(first, file_first), min(last, file_last)
+        if a > b:
+            continue
+        request = ValueRows(
+            schema,
+            THERMAL_COST_FIELDS,
+            "Constraint Group",
+            group,
+            "Settlement Date",
+            a,
+            b,
+        )
+        jobs.append(Job(THERMAL_COSTS_FOLDER / group / f"{a}.jsonl", request))
+    return tuple(jobs)
+
+
+def daily_cross_check_group(config_path: Path) -> str | None:
+    """The thermal-cost group PLAN §5.1's cross-check reads, from the config."""
+    loaded = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    block = (loaded.get("definitions") or {}).get("daily_cross_check") or {}
+    group = block.get("group")
+    return group if isinstance(group, str) and group else None
 
 
 def plan_window(config_path: Path, repo_root: Path, name: str) -> DateWindow:
@@ -476,7 +524,8 @@ def _pull_relief_side(
     # each interconnector's units.
     run([Job(REFERENCE_PATH, BmrsUnits())], policy, repo_root / folder, transport)
     links = interconnector_units(repo_root, groups, repo_root / folder / REFERENCE_PATH)
-    jobs = plan_relief_jobs(window.first, window.last, groups, units, links)
+    cost_group = daily_cross_check_group(config)
+    jobs = plan_relief_jobs(window.first, window.last, groups, units, links, cost_group)
     print(
         f"{name} {window.first} to {window.last}: {len(units)} units, "
         f"{sum(len(u) for u in links.values())} interconnector units on "

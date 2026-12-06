@@ -209,6 +209,30 @@ CONSTRAINT_BREAKDOWN_2024_25 = ResourceSchema(
 )
 
 
+def _thermal_costs(name: str, resource_id: str) -> ResourceSchema:
+    return ResourceSchema(
+        name=name,
+        resource_id=resource_id,
+        fields={
+            "_id": FieldRole.CODE,
+            "Settlement Date": FieldRole.TIME,
+            "Constraint Group": FieldRole.CODE,
+            "Daily Cost GBP": FieldRole.VALUE,
+        },
+    )
+
+
+# NESO, Thermal Constraint Costs, one file per financial year (April to
+# March). Resource IDs and field names as returned on 6 December 2026, without
+# values. One row per day and constraint group (PLAN §5.1, daily cross-check).
+THERMAL_COSTS_2025_26 = _thermal_costs(
+    "thermal_constraint_costs_2025_2026", "407f3e9d-5c38-4a64-98f5-923dc4d64fb2"
+)
+THERMAL_COSTS_2026_27 = _thermal_costs(
+    "thermal_constraint_costs_2026_2027", "c730b788-4328-43dc-9f84-27fd3adeda59"
+)
+
+
 @dataclass(frozen=True)
 class FreezeState:
     """Whether the plan is frozen: config flag, tag name, tag present."""

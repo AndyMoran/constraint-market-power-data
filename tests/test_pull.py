@@ -31,11 +31,13 @@ from cmpd.pull import (
     HAND_TABLE,
     OUT_DIR,
     REFERENCE_PATH,
+    THERMAL_COSTS_FOLDER,
     AuditUnit,
     Job,
     UnitRole,
     audit_units,
     classify,
+    daily_cross_check_group,
     fuel_unstated,
     main,
     month_spans,
@@ -45,6 +47,7 @@ from cmpd.pull import (
     read_audit_units,
     relief_side_units,
     run,
+    thermal_cost_jobs,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -253,6 +256,30 @@ def test_plan_relief_jobs_declarations_run_from_june_2026() -> None:
     first = mdo[0].request
     assert isinstance(first, BmrsRows)
     assert first.first == date(2026, 6, 25)
+
+
+def test_thermal_cost_jobs_one_per_financial_year_file() -> None:
+    assert thermal_cost_jobs(date(2025, 11, 6), date(2026, 3, 31), None) == ()
+    baseline = thermal_cost_jobs(date(2025, 11, 6), date(2026, 3, 31), "SEIMP")
+    assert [j.path for j in baseline] == [
+        THERMAL_COSTS_FOLDER / "SEIMP" / "2025-11-06.jsonl"
+    ]
+    request = baseline[0].request
+    assert isinstance(request, ValueRows)
+    assert (request.first, request.last) == (date(2025, 11, 6), date(2026, 3, 31))
+    across = thermal_cost_jobs(date(2026, 3, 1), date(2026, 4, 30), "SEIMP")
+    assert [j.path.name for j in across] == ["2026-03-01.jsonl", "2026-04-01.jsonl"]
+
+
+def test_plan_relief_jobs_add_the_cross_check_group() -> None:
+    group = daily_cross_check_group(ROOT / CONFIG)
+    assert group == "SEIMP"
+    jobs = plan_relief_jobs(
+        date(2025, 11, 6), date(2026, 3, 31), GROUPS, ["T_A-1"], cost_group=group
+    )
+    costs = [j for j in jobs if j.path.parts[0] == THERMAL_COSTS_FOLDER.name]
+    assert len(costs) == 1
+    assert jobs[-1] == Job(REFERENCE_PATH, BmrsUnits())
 
 
 def test_plan_relief_jobs_need_sorted_units() -> None:
