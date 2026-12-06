@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
+import shutil
+import subprocess
 from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -14,16 +17,19 @@ import pytest
 
 from cmpd.access import AccessError, AccessPolicy, DateWindow, FreezeState
 from cmpd.definitions import read_definitions
-from cmpd.pull import CONFIG
+from cmpd.pull import CONFIG, meta_path
 from cmpd.scoring import (
     ScoringError,
     UnitSet,
     _as_battery,
     degraded_modes,
+    inputs_summary,
     main,
     read_cost_days,
+    require_committed,
     run_specs,
     score_plan_window,
+    verify_inputs,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,9 +50,19 @@ def _span(a: datetime, b: datetime, level: float) -> dict[str, object]:
 
 
 def _write(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
+    """A raw file and its meta record, as the pull saves them."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows), encoding="utf-8"
+    body = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
+    path.write_text(body, encoding="utf-8")
+    meta_path(path).write_text(
+        json.dumps(
+            {
+                "rows": len(rows),
+                "sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+                "fetched_at": "2026-12-06T10:00:00+00:00",
+            }
+        ),
+        encoding="utf-8",
     )
 
 
@@ -318,7 +334,7 @@ def test_main_prints_summary_and_headline(tmp_path: Path) -> None:
     raw = _raw(tmp_path)
     out = io.StringIO()
     argv = ["--window", "baseline", "--raw", str(raw), "--out", str(tmp_path / "o")]
-    assert main(argv, ROOT, out, FROZEN) == 0
+    assert main(argv, ROOT, out, FROZEN, check_code=lambda _: None) == 0
     text = out.getvalue()
     assert '"format_version": 1' in text
     assert "SEIMPPR23\tenfield_inside\tprimary V0\t1.0000 [1.0000, 1.0000]" in text
@@ -373,3 +389,61 @@ def test_cost_days_refuse_another_group_and_days_outside(tmp_path: Path) -> None
     got = read_cost_days(tmp_path, "SEIMP", window)
     assert got is not None
     assert got.days_with_more_than_one_row == 1
+
+
+def test_the_run_pins_every_input_file(tmp_path: Path) -> None:
+    """CODING §5.6, PIPELINE_RULES §7: each file is checked against its meta
+    record before any is read, and the summary carries one hash over all."""
+    raw = _raw(tmp_path)
+    saved = sorted(raw.rglob("*.jsonl"))
+    out = tmp_path / "o"
+    summary = _plain(score_plan_window(ROOT, raw, out, "baseline", FROZEN))
+    pinned = summary["inputs"]
+    assert pinned["files"] == len(saved)
+    assert len(pinned["sha256"]) == 64
+    with (out / "inputs_manifest.tsv").open(encoding="utf-8", newline="") as handle:
+        listed = list(csv.DictReader(handle, delimiter="\t"))
+    assert [r["path"] for r in listed] == [p.relative_to(raw).as_posix() for p in saved]
+
+    first = saved[0]
+    first.write_text(first.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ScoringError, match="do not match the SHA-256"):
+        score_plan_window(ROOT, raw, tmp_path / "o2", "baseline", FROZEN)
+    meta_path(first).unlink()
+    with pytest.raises(ScoringError, match="no meta record"):
+        verify_inputs(raw)
+    with pytest.raises(ScoringError, match="no saved files"):
+        verify_inputs(tmp_path / "empty")
+
+
+def test_the_input_hash_ignores_download_times(tmp_path: Path) -> None:
+    raw = _raw(tmp_path)
+    before = inputs_summary(verify_inputs(raw))
+    for meta in raw.rglob("*.meta.json"):
+        record = json.loads(meta.read_text(encoding="utf-8"))
+        record["fetched_at"] = "2027-04-01T09:00:00+00:00"
+        meta.write_text(json.dumps(record), encoding="utf-8")
+    assert inputs_summary(verify_inputs(raw)) == before
+
+
+def test_scoring_refuses_code_that_differs_from_its_commit(tmp_path: Path) -> None:
+    git = shutil.which("git")
+    assert git is not None
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def call(*args: str) -> None:
+        subprocess.run([git, *args], cwd=repo, check=True, capture_output=True)
+
+    call("init", "-q")
+    (repo / "a.py").write_text("x = 1\n", encoding="utf-8")
+    call("add", "a.py")
+    call("-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "a")
+    require_committed(repo)
+    (repo / "untracked.txt").write_text("data\n", encoding="utf-8")
+    require_committed(repo)
+    (repo / "a.py").write_text("x = 2\n", encoding="utf-8")
+    with pytest.raises(ScoringError, match="differ from the commit"):
+        require_committed(repo)
+    with pytest.raises(ScoringError, match="differ from the commit"):
+        main(["--window", "baseline"], repo, io.StringIO(), FROZEN)

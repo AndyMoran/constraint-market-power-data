@@ -57,11 +57,12 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import sys
 from collections import Counter
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import Enum
@@ -90,6 +91,7 @@ from cmpd.pull import (
     REFERENCE_PATH,
     THERMAL_COSTS_FOLDER,
     interconnector_units,
+    meta_path,
     plan_window,
 )
 from cmpd.relief import forecast_count
@@ -498,6 +500,86 @@ def _write_tsv(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
             writer.writerows(rows)
 
 
+# --- Inputs and code: what the run read, and which code ran it ---------------
+
+
+@dataclass(frozen=True)
+class InputFile:
+    """One saved raw file the run read, checked against its meta record."""
+
+    path: str  # relative to the window's raw folder, with forward slashes
+    rows: int
+    sha256: str
+    fetched_at: str  # the download time, from the meta record (CODING §5.4)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_inputs(raw: Path) -> tuple[InputFile, ...]:
+    """CODING §5.6: every saved file must match its meta record, or the run stops.
+
+    Every *.jsonl under `raw` is checked before any is read. A file without a
+    meta record, or whose bytes do not hash to the recorded SHA-256, raises;
+    nothing is re-downloaded.
+    """
+    paths = sorted(raw.rglob("*.jsonl"))
+    if not paths:
+        raise ScoringError(f"{raw}: no saved files")
+    files = []
+    for path in paths:
+        meta = meta_path(path)
+        if not meta.is_file():
+            raise ScoringError(f"{path}: no meta record; rerun the pull")
+        record = json.loads(meta.read_text(encoding="utf-8"))
+        digest = _sha256(path)
+        if digest != record.get("sha256"):
+            raise ScoringError(f"{path}: bytes do not match the SHA-256 in {meta.name}")
+        files.append(
+            InputFile(
+                path.relative_to(raw).as_posix(),
+                int(record["rows"]),
+                digest,
+                str(record["fetched_at"]),
+            )
+        )
+    return tuple(files)
+
+
+def inputs_summary(files: Sequence[InputFile]) -> dict[str, object]:
+    """PIPELINE_RULES §7's pin: one SHA-256 over every input file's path and hash.
+
+    Download times are left out, so the same bytes fetched again give the
+    same hash.
+    """
+    listing = "".join(f"{f.path}\t{f.sha256}\n" for f in files)
+    return {
+        "files": len(files),
+        "rows": sum(f.rows for f in files),
+        "sha256": hashlib.sha256(listing.encode("utf-8")).hexdigest(),
+        "manifest": "inputs_manifest.tsv",
+    }
+
+
+def require_committed(repo_root: Path) -> None:
+    """The code that scores must be the commit the summary names.
+
+    Refuses when a tracked file differs from HEAD. Untracked and ignored files
+    (data/raw, outputs) do not count.
+    """
+    changed = run_git(["status", "--porcelain", "--untracked-files=no"], repo_root)
+    if changed.strip():
+        raise ScoringError(
+            "tracked files differ from the commit; commit or discard them first:\n"
+            + changed
+        )
+
+
 # --- The run -------------------------------------------------------------------
 
 
@@ -756,6 +838,7 @@ def score_plan_window(
     reason = policy.refusal(window.first, window.last)
     if reason is not None:
         raise AccessError(f"{name}: {reason}")
+    inputs = verify_inputs(raw)
     definitions = read_definitions(config)
     rules = read_disclosure(config)
     days = tuple(
@@ -769,7 +852,7 @@ def score_plan_window(
     level = definitions.interval.level
     check = read_cross_check(config)
     costs = None if check is None else read_cost_days(raw, check.group, window)
-    extra: dict[str, object] = {}
+    extra: dict[str, object] = {"inputs": inputs_summary(inputs)}
     for group in (definitions.primary.code, definitions.negative_control.code):
         report = _score_one(repo_root, raw, group, window, policy, definitions)
         reports.append(report)
@@ -787,9 +870,11 @@ def score_plan_window(
                 )
             )
             extra["daily_cross_check"] = cross_check_summary(check, costs, report)
-    return _write_outputs(
+    summary = _write_outputs(
         repo_root, out_dir, window, definitions, rules, reports, share_list, extra
     )
+    _write_tsv(out_dir / "inputs_manifest.tsv", [asdict(f) for f in inputs])
+    return summary
 
 
 def _score_one(
@@ -886,13 +971,18 @@ def main(
     repo_root: Path = Path("."),
     out: TextIO = sys.stdout,
     policy: AccessPolicy | None = None,
+    check_code: Callable[[Path], None] = require_committed,
 ) -> int:
-    """Score one plan window; print the summary and the headline shares."""
+    """Score one plan window; print the summary and the headline shares.
+
+    Refuses to run from code that differs from its commit (`require_committed`).
+    """
     parser = argparse.ArgumentParser(prog="python -m cmpd.scoring")
     parser.add_argument("--window", required=True)
     parser.add_argument("--raw", type=Path, default=None)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
+    check_code(repo_root)
     raw = repo_root / (args.raw or RAW_ROOT / args.window)
     out_dir = repo_root / (args.out or SCORING_DIR / args.window)
     if policy is None:

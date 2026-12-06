@@ -402,7 +402,8 @@ def plan_window(config_path: Path, repo_root: Path, name: str) -> DateWindow:
     return DateWindow(name, first, last)
 
 
-def _meta_path(path: Path) -> Path:
+def meta_path(path: Path) -> Path:
+    """The meta record saved beside a raw file: rows, SHA-256, fetch time."""
     return path.with_name(path.name.removesuffix(".jsonl") + ".meta.json")
 
 
@@ -434,7 +435,7 @@ def run(
     fetched = skipped = rows = 0
     for job in jobs:
         target = out_dir / job.path
-        meta = _meta_path(target)
+        meta = meta_path(target)
         if target.exists() and meta.exists():
             skipped += 1
             continue
