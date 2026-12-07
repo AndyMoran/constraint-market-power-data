@@ -81,7 +81,7 @@ The pull reads values, so it runs only while the config's method window is enabl
 
 ## Data
 
-All sources are public: NESO's data portal, under the NESO Open Licence, and Elexon's BMRS, under the BMRS open data licence. `DATA_SOURCES.md` lists each source, its licence and attribution, what every saved file records, and how to check the baseline winter's results from its pinned inputs. The baseline's raw files (6.8 GB, 4,432 files) are archived on Zenodo with the tag `v1.0-baseline`; the DOI is added here once it exists.
+All sources are public: NESO's data portal, under the NESO Open Licence, and Elexon's BMRS, under the BMRS open data licence. `DATA_SOURCES.md` lists each source, its licence and attribution, what every saved file records, and how to check the baseline winter's results from its pinned inputs. The baseline's raw files (6.8 GB, 4,432 files) are archived on Zenodo, DOI [10.5281/zenodo.24945654](https://doi.org/10.5281/zenodo.24945654), to go with the tag `v1.0-baseline`.
 
 ## AI use
 
@@ -89,6 +89,6 @@ This project was developed with help from AI tools: Claude, ChatGPT, Microsoft C
 
 ## Licence and citation
 
-Code and documents: MIT (`LICENSE`). The plan is registered at tag `v1.0-registered`: DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853). The plan is frozen at tag `v1.0-freeze`: DOI [10.5281/zenodo.24870598](https://doi.org/10.5281/zenodo.24870598), a new version of the same Zenodo record.
+Code and documents: MIT (`LICENSE`). The plan is registered at tag `v1.0-registered`: DOI [10.5281/zenodo.24844853](https://doi.org/10.5281/zenodo.24844853). The plan is frozen at tag `v1.0-freeze`: DOI [10.5281/zenodo.24870598](https://doi.org/10.5281/zenodo.24870598), a new version of the same Zenodo record. The baseline winter's raw inputs: Moran, A. (2026). *Baseline winter 2025-26: Data* [Dataset]. Zenodo. DOI [10.5281/zenodo.24945654](https://doi.org/10.5281/zenodo.24945654).
 
 Andy Moran (Heaviside Analytics) · ORCID [0009-0004-2194-8084](https://orcid.org/0009-0004-2194-8084)

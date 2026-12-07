@@ -48,7 +48,7 @@ Window 6 November 2025 to 31 March 2026, downloaded 5 to 6 December 2026, scored
 
 ## How to check the baseline
 
-1. Download the raw archive from its Zenodo record (see `README.md`) and unpack it so that the files sit under `data/raw/baseline/`.
+1. Download `cmpd_baseline_raw_2025-26.tar.xz` from its Zenodo record, DOI [10.5281/zenodo.24945654](https://doi.org/10.5281/zenodo.24945654), and unpack it so that the files sit under `data/raw/baseline/`.
 2. Check every file: `cd data/raw/baseline && sha256sum -c SHA256SUMS`.
 3. Check out the release tag, install as in `README.md`, and run `python -m cmpd.scoring --window baseline`.
 4. Compare: `summary.json`'s `inputs.sha256` must equal the hash above, and `results_public.tsv` and `counts.tsv` must equal the published copies byte for byte.
