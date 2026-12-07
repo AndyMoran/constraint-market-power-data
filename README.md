@@ -81,7 +81,7 @@ The pull reads values, so it runs only while the config's method window is enabl
 
 ## Data
 
-All sources are public: NESO's data portal, under the NESO Open Data Licence, and Elexon's BMRS, under the BMRS Data Licence. Each source, its licence and its attribution will be listed in `DATA_SOURCES.md` at Gate 0.
+All sources are public: NESO's data portal, under the NESO Open Licence, and Elexon's BMRS, under the BMRS open data licence. `DATA_SOURCES.md` lists each source, its licence and attribution, what every saved file records, and how to check the baseline winter's results from its pinned inputs. The baseline's raw files (6.8 GB, 4,432 files) are archived on Zenodo with the tag `v1.0-baseline`; the DOI is added here once it exists.
 
 ## AI use
 

@@ -510,7 +510,7 @@ class InputFile:
     path: str  # relative to the window's raw folder, with forward slashes
     rows: int
     sha256: str
-    fetched_at: str  # the download time, from the meta record (CODING §5.4)
+    fetched_at: str  # the download time, from the meta record (CODING §4.4)
 
 
 def _sha256(path: Path) -> str:
