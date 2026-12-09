@@ -230,9 +230,26 @@ def test_all_gas_window_end_to_end(tmp_path: Path) -> None:
         r for r in internal if r["run"] == "main | enfield_inside" and r["view"] == "V1"
     ]
     assert main_v1[0]["nongas_units_low_mwh"] == "50.0"
+    public = _tsv(out / "all_gas" / "accepted_public.tsv")
+    assert [r["view"] for r in public] == ["V0", "V1"]
+    assert [r["half_hours_M"] for r in public] == ["0", "1"]
+    assert all(r["status"].startswith("withheld") for r in public)
+    assert all(r["share_gas"] == "" for r in public)
+    sets = _tsv(out / "all_gas" / "accepted_sets_internal.tsv")
+    main_v1_set = [
+        r for r in sets if r["run"] == "main | enfield_inside" and r["view"] == "V1"
+    ]
+    assert main_v1_set[0]["share_gas"] == "1.0000"
+    assert summary["accepted_M_V1"] == 1
     again = tmp_path / "again"
     all_gas_window(ROOT, raw, again, "baseline", FROZEN)
-    for name in ("counts_public.tsv", "half_hours_internal.tsv"):
+    for name in (
+        "counts_public.tsv",
+        "half_hours_internal.tsv",
+        "accepted_public.tsv",
+        "accepted_sets_internal.tsv",
+        "accepted_half_hours_internal.tsv",
+    ):
         assert (out / "all_gas" / name).read_bytes() == (
             again / "all_gas" / name
         ).read_bytes()

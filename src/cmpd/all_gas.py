@@ -18,6 +18,11 @@ counted by portfolio; both are checked and a breach stops the run. Only the
 aggregate counts are public; half-hour verdicts and energies stay internal.
 It changes no rule, table or score.
 
+The same run writes the accepted-gas tables of PLAN §10's second exception
+(`cmpd.gas_accepted`): in each run's half-hours where gas was not needed by
+unit, the share of R that came from gas and the other slices. Public:
+`accepted_public.tsv`, the main run's V0 and V1 only, under the floor.
+
     python -m cmpd.all_gas --window baseline
 """
 
@@ -33,7 +38,19 @@ from pathlib import Path
 from typing import TextIO
 
 from cmpd.access import AccessError, AccessPolicy, read_policy
-from cmpd.definitions import read_definitions, read_disclosure
+from cmpd.definitions import read_definitions, read_disclosure, read_event_audit
+from cmpd.gas_accepted import (
+    PUBLISHED,
+    SetFigures,
+    Slice,
+    Split,
+    internal_half_hour_rows,
+    internal_set_rows,
+    public_rows,
+    publication,
+    relief_split,
+    set_figures,
+)
 from cmpd.offered import (
     Bounded,
     UnitPeriod,
@@ -296,8 +313,12 @@ def all_gas_window(
     )
     records = build_records(raw, units.every_unit(), count.near_limit, gate)
     runs = score_group(window, group, units, records, rows, definitions)
+    tolerance = float(read_event_audit(config).energy_tolerance_mwh)
     counts: list[RunCounts] = []
     internal: list[tuple[str, HalfHourVerdicts]] = []
+    figures: list[SetFigures] = []
+    split_rows: list[tuple[str, View, bool, Split]] = []
+    main_sets: dict[View, list[Split]] = {}
     for run in runs:
         if run.gas_portfolios < rules.min_gas_portfolios:
             raise AllGasError(
@@ -308,21 +329,44 @@ def all_gas_window(
         on_side = _on_side(units, run)
         gas_units = [u.bm_unit for u in on_side if u.gas_mw > 0]
         found: list[HalfHourVerdicts] = []
+        sets: dict[View, list[Split]] = {view: [] for view in VIEWS}
         for s in run.result.scores:
             if s.status is not Status.SCORED:
                 continue
-            period = _period(s.start, on_side, records.get(s.start, {}), gate)
-            found.extend(
-                half_hour_verdicts(
-                    s, period, run.result.portfolios, gas_units, settings
-                )
+            at = records.get(s.start, {})
+            period = _period(s.start, on_side, at, gate)
+            verdicts = half_hour_verdicts(
+                s, period, run.result.portfolios, gas_units, settings
             )
+            found.extend(verdicts)
+            if not isinstance(period.relief, ReliefPeriod):  # pragma: no cover
+                raise AllGasError(f"{s.start}: no R")
+            split = relief_split(period.relief, on_side, at, run.result.portfolios)
+            for v in verdicts:
+                in_set = v.by_unit.needed is False
+                split_rows.append((run.spec.label, v.view, in_set, split))
+                if in_set:
+                    sets[v.view].append(split)
         counts.extend(run_counts(run.spec.label, found))
         internal.extend((run.spec.label, v) for v in found)
+        for view in VIEWS:
+            figures.append(set_figures(run.spec.label, view, sets[view], tolerance))
+        if run is runs[0]:
+            main_sets = sets
     target = out_dir / OUT_SUBDIR
     _write_tsv(target / "counts_public.tsv", _count_table(counts))
     _write_tsv(target / "half_hours_internal.tsv", _internal_table(internal))
     main_run = runs[0].spec.label
+    status = publication(
+        main_sets[View.V0], main_sets[View.V1], rules.min_gas_portfolios
+    )
+    main_figures = [f for f in figures if f.run == main_run]
+    _write_tsv(target / "accepted_public.tsv", public_rows(group, main_figures, status))
+    _write_tsv(target / "accepted_sets_internal.tsv", internal_set_rows(figures))
+    _write_tsv(
+        target / "accepted_half_hours_internal.tsv",
+        internal_half_hour_rows(split_rows),
+    )
     summary: dict[str, object] = {"group": group, "run": main_run}
     for c in counts:
         if c.run == main_run:
@@ -330,6 +374,18 @@ def all_gas_window(
             summary[f"by_unit_{c.view.value}"] = c.by_unit
             summary[f"by_portfolio_{c.view.value}"] = c.by_portfolio
             summary[f"open_{c.view.value}"] = c.by_unit_open + c.by_portfolio_open
+    for f in main_figures:
+        if f.view in status:
+            key = f.view.value
+            summary[f"accepted_status_{key}"] = status[f.view]
+            summary[f"accepted_M_{key}"] = f.m
+            if status[f.view] == PUBLISHED:
+                share = dict(f.shares)[Slice.GAS]
+                summary[f"accepted_N_{key}"] = f.n
+                summary[f"accepted_S_{key}"] = f.s
+                summary[f"accepted_gas_share_{key}"] = (
+                    "" if share is None else f"{share:.4f}"
+                )
     return summary
 
 
