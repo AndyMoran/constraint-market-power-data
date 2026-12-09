@@ -75,9 +75,22 @@ class Split:
     gas_by_portfolio: tuple[tuple[str, float], ...]  # gas portfolios, MWh > 0
     unowned_gas_mwh: float  # gas from units held by no portfolio
     unflagged_gas_mwh: float  # internal sensitivity; never part of R
+    # Internal context, never part of R (check added 9 Dec 2026, §14):
+    unflagged: tuple[tuple[Slice, float], ...] = ()  # unflagged, above PN
+    below_pn: tuple[tuple[Slice, float], ...] = ()  # any flag, below PN
+    units_accepted: tuple[tuple[Slice, int], ...] = ()  # any acceptance touching
+    battery_offered_v1_mwh: float | None = None  # set by cmpd.all_gas
 
     def mwh(self, which: Slice) -> float:
         return dict(self.slices)[which]
+
+    def context(self, which: Slice) -> tuple[float, float, int]:
+        """(unflagged above PN, below PN, units with any acceptance)."""
+        return (
+            dict(self.unflagged).get(which, 0.0),
+            dict(self.below_pn).get(which, 0.0),
+            dict(self.units_accepted).get(which, 0),
+        )
 
 
 def _unflagged(actions: UnitActions) -> UnitActions:
@@ -108,6 +121,9 @@ def relief_split(
     totals = dict.fromkeys(Slice, 0.0)
     gas_by: dict[str, float] = {}
     unowned = unflagged = 0.0
+    loose = dict.fromkeys(Slice, 0.0)
+    below = dict.fromkeys(Slice, 0.0)
+    touched = dict.fromkeys(Slice, 0)
     for unit in sorted(units, key=lambda u: u.bm_unit):
         rec = records.get(unit.bm_unit)
         if rec is None or left_out(unit.kind, rec) is not None or rec.defect:
@@ -121,6 +137,12 @@ def relief_split(
             raise GasAcceptedError(f"{start}: {unit.bm_unit} negative slice")
         which = slice_of(unit)
         totals[which] += energy
+        other = accepted_mwh(_unflagged(actions), start, end)
+        if not isinstance(other, Incomplete):
+            loose[which] += float(other[0])
+            below[which] += float(got[1]) + float(other[1])
+        if any(r.start < end and r.end > start for a in rec.actions for r in a.ramps):
+            touched[which] += 1
         if which is not Slice.GAS:
             continue
         holder = owner.get(unit.bm_unit)
@@ -129,7 +151,6 @@ def relief_split(
                 unowned += energy
             elif holder.gas:
                 gas_by[holder.code] = gas_by.get(holder.code, 0.0) + energy
-        other = accepted_mwh(_unflagged(actions), start, end)
         if not isinstance(other, Incomplete):
             unflagged += float(other[0])
     r_mwh = float(relief.r_mwh)
@@ -144,6 +165,9 @@ def relief_split(
         tuple(sorted(gas_by.items())),
         unowned,
         unflagged,
+        tuple((s, loose[s]) for s in Slice),
+        tuple((s, below[s]) for s in Slice),
+        tuple((s, touched[s]) for s in Slice),
     )
 
 
@@ -162,6 +186,10 @@ class SetFigures:
     largest_portfolio_share: float | None  # internal: of accepted gas held
     unowned_gas_mwh: float  # internal
     unflagged_gas_mwh: float  # internal
+    battery_unflagged_mwh: float = 0.0  # internal
+    battery_below_pn_mwh: float = 0.0  # internal
+    half_hours_battery_accepted: int = 0  # internal: any battery acceptance
+    battery_offered_v1_mwh: float | None = None  # internal
 
 
 def _portfolios(splits: Iterable[Split]) -> dict[str, float]:
@@ -200,6 +228,16 @@ def set_figures(
         largest_portfolio_share=max(held.values()) / held_total if held else None,
         unowned_gas_mwh=sum(x.unowned_gas_mwh for x in splits),
         unflagged_gas_mwh=sum(x.unflagged_gas_mwh for x in splits),
+        battery_unflagged_mwh=sum(x.context(Slice.BATTERY)[0] for x in splits),
+        battery_below_pn_mwh=sum(x.context(Slice.BATTERY)[1] for x in splits),
+        half_hours_battery_accepted=sum(
+            x.context(Slice.BATTERY)[2] > 0 for x in splits
+        ),
+        battery_offered_v1_mwh=(
+            None
+            if any(x.battery_offered_v1_mwh is None for x in splits)
+            else sum(x.battery_offered_v1_mwh or 0.0 for x in splits)
+        ),
     )
 
 
@@ -236,6 +274,10 @@ def publication(
     else:
         v0_status = PUBLISHED
     return {View.V0: v0_status, View.V1: PUBLISHED if v1_ok else BELOW_FLOOR}
+
+
+def _mwh(value: float | None) -> str:
+    return "" if value is None else f"{value:.3f}"
 
 
 def _share(value: float | None) -> str:
@@ -286,6 +328,10 @@ def internal_set_rows(figures: Sequence[SetFigures]) -> list[dict[str, object]]:
         row["largest_portfolio_share_of_gas"] = _share(f.largest_portfolio_share)
         row["unowned_gas_mwh"] = f"{f.unowned_gas_mwh:.3f}"
         row["unflagged_gas_mwh"] = f"{f.unflagged_gas_mwh:.3f}"
+        row["half_hours_battery_accepted"] = f.half_hours_battery_accepted
+        row["battery_unflagged_mwh"] = f"{f.battery_unflagged_mwh:.3f}"
+        row["battery_below_pn_mwh"] = f"{f.battery_below_pn_mwh:.3f}"
+        row["battery_offered_v1_mwh"] = _mwh(f.battery_offered_v1_mwh)
         rows.append(row)
     return rows
 
@@ -308,5 +354,11 @@ def internal_half_hour_rows(
         row["gas_portfolios"] = len(x.gas_by_portfolio)
         row["unowned_gas_mwh"] = f"{x.unowned_gas_mwh:.3f}"
         row["unflagged_gas_mwh"] = f"{x.unflagged_gas_mwh:.3f}"
+        for s in Slice:
+            loose, below, units = x.context(s)
+            row[f"{s.value}_unflagged_mwh"] = f"{loose:.3f}"
+            row[f"{s.value}_below_pn_mwh"] = f"{below:.3f}"
+            row[f"{s.value}_units_accepted"] = units
+        row["battery_offered_v1_mwh"] = _mwh(x.battery_offered_v1_mwh)
         out.append(row)
     return out

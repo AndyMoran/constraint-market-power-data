@@ -32,7 +32,7 @@ import argparse
 import math
 import sys
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TextIO
@@ -53,6 +53,7 @@ from cmpd.gas_accepted import (
 )
 from cmpd.offered import (
     Bounded,
+    UnitKind,
     UnitPeriod,
     View,
     energy_high_mwh,
@@ -231,6 +232,22 @@ def run_counts(label: str, rows: Sequence[HalfHourVerdicts]) -> tuple[RunCounts,
     return tuple(out)
 
 
+def _battery_v1(period: PeriodInputs, settings: Settings) -> float | None:
+    """Internal check: batteries' V1 offered energy on the relief side, held
+    or not; None when a battery's MEL hole leaves it bounded."""
+    total = 0.0
+    for unit in period.units:
+        if isinstance(unit, Bounded) and unit.kind is UnitKind.BATTERY:
+            return None
+        if isinstance(unit, UnitPeriod) and unit.kind is UnitKind.BATTERY:
+            total += float(
+                offered_energy_mwh(
+                    unit, View.V1, settings.sensitivity, settings.v1_declaration_cut
+                )
+            )
+    return total
+
+
 def _on_side(units: GroupUnits, run: GroupRun) -> tuple[UnitRecord, ...]:
     spec = run.spec
     every = (*units.by_set[spec.unit_set], *units.interconnectors)
@@ -342,6 +359,7 @@ def all_gas_window(
             if not isinstance(period.relief, ReliefPeriod):  # pragma: no cover
                 raise AllGasError(f"{s.start}: no R")
             split = relief_split(period.relief, on_side, at, run.result.portfolios)
+            split = replace(split, battery_offered_v1_mwh=_battery_v1(period, settings))
             for v in verdicts:
                 in_set = v.by_unit.needed is False
                 split_rows.append((run.spec.label, v.view, in_set, split))

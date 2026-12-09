@@ -215,3 +215,39 @@ def test_public_rows_show_only_m_when_withheld_and_never_v2() -> None:
     assert len(internal) == 3 and internal[0]["gas_portfolios"] == 3
     hh = internal_half_hour_rows([("main", View.V1, True, _split(0, 10.0, 2.0, ABC))])
     assert hh[0]["gas_mwh"] == "2.000" and hh[0]["in_set"] == 1
+
+
+def test_context_shows_unflagged_and_below_pn_acceptances_by_slice() -> None:
+    """Battery B_A: an unflagged acceptance 80 MW above PN (40 MWh); W_F a
+    flagged acceptance 20 MW below PN (10 MWh). Neither enters R; gas G_A
+    gives R = 30 MWh."""
+    below = UnitRecords((), (_flat(0.0),), (), (Action(1, True, (_flat(-20.0),)),))
+    records = {
+        "G_A": _records(60.0),
+        "B_A": _records(80.0, flagged=False),
+        "W_F": below,
+    }
+    split = relief_split(_relief(30.0), UNITS, records, PORTFOLIOS)
+    assert split.mwh(Slice.BATTERY) == 0.0
+    assert split.context(Slice.BATTERY) == (40.0, 0.0, 1)
+    assert split.context(Slice.OTHER) == (0.0, 10.0, 1)
+    assert split.context(Slice.GAS) == (0.0, 0.0, 1)
+    assert split.context(Slice.INTERCONNECTOR) == (0.0, 0.0, 0)
+    f = set_figures("main", View.V1, [split], 0.5)
+    assert (f.half_hours_battery_accepted, f.battery_unflagged_mwh) == (1, 40.0)
+    assert f.battery_offered_v1_mwh is None
+    row = internal_half_hour_rows([("main", View.V1, True, split)])[0]
+    assert row["battery_unflagged_mwh"] == "40.000"
+    assert row["other_below_pn_mwh"] == "10.000"
+    assert row["battery_units_accepted"] == 1
+    assert row["battery_offered_v1_mwh"] == ""
+
+
+def test_battery_offers_sum_over_the_set() -> None:
+    from dataclasses import replace
+
+    one = replace(_split(0, 10.0, 10.0, ABC), battery_offered_v1_mwh=50.0)
+    two = replace(_split(30, 10.0, 10.0, ABC), battery_offered_v1_mwh=25.0)
+    f = set_figures("main", View.V1, [one, two], 0.5)
+    assert f.battery_offered_v1_mwh == 75.0
+    assert internal_set_rows([f])[0]["battery_offered_v1_mwh"] == "75.000"

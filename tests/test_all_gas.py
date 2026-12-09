@@ -240,6 +240,8 @@ def test_all_gas_window_end_to_end(tmp_path: Path) -> None:
         r for r in sets if r["run"] == "main | enfield_inside" and r["view"] == "V1"
     ]
     assert main_v1_set[0]["share_gas"] == "1.0000"
+    assert main_v1_set[0]["battery_offered_v1_mwh"] == "50.000"
+    assert main_v1_set[0]["half_hours_battery_accepted"] == "0"
     assert summary["accepted_M_V1"] == 1
     again = tmp_path / "again"
     all_gas_window(ROOT, raw, again, "baseline", FROZEN)
