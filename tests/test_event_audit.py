@@ -465,6 +465,9 @@ def test_run_audit_reads_saved_files_and_writes_counts(tmp_path: Path) -> None:
     assert primary["unexplained_headline"] == 1
     assert primary["peaker_events_not_published"] == 1
     assert (out / "summary.json").exists()
+    info = json.loads((out / "run_info.json").read_text(encoding="utf-8"))
+    assert info["files"] == 7  # flows, PN x2, BOALF, MELS, BOD, prices
+    assert len(info["inputs_sha256"]) == 64
     rows = (out / "primary_enfield_inside_t_p_b.csv").read_text(encoding="utf-8")
     assert "T_SANDB-1" in rows
     assert primary["E7"] == "not_computed: Constraint Breakdown not yet pulled"
@@ -654,3 +657,93 @@ def test_a_day_is_marked_by_any_inertia_or_voltage_cost_above_zero() -> None:
         date(2025, 1, 2): True,
         date(2025, 1, 3): False,
     }
+
+
+# --- E4 in the confirmatory window: MDO at gate closure (PLAN §5.3, §5.6, §5.7) ----
+
+
+def _declaring(mdo_mwh: float, published: datetime, adopt: bool = True) -> UnitData:
+    """Battery B_A, cheap and offering 60 MW, with declarations.
+
+    An MDB published three hours ahead adopts it (unless `adopt` is false,
+    when the MDB holds the -9,999 MWh default). One MDO covers the half-hour.
+    """
+    from cmpd.offered import Ramp
+    from cmpd.quantities import MW
+    from cmpd.window import Declaration
+
+    battery = _battery("B_A", 50, 60, mel=60)
+    mdb_level = MW(-40.0 if adopt else -9999.0)
+    battery.declarations = (
+        Declaration(
+            "MDB",
+            T - timedelta(hours=3),
+            Ramp(T - timedelta(hours=2), END, mdb_level, mdb_level),
+        ),
+        Declaration("MDO", published, Ramp(T, END, MW(mdo_mwh), MW(mdo_mwh))),
+    )
+    return battery
+
+
+def test_e4_uses_mdo_at_gate_closure_once_a_battery_is_adopted() -> None:
+    """Gas steps from 100 to 140 MW: 20 MWh. MEL x 0.5 h would be 30 MWh."""
+    events, _ = _events([_gas(), _declaring(10.0, T - timedelta(minutes=90))])
+    (b,) = events[0].batteries
+    assert (b.declared_mwh, b.declared_basis) == (10.0, "mdo")
+    assert b.e4 is Result.NOT_RULED_OUT
+    assert b.e4_whole is Result.NOT_RULED_OUT
+    events, _ = _events([_gas(), _declaring(25.0, T - timedelta(minutes=90))])
+    (b,) = events[0].batteries
+    assert b.e4 is b.e4_whole is Result.RULED_OUT
+    assert events[0].headline
+
+
+def test_an_mdo_published_after_gate_closure_leaves_e4_untested() -> None:
+    events, _ = _events([_gas(), _declaring(25.0, T - timedelta(minutes=30))])
+    (b,) = events[0].batteries
+    assert (b.declared_mwh, b.declared_basis) == (None, "mdo_missing")
+    assert b.e4 is Result.CANNOT
+    assert not events[0].headline
+
+
+def test_before_adoption_e4_keeps_mel_times_half_an_hour() -> None:
+    """A default MDB does not adopt, and the first real MDO comes after gate
+    closure: at gate closure the battery is not yet adopted (§5.6)."""
+    battery = _declaring(5.0, T - timedelta(minutes=30), adopt=False)
+    events, _ = _events([_gas(), battery])
+    (b,) = events[0].batteries
+    assert b.declared_basis == "mel_half_hour"
+    assert b.declared_mwh == pytest.approx(30.0)
+    assert b.e4 is Result.RULED_OUT
+
+
+def test_load_unit_reads_saved_declarations(tmp_path: Path) -> None:
+    from cmpd.event_audit import load_unit
+
+    row = {
+        "dataset": "MDO",
+        "bmUnit": "T_SANDB-1",
+        "settlementDate": "2027-01-15",
+        "settlementPeriod": 35,
+        "timeFrom": "2027-01-15T17:00:00Z",
+        "timeTo": "2027-01-15T17:30:00Z",
+        "levelFrom": 200,
+        "levelTo": 200,
+        "publishTime": "2027-01-15T15:00:00Z",
+        "serialNumber": "3",
+    }
+    _write(tmp_path / "bmrs" / "MDO" / "T_SANDB-1" / "2026-12-01.jsonl", [row])
+    _write(
+        tmp_path / "bmrs" / "MDB" / "T_SANDB-1" / "2026-12-01.jsonl",
+        [{**row, "dataset": "MDB", "levelFrom": -150, "levelTo": -150}],
+    )
+    data = load_unit(tmp_path, AuditUnit("T_SANDB-1", UnitRole.BATTERY, "inside"))
+    assert [d.dataset for d in data.declarations] == ["MDO", "MDB"]
+    assert float(data.declarations[0].ramp.from_mw) == 200.0
+
+
+def test_run_audit_refuses_a_folder_with_no_forecast_rows(tmp_path: Path) -> None:
+    from cmpd.access import AccessError
+
+    with pytest.raises(AccessError, match="no saved forecast rows"):
+        run_audit(ROOT, tmp_path / "typo", tmp_path / "out")

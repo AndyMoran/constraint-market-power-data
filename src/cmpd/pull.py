@@ -54,6 +54,7 @@ from cmpd.access import (
     BMRS_MNZT,
     BMRS_PN,
     CONSTRAINT_BREAKDOWN_2024_25,
+    CONSTRAINT_BREAKDOWN_2026_27,
     CONSTRAINT_FLOWS,
     THERMAL_COSTS_2025_26,
     THERMAL_COSTS_2026_27,
@@ -100,7 +101,12 @@ BREAKDOWN_FIELDS = (
     "Increasing system inertia cost",
     "Voltage constraints cost",
 )
-BREAKDOWN_2024_25 = (date(2024, 4, 1), date(2025, 3, 31))
+# NESO's Constraint Breakdown, by financial year: the method window's file and
+# the confirmatory window's (PLAN §5.7 step 9).
+BREAKDOWN_FILES = (
+    (date(2024, 4, 1), date(2025, 3, 31), CONSTRAINT_BREAKDOWN_2024_25),
+    (date(2026, 4, 1), date(2027, 3, 31), CONSTRAINT_BREAKDOWN_2026_27),
+)
 # MDO and MDB are published from 25 June 2026 (`dispatch-realisation`
 # DATA_SOURCES R6; GC0166 went live in NESO's control room on 30 June 2026).
 # A window's adoption dates (PLAN §5.6) need every declaration from then on.
@@ -209,6 +215,11 @@ def read_audit_units(path: Path) -> tuple[AuditUnit, ...]:
         return audit_units(csv.DictReader(handle))
 
 
+def audit_gas_units(units: Iterable[AuditUnit]) -> tuple[str, ...]:
+    """The event audit's gas and mixed gas-and-storage units, whose MNZT E2 reads."""
+    return tuple(u.bm_unit for u in units if u.role in {UnitRole.GAS, UnitRole.MIXED})
+
+
 def month_spans(first: date, last: date) -> list[tuple[date, date]]:
     """Calendar-month pieces of first to last, inclusive."""
     if last < first:
@@ -254,16 +265,32 @@ def plan_jobs(
                 request = BmrsRows(schema, (unit.bm_unit,), start, end)
                 path = Path("bmrs") / schema.name / unit.bm_unit / f"{start}.jsonl"
                 jobs.append(Job(path, request))
-    for unit in units:
-        if unit.role in {UnitRole.GAS, UnitRole.MIXED}:
-            request = BmrsRows(BMRS_MNZT, (unit.bm_unit,), first, last)
-            jobs.append(Job(Path("bmrs") / "MNZT" / f"{unit.bm_unit}.jsonl", request))
-    if BREAKDOWN_2024_25[0] <= first and last <= BREAKDOWN_2024_25[1]:
-        breakdown = DayValueRows(
-            CONSTRAINT_BREAKDOWN_2024_25, BREAKDOWN_FIELDS, "Date", first, last
-        )
-        jobs.append(Job(Path("constraint_breakdown") / f"{first}.jsonl", breakdown))
+    jobs.extend(mnzt_jobs(first, last, audit_gas_units(units)))
+    jobs.extend(breakdown_jobs(first, last))
     return tuple(jobs)
+
+
+def breakdown_jobs(first: date, last: date) -> tuple[Job, ...]:
+    """E7's day mark (PLAN §5.7): the Constraint Breakdown file holding the
+    window, when one file holds all of it; otherwise nothing, and the audit
+    reports E7 as not computed."""
+    for file_first, file_last, schema in BREAKDOWN_FILES:
+        if file_first <= first and last <= file_last:
+            request = DayValueRows(schema, BREAKDOWN_FIELDS, "Date", first, last)
+            return (Job(Path("constraint_breakdown") / f"{first}.jsonl", request),)
+    return ()
+
+
+def mnzt_jobs(first: date, last: date, units: Sequence[str]) -> tuple[Job, ...]:
+    """E2's MNZT (PLAN §5.7) for the event audit's gas and mixed units, over
+    the window, saved where the method-window pull saves it."""
+    return tuple(
+        Job(
+            Path("bmrs") / "MNZT" / f"{unit}.jsonl",
+            BmrsRows(BMRS_MNZT, (unit,), first, last),
+        )
+        for unit in units
+    )
 
 
 def relief_side_units(
@@ -306,6 +333,7 @@ def plan_relief_jobs(
     units: Sequence[str],
     links: Mapping[str, Sequence[str]] | None = None,
     cost_group: str | None = None,
+    audit_gas: Sequence[str] = (),
 ) -> tuple[Job, ...]:
     """Every request for one window's relief-side records, in a fixed order.
 
@@ -321,6 +349,10 @@ def plan_relief_jobs(
 
     `cost_group` adds NESO's thermal constraint costs for that group, for
     PLAN §5.1's daily cross-check.
+
+    `audit_gas` adds what the event audit (PLAN §5.7 step 9) reads beyond
+    these records: MNZT for those units, and the Constraint Breakdown file
+    holding the window, if there is one.
     """
     if list(units) != sorted(set(units)):
         raise ValueError("units must be sorted and distinct")
@@ -348,6 +380,9 @@ def plan_relief_jobs(
                     path = Path("bmrs") / schema.name / unit / f"{start}.jsonl"
                     jobs.append(Job(path, request))
     jobs.extend(thermal_cost_jobs(first, last, cost_group))
+    if audit_gas:
+        jobs.extend(mnzt_jobs(first, last, audit_gas))
+        jobs.extend(breakdown_jobs(first, last))
     jobs.append(Job(REFERENCE_PATH, BmrsUnits()))
     return tuple(jobs)
 
@@ -526,7 +561,10 @@ def _pull_relief_side(
     run([Job(REFERENCE_PATH, BmrsUnits())], policy, repo_root / folder, transport)
     links = interconnector_units(repo_root, groups, repo_root / folder / REFERENCE_PATH)
     cost_group = daily_cross_check_group(config)
-    jobs = plan_relief_jobs(window.first, window.last, groups, units, links, cost_group)
+    audit_gas = audit_gas_units(read_audit_units(repo_root / HAND_TABLE))
+    jobs = plan_relief_jobs(
+        window.first, window.last, groups, units, links, cost_group, audit_gas
+    )
     print(
         f"{name} {window.first} to {window.last}: {len(units)} units, "
         f"{sum(len(u) for u in links.values())} interconnector units on "

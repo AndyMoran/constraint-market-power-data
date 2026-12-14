@@ -188,24 +188,35 @@ TEC_REGISTER = ResourceSchema(
 )
 
 
-# NESO, Constraint Breakdown Costs and Volume, file for April 2024 to March
-# 2025. Field names as returned on 3 December 2026, without values. One row
-# per day, GB-wide: no constraint or unit (PLAN §5.7, E7; matrix row 1d).
-CONSTRAINT_BREAKDOWN_2024_25 = ResourceSchema(
-    name="constraint_breakdown_2024_2025",
-    resource_id="748557ef-2bb3-41c0-8181-5f1a148c1ff4",
-    fields={
-        "_id": FieldRole.CODE,
-        "Date": FieldRole.TIME,
-        "Reducing largest loss cost": FieldRole.VALUE,
-        "Increasing system inertia cost": FieldRole.VALUE,
-        "Voltage constraints cost": FieldRole.VALUE,
-        "Thermal constraints cost": FieldRole.VALUE,
-        "Reducing largest loss volume": FieldRole.VALUE,
-        "Increasing system inertia volume": FieldRole.VALUE,
-        "Voltage constraints volume": FieldRole.VALUE,
-        "Thermal constraints volume": FieldRole.VALUE,
-    },
+def _breakdown(name: str, resource_id: str) -> ResourceSchema:
+    return ResourceSchema(
+        name=name,
+        resource_id=resource_id,
+        fields={
+            "_id": FieldRole.CODE,
+            "Date": FieldRole.TIME,
+            "Reducing largest loss cost": FieldRole.VALUE,
+            "Increasing system inertia cost": FieldRole.VALUE,
+            "Voltage constraints cost": FieldRole.VALUE,
+            "Thermal constraints cost": FieldRole.VALUE,
+            "Reducing largest loss volume": FieldRole.VALUE,
+            "Increasing system inertia volume": FieldRole.VALUE,
+            "Voltage constraints volume": FieldRole.VALUE,
+            "Thermal constraints volume": FieldRole.VALUE,
+        },
+    )
+
+
+# NESO, Constraint Breakdown Costs and Volume, one file per financial year.
+# One row per day, GB-wide: no constraint or unit (PLAN §5.7, E7; matrix row
+# 1d). The 2024-25 file's field names as returned on 3 December 2026, and the
+# 2026-27 file's resource ID and field names as returned on 14 December 2026,
+# both without values. NESO updates the file weekly.
+CONSTRAINT_BREAKDOWN_2024_25 = _breakdown(
+    "constraint_breakdown_2024_2025", "748557ef-2bb3-41c0-8181-5f1a148c1ff4"
+)
+CONSTRAINT_BREAKDOWN_2026_27 = _breakdown(
+    "constraint_breakdown_2026_2027", "4136a8e2-07c5-4784-8096-28999447a16e"
 )
 
 

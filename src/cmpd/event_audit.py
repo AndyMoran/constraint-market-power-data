@@ -1,16 +1,23 @@
 """The event audit, run on saved data (PLAN §5.7, steps 7 and 9).
 
-Reads what `cmpd.pull method-window` saved, finds SEIMPPR23's near-limit
+Reads what `cmpd.pull method-window` saved for the method window (step 7),
+or what `cmpd.pull relief-side --window confirmatory` saves for the scoring
+run (step 9): the same folder layout. It finds SEIMPPR23's near-limit
 half-hours (§5.1), forms the events (*t*, *p*) of §5.7, runs tests E1-E4 for
 each passed-over battery, and counts the results under the rules in the
-config's `event_audit` block. E5, E6 and E8 cannot be tested; E7's day mark
-needs NESO's Constraint Breakdown, which is not yet pulled, so it is
-reported as not computed.
+config's `event_audit` block. E4's declared energy is MDO at gate closure
+for a battery adopted by then, else MEL x 0.5 h (§5.3, §5.6); E4's second
+result compares it with the gas energy over the whole acceptance. E5, E6
+and E8 cannot be tested; E7's day mark needs NESO's Constraint Breakdown,
+reported as not computed when it is not saved.
 
 Two commands:
 
     python -m cmpd.event_audit prices   # acceptance prices for candidate periods
     python -m cmpd.event_audit run      # events, tests and counts
+
+Both take `--raw` (default data/raw/method_window) and `run` takes `--out`.
+`run` also writes `run_info.json`: the commit and one hash over its inputs.
 
 `prices` reads through `cmpd.access`, like the pull. `run` reads only local
 files and writes to `data/interim/event_audit/`.
@@ -38,8 +45,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import logging
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -49,7 +58,7 @@ from datetime import UTC, date, datetime, timedelta
 from enum import Enum
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 from zoneinfo import ZoneInfo
 
 from cmpd.access import (
@@ -59,9 +68,11 @@ from cmpd.access import (
     Transport,
     query,
     read_policy,
+    run_git,
     urllib_transport,
 )
 from cmpd.definitions import read_definitions, read_event_audit
+from cmpd.offered import mdo_at_gate_closure
 from cmpd.pull import (
     CONFIG,
     HAND_TABLE,
@@ -71,6 +82,9 @@ from cmpd.pull import (
     UnitRole,
     read_audit_units,
 )
+
+if TYPE_CHECKING:  # cmpd.window imports this module at run time
+    from cmpd.window import Declaration
 
 LOGGER = logging.getLogger(__name__)
 
@@ -259,6 +273,7 @@ class UnitData:
     bod: dict[tuple[date, int], list[OfferPair]] = field(default_factory=dict)
     acceptances: tuple[Acceptance, ...] = ()
     mnzt: list[tuple[datetime, float]] = field(default_factory=list)
+    declarations: tuple[Declaration, ...] = ()  # MDO and MDB, from 25 June 2026
 
     def offer_pairs(self, settlement: tuple[date, int]) -> list[OfferPair]:
         """Offer pairs (positive pair numbers) with a level above zero."""
@@ -296,7 +311,10 @@ def _rows(folder: Path) -> Iterator[dict[str, Any]]:
 
 
 def load_unit(raw: Path, unit: AuditUnit) -> UnitData:
-    """Read one unit's saved BOD, BOALF, PN, MELS and MNZT."""
+    """Read one unit's saved BOD, BOALF, PN, MELS, MNZT, MDO and MDB."""
+    # Imported here: cmpd.window imports this module for settlement_of.
+    from cmpd.window import declarations_from
+
     data = UnitData(unit)
     bmrs = raw / "bmrs"
     data.pn = sorted(
@@ -327,6 +345,10 @@ def load_unit(raw: Path, unit: AuditUnit) -> UnitData:
             (_utc(str(r["time"])), float(r["periodMin"]))
             for r in _read_jsonl(mnzt_file)
         )
+    data.declarations = tuple(
+        declarations_from("MDO", _rows(bmrs / "MDO" / unit.bm_unit))
+        + declarations_from("MDB", _rows(bmrs / "MDB" / unit.bm_unit))
+    )
     return data
 
 
@@ -493,6 +515,29 @@ def declared_energy(data: UnitData, start: datetime, end: datetime) -> float | N
     return total
 
 
+def e4_declared_energy(
+    data: UnitData, start: datetime, end: datetime, gate_closure: timedelta
+) -> tuple[float | None, str]:
+    """E4's declared energy in MWh, and its basis (PLAN §5.3, §5.6, §5.7).
+
+    A battery adopted by gate closure (a non-default MDO or MDB published by
+    then) declares the latest MDO published by gate closure that covers the
+    half-hour's start; with none, the energy is unknown and E4 cannot be
+    tested. Before adoption, and so throughout the method window, which ends
+    before MDO began, it is MEL x 0.5 h (`declared_energy`).
+    """
+    # Imported here: cmpd.window imports this module for settlement_of.
+    from cmpd.window import adopted_by, mdo_notices
+
+    cutoff = start - gate_closure
+    if adopted_by(data.declarations, cutoff):
+        notices = mdo_notices(data.declarations, start, cutoff)
+        mdo = mdo_at_gate_closure(notices, start, gate_closure)
+        return (None, "mdo_missing") if mdo is None else (float(mdo), "mdo")
+    mel = declared_energy(data, start, end)
+    return mel, "mel_half_hour" if mel is not None else "mel_missing"
+
+
 def lowest_offer_price(data: UnitData, start: datetime) -> float | None:
     pairs = data.offer_pairs(settlement_of(start))
     return min((p.offer for p in pairs), default=None)
@@ -590,6 +635,8 @@ class BatteryTests:
     headroom_mwh: float | None
     declared_mwh: float | None
     offer_price: float | None
+    declared_basis: str = "mel_half_hour"
+    e4_whole: Result = Result.CANNOT  # E4's second result: whole acceptance
 
 
 @dataclass(frozen=True)
@@ -788,7 +835,7 @@ def build_events(
             tests = []
             for battery in passed:
                 room = headroom(battery, start, end)
-                declared = declared_energy(battery, start, end)
+                declared, basis = e4_declared_energy(battery, start, end, gate_closure)
                 price = lowest_offer_price(battery, start)
                 e1 = _compare(
                     None if gas_price is None or price is None else gas_price - price,
@@ -802,6 +849,10 @@ def build_events(
                     None if declared is None or energy is None else declared - energy,
                     energy_tol,
                 )
+                e4_whole = _compare(
+                    None if declared is None or whole is None else declared - whole,
+                    energy_tol,
+                )
                 tests.append(
                     BatteryTests(
                         battery.unit.bm_unit,
@@ -812,6 +863,8 @@ def build_events(
                         room,
                         declared,
                         price,
+                        basis,
+                        e4_whole,
                     )
                 )
             events.append(
@@ -844,7 +897,7 @@ def summarise(
     carries E7's mark; None when the breakdown has not been pulled.
     """
     tests: dict[str, dict[str, int]] = {}
-    for test in ("E1", "E2", "E3", "E4"):
+    for test in ("E1", "E2", "E3", "E4", "E4_whole"):
         counts = Counter(e.any_result(test).value for e in events)
         tests[test] = {r.value: counts.get(r.value, 0) for r in Result}
     pn_signs = Counter(b.pn_sign for e in events for b in e.batteries)
@@ -857,6 +910,11 @@ def summarise(
         "events_t_p": len(events),
         "events_t_p_b": sum(len(e.batteries) for e in events),
         "tests_any_battery": tests,
+        "e4_declared_basis_t_p_b": dict(
+            sorted(
+                Counter(b.declared_basis for e in events for b in e.batteries).items()
+            )
+        ),
         "e2_reasons": dict(Counter(e.e2_reason or "ruled_out" for e in events)),
         "unexplained_headline": sum(e.headline for e in events),
         "unexplained_pooled": sum(e.pooled(tol) for e in events),
@@ -930,6 +988,8 @@ def _event_rows(events: Sequence[Event]) -> Iterator[dict[str, object]]:
                 "E1": b.e1.value,
                 "E3": b.e3.value,
                 "E4": b.e4.value,
+                "E4_declared_basis": b.declared_basis,
+                "E4_whole_acceptance": b.e4_whole.value,
                 "headline": e.headline_result().value,
             }
 
@@ -954,6 +1014,8 @@ def _load_marked_days(raw: Path) -> dict[date, bool] | None:
 def _load(repo_root: Path, raw: Path) -> tuple[Periods, dict[str, UnitData]]:
     definitions = read_definitions(repo_root / CONFIG)
     group = definitions.primary.code
+    if not any((raw / "flows" / group).glob("*.jsonl")):
+        raise AccessError(f"{raw}: no saved forecast rows for {group}; check --raw")
     periods = near_limit_periods(
         _rows(raw / "flows" / group), definitions.min_flow_to_limit_ratio
     )
@@ -1045,7 +1107,39 @@ def run_audit(repo_root: Path, raw: Path, out_dir: Path) -> list[dict[str, Any]]
     (out_dir / "summary.json").write_text(
         json.dumps(summaries, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
+    (out_dir / "run_info.json").write_text(
+        json.dumps(run_info(repo_root, raw), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     return summaries
+
+
+def run_info(repo_root: Path, raw: Path) -> dict[str, object]:
+    """What the run read and which code ran it (PIPELINE_RULES §7).
+
+    One SHA-256 over every saved file's path and SHA-256, as the scoring
+    run pins its inputs, and the commit with whether tracked files differed
+    from it. Acceptance-price files carry no meta record, so files are
+    hashed here rather than checked against one.
+    """
+    listing = "".join(
+        f"{path.relative_to(raw).as_posix()}\t"
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}\n"
+        for path in sorted(raw.rglob("*.jsonl"))
+    )
+    try:
+        commit = run_git(["rev-parse", "HEAD"], repo_root).strip()
+        changed = run_git(["status", "--porcelain", "--untracked-files=no"], repo_root)
+    except subprocess.CalledProcessError:
+        commit, changed = "none: not a git commit", ""
+    return {
+        "format_version": FORMAT_VERSION,
+        "raw": raw.name,
+        "files": listing.count("\n"),
+        "inputs_sha256": hashlib.sha256(listing.encode("utf-8")).hexdigest(),
+        "code_commit": commit,
+        "tracked_files_differ_from_commit": bool(changed.strip()),
+    }
 
 
 def main(

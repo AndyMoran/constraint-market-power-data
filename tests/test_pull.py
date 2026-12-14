@@ -15,11 +15,13 @@ import pytest
 
 from cmpd.access import (
     BMRS_BOD,
+    CONSTRAINT_BREAKDOWN_2026_27,
     AccessError,
     AccessPolicy,
     BmrsRows,
     BmrsUnits,
     DateWindow,
+    DayValueRows,
     FreezeState,
     Response,
     Transport,
@@ -36,6 +38,7 @@ from cmpd.pull import (
     Job,
     UnitRole,
     audit_units,
+    breakdown_jobs,
     classify,
     daily_cross_check_group,
     fuel_unstated,
@@ -135,9 +138,31 @@ def test_plan_jobs_asks_for_every_dataset_and_mnzt_for_gas_only() -> None:
     assert len(breakdown) == 1
 
 
-def test_plan_jobs_leaves_out_the_breakdown_outside_its_file() -> None:
-    jobs = plan_jobs(date(2026, 11, 6), date(2026, 11, 30), [], [CROYDON])
-    assert not [j for j in jobs if j.path.parts[0] == "constraint_breakdown"]
+def test_plan_jobs_leaves_out_the_breakdown_outside_its_files() -> None:
+    for first, last in (
+        (date(2025, 11, 6), date(2025, 11, 30)),  # 2025-26: no file in the table
+        (date(2025, 3, 6), date(2025, 4, 30)),  # across two files
+    ):
+        jobs = plan_jobs(first, last, [], [CROYDON])
+        assert not [j for j in jobs if j.path.parts[0] == "constraint_breakdown"]
+
+
+def test_breakdown_jobs_read_the_confirmatory_windows_file() -> None:
+    (job,) = breakdown_jobs(date(2026, 11, 6), date(2027, 3, 31))
+    assert isinstance(job.request, DayValueRows)
+    assert job.request.schema is CONSTRAINT_BREAKDOWN_2026_27
+    assert job.path == Path("constraint_breakdown") / "2026-11-06.jsonl"
+
+
+def test_relief_jobs_add_the_audit_inputs_only_when_asked() -> None:
+    first, last = date(2026, 11, 6), date(2027, 3, 31)
+    plain = plan_relief_jobs(first, last, GROUPS, ["E_A-1"])
+    audit = plan_relief_jobs(first, last, GROUPS, ["E_A-1"], audit_gas=["T_G-1"])
+    added = {j.path for j in audit} - {j.path for j in plain}
+    assert added == {
+        Path("bmrs") / "MNZT" / "T_G-1.jsonl",
+        Path("constraint_breakdown") / "2026-11-06.jsonl",
+    }
 
 
 def _transport(calls: list[str]) -> object:
