@@ -592,12 +592,13 @@ BMRS_NDZ = BmrsSchema(
     "NDZ", {**_BMRS_ROW_KEYS, "time": FieldRole.TIME, "notice": FieldRole.VALUE}
 )
 # MDO and MDB (PLAN §5.3, §5.6): declared delivery energy, published from 25
-# June 2026. Fields as `dispatch-realisation` read them (its parse.py):
-# timeFrom, timeTo, levelFrom, levelTo, publishTime, serialNumber.
+# June 2026. Fields as `dispatch-realisation` saw them in BMRS's replies
+# (outputs/pull/probe_mdo.json, 23 November 2026): the row keys, including
+# settlementDate and settlementPeriod, then timeFrom, timeTo, levelFrom,
+# levelTo, publishTime and serialNumber. The loader reads the time span, not
+# the settlement period.
 _BMRS_DECLARATION = {
-    "dataset": FieldRole.CODE,
-    "nationalGridBmUnit": FieldRole.CODE,
-    "bmUnit": FieldRole.CODE,
+    **_BMRS_ROW_KEYS,
     **_BMRS_SPAN,
     "publishTime": FieldRole.TIME,
     "serialNumber": FieldRole.CODE,

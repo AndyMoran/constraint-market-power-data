@@ -363,3 +363,35 @@ def test_declarations_are_values_refused_before_the_freeze() -> None:
         )
     assert BMRS_MDO.fields["levelFrom"] is FieldRole.VALUE
     assert BMRS_MDB.fields["publishTime"] is FieldRole.TIME
+
+
+# One MDO row with every field BMRS returns, as `dispatch-realisation` saw
+# them (outputs/pull/probe_mdo.json, 23 November 2026). Values invented.
+MDO_REPLY_ROW = {
+    "dataset": "MDO",
+    "bmUnit": "T_KEMB-1",
+    "nationalGridBmUnit": "KEMB-1",
+    "settlementDate": "2026-07-01",
+    "settlementPeriod": 27,
+    "timeFrom": "2026-07-01T12:00:00Z",
+    "timeTo": "2026-07-01T12:30:00Z",
+    "levelFrom": 40,
+    "levelTo": 38.5,
+    "publishTime": "2026-07-01T10:59:00Z",
+    "serialNumber": "17",
+}
+
+
+@pytest.mark.parametrize("schema", [BMRS_MDO, BMRS_MDB])
+def test_declaration_replies_with_every_bmrs_field_are_accepted(
+    schema: BmrsSchema,
+) -> None:
+    """A reply shaped like BMRS's own, settlement fields included, parses."""
+    prepared = prepare(
+        BmrsRows(schema, ("T_KEMB-1",), date(2026, 7, 1), date(2026, 7, 31)), FROZEN
+    )
+    row = {**MDO_REPLY_ROW, "dataset": schema.name}
+    result = parse(json.dumps({"data": [row]}).encode(), prepared)
+    assert [r["levelTo"] for r in result.records] == [38.5]
+    with pytest.raises(AccessError, match="unrequested"):
+        parse(json.dumps({"data": [{**row, "extra": 1}]}).encode(), prepared)
