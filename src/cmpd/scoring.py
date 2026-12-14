@@ -21,6 +21,11 @@ same for any offered energy between zero and its uncapped offer
 (`cmpd.pivotality`); otherwise it stays incomplete. Coverage is reported
 under both rules.
 
+Deviation D3 (PLAN §14, 14 December 2026, before any confirmatory value was
+read): an adopted battery with no MDO at gate closure is bounded the same
+way. `summary.json` counts those half-hours apart, as `bounded_mdo_gap`, in
+windows after MDO began.
+
 Runs. SEIMPPR23 is scored with Enfield inside and outside (§8, Gate 0's
 bracket), and every sensitivity is run under both placements, because a
 SEIMPPR23 result holds only if it holds in both. FLOWSTH's unassigned units
@@ -82,7 +87,7 @@ from cmpd.definitions import (
 )
 from cmpd.disclosure import Cell, Published, disclose
 from cmpd.offered import Sensitivity
-from cmpd.pivotality import Settings, Share, Status, metrics
+from cmpd.pivotality import PeriodScore, Settings, Share, Status, metrics
 from cmpd.portfolios import Grouping, UnitRecord
 from cmpd.pull import (
     CONFIG,
@@ -95,7 +100,7 @@ from cmpd.pull import (
     plan_window,
 )
 from cmpd.relief import forecast_count
-from cmpd.score import Run, UnitRecords, Window, WindowResult, score_window
+from cmpd.score import MDO_GAP, Run, UnitRecords, Window, WindowResult, score_window
 from cmpd.unit_assignment import Side, read_hand_table, read_settings
 from cmpd.window import (
     build_records,
@@ -356,8 +361,9 @@ def incomplete_reasons(result: WindowResult) -> dict[str, int]:
     for s in result.scores:
         if s.status is Status.INCOMPLETE:
             reason = s.reason.split(": ", 1)[-1]
-            if ";" in reason:  # a MEL hole the bounds could not settle (D2)
-                found["MEL hole, result differs within its bounds"] += 1
+            if ";" in reason:  # a hole the bounds could not settle (D2, D3)
+                kind = "MDO gap" if MDO_GAP in reason else "MEL hole"
+                found[f"{kind}, result differs within its bounds"] += 1
                 continue
             found[reason.split(" at ")[0].split(" from ")[0]] += 1
     return dict(sorted(found.items()))
@@ -483,7 +489,7 @@ def count_row(group: str, run: GroupRun) -> dict[str, object]:
         "common_base": t.common_base,
         "complete_share": _f(complete_share(run.result)),
         "complete_share_frozen_rule": _f(complete_share(run.result, frozen_rule=True)),
-        "bounded_mel_hole": t.bounded,
+        "bounded_mel_hole": t.bounded,  # D2 and D3 together; summary.json splits them
         "gas_portfolios": run.gas_portfolios,
         "peaker_portfolios": run.peaker_portfolios,
     }
@@ -612,7 +618,14 @@ def negative_control(report: GroupReport, limit: Fraction) -> dict[str, object]:
     }
 
 
-def _group_summary(report: GroupReport) -> dict[str, object]:
+def bounded_mdo_gap(scores: Sequence[PeriodScore]) -> int:
+    """Deviation D3: near-limit half-hours settled by bounds on an MDO gap."""
+    return sum(s.bounded and MDO_GAP in s.bounded_reasons for s in scores)
+
+
+def _group_summary(report: GroupReport, has_mdo: bool) -> dict[str, object]:
+    """One group's coverage. `has_mdo` adds D3's count, for windows after MDO
+    began; earlier windows keep the fields they had, so a rerun compares."""
     main_units = report.units.by_set[UnitSet.MAIN]
     return {
         "coverage_passes": report.coverage_passes(),
@@ -624,7 +637,13 @@ def _group_summary(report: GroupReport) -> dict[str, object]:
                 "complete_share_frozen_rule": _f(
                     complete_share(r.result, frozen_rule=True)
                 ),
-                "bounded_mel_hole": r.result.table.bounded,
+                "bounded_mel_hole": r.result.table.bounded
+                - bounded_mdo_gap(r.result.scores),
+                **(
+                    {"bounded_mdo_gap": bounded_mdo_gap(r.result.scores)}
+                    if has_mdo
+                    else {}
+                ),
                 "incomplete_by_reason": incomplete_reasons(r.result),
                 "units_outside_every_portfolio": len(r.result.excluded_units),
             }
@@ -925,7 +944,10 @@ def _write_outputs(
             "seed": definitions.interval.seed,
             "block_days": definitions.interval.sensitivity_block_days,
         },
-        "groups": {r.group: _group_summary(r) for r in reports},
+        "groups": {
+            r.group: _group_summary(r, window.last >= DECLARATIONS_FIRST)
+            for r in reports
+        },
         "negative_control": negative_control(flowsth, definitions.max_pivotal_share_v0),
         "degraded_modes": degraded_modes(window, "daily_cross_check" in extra),
         **extra,

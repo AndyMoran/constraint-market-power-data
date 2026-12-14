@@ -447,3 +447,69 @@ def test_scoring_refuses_code_that_differs_from_its_commit(tmp_path: Path) -> No
         require_committed(repo)
     with pytest.raises(ScoringError, match="differ from the commit"):
         main(["--window", "baseline"], repo, io.StringIO(), FROZEN)
+
+
+# --- Deviation D3: an adopted battery's MDO gap is bounded ----------------------
+
+
+def _adopt_without_mdo(raw: Path, unit: str) -> None:
+    """An MDB, published a day ahead, adopts the unit (PLAN §5.6); no MDO
+    is saved, so it has no MDO at gate closure."""
+    mdb = {
+        **_span(T0 - timedelta(hours=2), T1, -40.0),
+        "dataset": "MDB",
+        "bmUnit": unit,
+        "publishTime": _z(T0 - timedelta(days=1)),
+        "serialNumber": "1",
+    }
+    _write(raw / "bmrs" / "MDB" / unit / "2025-12-01.jsonl", [mdb])
+
+
+def test_an_mdo_gap_that_could_change_a_result_stays_incomplete(
+    tmp_path: Path,
+) -> None:
+    """Kemsley's battery offers 50 MWh; with its MDO unknown its V1 energy
+    lies between 0 and 50 MWh. At 0 Alpha is pivotal under V1, at 50 it is
+    not, so deviation D3 leaves the half-hour incomplete."""
+    raw = _raw(tmp_path)
+    _adopt_without_mdo(raw, "T_KEMB-1")
+    summary = _plain(score_plan_window(ROOT, raw, tmp_path / "o", "baseline", FROZEN))
+    run = summary["groups"]["SEIMPPR23"]["main_runs"]["main | enfield_inside"]
+    assert run["complete_share"] == "0.0000"
+    assert run["incomplete_by_reason"] == {
+        "MDO gap, result differs within its bounds": 1
+    }
+
+
+def test_an_mdo_gap_that_changes_nothing_is_scored_from_bounds(
+    tmp_path: Path,
+) -> None:
+    """Richborough's battery (lead party G) offers 1 MW with no MDO at gate
+    closure: 0 to 0.5 MWh in V1, which moves no comparison with R = 50 MWh.
+    The half-hour is scored under D3 and fails only under the frozen rule."""
+    raw = _raw(tmp_path)
+    _unit(raw, "T_RICHB-1", mel=50, offer=1, accepted=0)
+    _adopt_without_mdo(raw, "T_RICHB-1")
+    reference = raw / "reference" / "bmunits.jsonl"
+    rows = [json.loads(line) for line in reference.read_text().splitlines()]
+    _write(reference, [*rows, {"elexonBmUnit": "T_RICHB-1", "leadPartyName": "G"}])
+    out = tmp_path / "o"
+    summary = _plain(score_plan_window(ROOT, raw, out, "baseline", FROZEN))
+    seimp = summary["groups"]["SEIMPPR23"]
+    assert seimp["coverage_passes"] is True
+    assert seimp["coverage_passes_frozen_rule"] is False
+    listed = _rows(out / "incomplete_internal.tsv")
+    assert {r["status"] for r in listed} == {"bounded"}
+    assert all("MDO missing after adoption" in r["reason"] for r in listed)
+    assert "bounded_mdo_gap" not in seimp["main_runs"]["main | enfield_inside"]
+
+
+def test_d3_is_counted_apart_only_in_windows_with_mdo() -> None:
+    from cmpd.pivotality import PeriodScore, Status
+    from cmpd.scoring import bounded_mdo_gap
+
+    def score(reasons: tuple[str, ...]) -> PeriodScore:
+        return PeriodScore(T0, T0.date(), Status.SCORED, "", False, (), True, reasons)
+
+    scores = [score(("MDO missing after adoption",)), score(("MEL gap from 10:00",))]
+    assert bounded_mdo_gap(scores) == 1

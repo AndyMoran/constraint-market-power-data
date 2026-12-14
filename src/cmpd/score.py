@@ -55,6 +55,10 @@ HALF_HOUR = timedelta(minutes=30)
 # MEL is bounded, not incomplete. `unit_period` checks PN before MEL, so this
 # reason means PN, BOD and any MDO are complete.
 MEL_HOLE = "MEL "
+# Deviation D3 (PLAN §14, 14 December 2026): an adopted battery with no MDO
+# at gate closure is bounded the same way. `unit_period` checks PN and MEL
+# before MDO, so this reason means they are complete.
+MDO_GAP = "MDO missing after adoption"
 
 
 @dataclass(frozen=True)
@@ -145,7 +149,9 @@ def _period(
             unit.bm_unit, unit.kind, rec.pairs, rec.pn, rec.mel, rec.adopted, mdo
         )
         built = unit_period(inputs, start, end)
-        if isinstance(built, Incomplete) and built.reason.startswith(MEL_HOLE):
+        if isinstance(built, Incomplete) and (
+            built.reason.startswith(MEL_HOLE) or built.reason == MDO_GAP
+        ):
             offered.append(bounded_period(inputs, start, end, built.reason))
         else:
             offered.append(built)

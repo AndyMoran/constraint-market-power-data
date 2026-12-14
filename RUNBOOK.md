@@ -9,7 +9,7 @@ The confirmatory window is 6 November 2026 to 31 March 2027. The access module r
 Done once, any time before the window closes.
 
 1. **Code complete.** `main` holds every patch up to the last one in §14 before 1 April 2027. `pytest -q` passes. The tree is clean.
-2. **MDO rehearsal read** (`cmpd.declaration_check`, §14, 14 December 2026). If either group's `share_every_adopted_battery_covered` is below 0.95, MDO timing alone could fail the coverage check. Any answer to that is a deviation, decided and committed before 1 April.
+2. **MDO rehearsal: done.** Run on 14 December 2026 over 25 June to 4 November 2026 (`cmpd.declaration_check`). Every adopted battery had an MDO at gate closure in 84% of half-hours for SEIMPPR23 and 48% for FLOWSTH, because a few batteries declared none for days at a time. Deviation D3 bounds those gaps (§8 item 7, §14).
 3. **NESO replies.** A reply that arrived after the freeze is reported beside the results and not applied (§8 item 6). The SEIMP cross-check keeps its `PROVISIONAL: GROUP MAPPING` label unless NESO has confirmed the mapping in writing. NESO's open questions on the October repeated hour and the August duplicates touch no confirmatory day. The days with no rows, 11 to 13 November 2026, are missing data under §5.1.
 4. **Disk.** At least 15 GB free. The baseline's raw data took 6.8 GB; the confirmatory pull makes about twice as many requests, since it adds MDO and MDB from 25 June 2026.
 
@@ -58,8 +58,8 @@ python -m cmpd.scoring --window confirmatory
 
 It writes `data/interim/scoring/confirmatory/`. Read `summary.json` first:
 
-- `groups.<group>.coverage_passes` (deviation D2) and `coverage_passes_frozen_rule`. Both are reported beside every result. Under §8 item 7, a group below 95% is handled as a Gate 0 failure: if SEIMPPR23 fails, version 1 reports FLOWSTH alone and says why; if FLOWSTH fails, version 1 stops.
-- `incomplete_by_reason`. "MDO missing after adoption" is the reason step 0.2 checks for.
+- `groups.<group>.coverage_passes` (deviations D2 and D3) and `coverage_passes_frozen_rule`. In each main run, `bounded_mel_hole` and `bounded_mdo_gap` count the half-hours each deviation settled. `counts.tsv`'s `bounded_mel_hole` column holds both together. Both are reported beside every result. Under §8 item 7, a group below 95% is handled as a Gate 0 failure: if SEIMPPR23 fails, version 1 reports FLOWSTH alone and says why; if FLOWSTH fails, version 1 stops.
+- `incomplete_by_reason`. "MDO gap, result differs within its bounds" counts the gaps D3 could not settle.
 - `negative_control.check_pipeline_first`. If true, FLOWSTH's V0 share is above 1%: check the pipeline before reading any other result.
 - `degraded_modes` must be empty. A `daily_cross_check` entry means the thermal costs were not saved.
 - `daily_cross_check.days_with_a_row` should be 146.

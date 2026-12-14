@@ -105,7 +105,8 @@ class PeriodScore:
     reason: str
     opposing: bool
     views: tuple[ViewScore, ...]  # in VIEWS order; empty unless scored
-    bounded: bool = False  # had a MEL hole that deviation D2 settled
+    bounded: bool = False  # had a MEL hole (D2) or MDO gap (D3) the bounds settled
+    bounded_reasons: tuple[str, ...] = ()  # each bounded unit's reason
 
     def view(self, view: View) -> ViewScore:
         """This half-hour's score under one view."""
@@ -246,8 +247,9 @@ def _bounded_views(
     owner = {u: p.code for p in portfolios for u in p.units}
     owned = [b for b in bounded if b.bm_unit in owner]
     codes = {owner[b.bm_unit] for b in owned}
+    hole = "MEL hole" if all(b.reason.startswith("MEL ") for b in bounded) else "gap"
     if len(codes) > 1:
-        return "MEL holes in more than one portfolio"
+        return f"{hole}s in more than one portfolio"
     views = []
     for v in VIEWS:
         q0 = portfolio_q(units, portfolios, v, settings)
@@ -261,7 +263,7 @@ def _bounded_views(
         (code,) = codes
         found = _determined_view(q0, code, high, r_mwh, portfolios, settings)
         if found is None:
-            return f"MEL hole; {v.value} differs within its bounds"
+            return f"{hole}; {v.value} differs within its bounds"
         views.append(found)
     return tuple(views)
 
@@ -303,6 +305,7 @@ def score_period(
             relief.opposing,
             (),
             bool(bounded),
+            tuple(b.reason for b in bounded),
         )
     if bounded:
         views_or_reason = _bounded_views(units, bounded, portfolios, r_mwh, settings)
@@ -319,6 +322,7 @@ def score_period(
             relief.opposing,
             views_or_reason,
             True,
+            tuple(b.reason for b in bounded),
         )
     views = tuple(
         score_view(
@@ -426,7 +430,7 @@ class CountTable:
     r_below_minimum: int
     shortfall: Mapping[str, int]  # by view
     common_base: int
-    bounded: int = 0  # scored from MEL bounds (deviation D2), inside the counts above
+    bounded: int = 0  # settled by bounds (deviations D2, D3), inside the counts above
 
 
 def count_table(scores: Sequence[PeriodScore]) -> CountTable:

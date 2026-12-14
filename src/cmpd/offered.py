@@ -128,11 +128,13 @@ class Incomplete:
 
 @dataclass(frozen=True)
 class Bounded:
-    """A unit's half-hour with a hole in its published MEL (deviation D2).
+    """A unit's half-hour with a hole in its published MEL (deviation D2), or
+    an adopted battery's half-hour with no MDO at gate closure (deviation D3).
 
     Nothing is filled. The unit's offered energy is known only to lie between
     zero and an upper bound from its BOD: its offer levels held for the whole
-    half-hour, with no MEL cap. An adopted battery's MDO still caps V1.
+    half-hour, with no MEL cap. An adopted battery's MDO, where there is one,
+    still caps V1; under D3 there is none, so V1's bound is V2's.
     """
 
     bm_unit: str
@@ -146,7 +148,8 @@ class Bounded:
 def bounded_period(
     inputs: UnitInputs, start: datetime, end: datetime, reason: str
 ) -> Bounded:
-    """Deviation D2: bounds for a unit whose only gap is in its MEL."""
+    """Deviations D2 and D3: bounds for a unit whose only gap is in its MEL,
+    or, for an adopted battery, its MDO at gate closure."""
     hours = _check_span(start, end)
     if gap_in(inputs.pn, start, end) is not None:
         raise OfferedError(f"{inputs.bm_unit}: bounds need complete PN")
