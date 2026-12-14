@@ -310,6 +310,11 @@ def _rows(folder: Path) -> Iterator[dict[str, Any]]:
             yield from _read_jsonl(path)
 
 
+def read_rows(folder: Path) -> Iterator[dict[str, Any]]:
+    """Every saved row in a folder's JSON Lines files, file by file in name order."""
+    return _rows(folder)
+
+
 def load_unit(raw: Path, unit: AuditUnit) -> UnitData:
     """Read one unit's saved BOD, BOALF, PN, MELS, MNZT, MDO and MDB."""
     # Imported here: cmpd.window imports this module for settlement_of.
