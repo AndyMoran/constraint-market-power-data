@@ -18,6 +18,10 @@ Two commands:
 
 Both take `--raw` (default data/raw/method_window) and `run` takes `--out`.
 `run` also writes `run_info.json`: the commit and one hash over its inputs.
+Its public counts are `counts_public.tsv`, with PLAN §10's floors applied
+(`cmpd.audit_disclosure`); every other file it writes is internal. Without
+a saved BM unit list there are no lead parties, so no public file is written
+and `run_info.json` says so.
 
 `prices` reads through `cmpd.access`, like the pull. `run` reads only local
 files and writes to `data/interim/event_audit/`.
@@ -77,6 +81,7 @@ from cmpd.pull import (
     CONFIG,
     HAND_TABLE,
     OUT_DIR,
+    REFERENCE_PATH,
     TIME,
     AuditUnit,
     UnitRole,
@@ -84,6 +89,7 @@ from cmpd.pull import (
 )
 
 if TYPE_CHECKING:  # cmpd.window imports this module at run time
+    from cmpd.disclosure import Published
     from cmpd.window import Declaration
 
 LOGGER = logging.getLogger(__name__)
@@ -95,6 +101,7 @@ STEP_H = STEP.total_seconds() / 3600
 RESULTS_DIR = Path("data/interim/event_audit")
 FORMAT_VERSION = 1
 PRICES = "acceptance_prices"
+NO_PUBLIC = "not written: no saved BM unit list, so no lead parties (PLAN §10)"
 
 
 class Result(Enum):
@@ -1083,7 +1090,20 @@ def _load_prices(raw: Path) -> dict[tuple[date, int], list[dict[str, Any]]]:
 
 
 def run_audit(repo_root: Path, raw: Path, out_dir: Path) -> list[dict[str, Any]]:
-    """Run every spec, write each run's counts and the primary runs' rows."""
+    """Run every spec, write each run's counts and the primary runs' rows.
+
+    The public counts go to counts_public.tsv, with PLAN §10's floors applied
+    by `cmpd.audit_disclosure`; everything else written here is internal.
+    """
+    # Imported here: cmpd.audit_disclosure imports this module.
+    from cmpd.audit_disclosure import (
+        PUBLIC_FILE,
+        owners_for,
+        public_counts,
+        rules_for,
+        write_public,
+    )
+
     rules = read_event_audit(repo_root / CONFIG)
     definitions = read_definitions(repo_root / CONFIG)
     gate = timedelta(minutes=definitions.gate_closure_minutes_before_start)
@@ -1093,6 +1113,8 @@ def run_audit(repo_root: Path, raw: Path, out_dir: Path) -> list[dict[str, Any]]
     energy_tol = float(rules.energy_tolerance_mwh)
     price_tol = float(rules.price_tolerance_gbp_per_mwh)
     summaries = []
+    leads = _load_lead_parties(raw)
+    public: list[tuple[str, Sequence[Published]]] = []
     out_dir.mkdir(parents=True, exist_ok=True)
     for spec in run_specs():
         events, beside = build_events(
@@ -1101,6 +1123,17 @@ def run_audit(repo_root: Path, raw: Path, out_dir: Path) -> list[dict[str, Any]]
         summary = summarise(spec, periods, events, beside, energy_tol, marked)
         summary["format_version"] = FORMAT_VERSION
         summaries.append(summary)
+        if leads is not None:
+            owners = owners_for(spec, units, leads)
+            counts = public_counts(
+                len(periods.near_limit),
+                events,
+                owners,
+                rules_for(rules),
+                energy_tol,
+                marked,
+            )
+            public.append((spec.name, counts))
         if spec.name.startswith("primary_"):
             path = out_dir / f"{spec.name}_t_p_b.csv"
             rows = list(_event_rows(events))
@@ -1112,11 +1145,30 @@ def run_audit(repo_root: Path, raw: Path, out_dir: Path) -> list[dict[str, Any]]
     (out_dir / "summary.json").write_text(
         json.dumps(summaries, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
+    info = run_info(repo_root, raw)
+    target = out_dir / PUBLIC_FILE
+    if leads is None:
+        # PIPELINE_RULES §10: a degraded mode is named, never silent.
+        target.unlink(missing_ok=True)
+        info["public_counts"] = NO_PUBLIC
+        LOGGER.warning("%s: %s", PUBLIC_FILE, NO_PUBLIC)
+    else:
+        write_public(target, public)
+        info["public_counts"] = PUBLIC_FILE
     (out_dir / "run_info.json").write_text(
-        json.dumps(run_info(repo_root, raw), indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
+        json.dumps(info, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return summaries
+
+
+def _load_lead_parties(raw: Path) -> dict[str, str] | None:
+    """Lead party by unit from the saved BM unit list; None when not saved."""
+    # Imported here: cmpd.window imports this module for settlement_of.
+    from cmpd.window import lead_parties
+
+    if not (raw / REFERENCE_PATH).exists():
+        return None
+    return lead_parties(raw)
 
 
 def run_info(repo_root: Path, raw: Path) -> dict[str, object]:

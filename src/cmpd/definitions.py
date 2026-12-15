@@ -262,6 +262,7 @@ class DisclosureRules:
     min_gas_portfolios: int
     min_peaker_portfolios: int
     joint_extra_gas_portfolios: int
+    min_battery_lead_parties: int | None = None  # the event audit's floor only
 
 
 def parse_disclosure(loaded: object) -> DisclosureRules:

@@ -16,7 +16,9 @@ way, so the comparison reads the frozen file rather than copied numbers
 It then sets the audit's counts from `cmpd.event_audit run` beside them,
 for the primary runs with Enfield inside and outside, and says whether each
 lies below, inside or above its interval. Like the worked examples' §7, it
-describes the first evidence of calibration; it tests nothing.
+describes the first evidence of calibration; it tests nothing. Its public
+table, `prediction_check_public.tsv`, shows an observed figure only where the
+audit's `counts_public.tsv` publishes every count behind it (PLAN §10).
 
 The scenarios differ by when Sheaf (T_SANDB-1, 249 MW) offers. Which
 scenario's fleet held is described, not scored: the first day in the window
@@ -34,19 +36,26 @@ import csv
 import json
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import Any, TextIO
 
 import yaml
 
+from cmpd.audit_disclosure import (
+    EVENTS_T_P,
+    NEAR_LIMIT,
+    PUBLIC_FILE,
+    read_public,
+)
 from cmpd.definitions import read_definitions
 from cmpd.event_audit import near_limit_periods, read_rows, settlement_of
 from cmpd.pull import CONFIG
 
 FORMAT_VERSION = 1
 PREDICTION = Path("predictions/event_audit_confirmatory.yaml")
+PUBLIC_CHECK = "prediction_check_public.tsv"
 SCENARIOS = ("low_event", "central", "high_event")
 SHEAF = "T_SANDB-1"
 RUNS = ("primary_enfield_inside", "primary_enfield_outside")
@@ -215,6 +224,45 @@ def compare(
     return rows
 
 
+# Each figure's public counts: (numerator, denominator or None).
+PUBLIC_SOURCES: dict[str, tuple[str, str | None]] = {
+    "near_limit": (NEAR_LIMIT, None),
+    "events_t_p": (EVENTS_T_P, None),
+    "unexplained_headline": ("headline ruled_out t_p", None),
+    "unexplained_pooled": ("pooled ruled_out t_p", None),
+    **{
+        f"{short}_ruled_out_share": (f"{short} ruled_out t_p", EVENTS_T_P)
+        for short in TESTS
+    },
+    "E7_share_of_events_on_marked_days": ("E7 marked t_p", EVENTS_T_P),
+}
+NOT_PUBLIC = "not a public count: the gas steps reported apart name no portfolio"
+WITHHELD = "withheld in counts_public.tsv (PLAN §10)"
+
+
+def public_rows(
+    rows: Sequence[Row], counts: Mapping[tuple[str, str], int | None]
+) -> list[tuple[Row, str]]:
+    """Each row as it may be published: observed and position only where
+    every count behind them is published in the audit's public file.
+
+    A withheld row's observed value is set to None and its reason given.
+    """
+    out: list[tuple[Row, str]] = []
+    for r in rows:
+        source = PUBLIC_SOURCES.get(r.figure)
+        if source is None:
+            out.append((replace(r, observed=None), NOT_PUBLIC))
+            continue
+        needed = [n for n in source if n is not None]
+        missing = [n for n in needed if counts.get((r.run, n)) is None]
+        if missing:
+            out.append((replace(r, observed=None), WITHHELD))
+        else:
+            out.append((r, ""))
+    return out
+
+
 @dataclass(frozen=True)
 class SheafFleet:
     """When Sheaf offered: the fact that tells the prediction's scenarios apart."""
@@ -241,10 +289,35 @@ def sheaf_fleet(raw: Path, near_limit: Sequence[Any]) -> SheafFleet:
     )
 
 
+def _write_rows(path: Path, rows: Sequence[tuple[Row, str | None]]) -> None:
+    """The comparison as a table; a public table adds why a value is withheld."""
+    public = any(reason is not None for _, reason in rows)
+    header = ["run", "figure", "low", "central", "high", "observed", "position"]
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t")
+        writer.writerow([*header, "withheld_because"] if public else header)
+        for r, reason in rows:
+            line = [
+                r.run,
+                r.figure,
+                f"{r.low:.3f}",
+                f"{r.central:.3f}",
+                f"{r.high:.3f}",
+                "" if r.observed is None else f"{r.observed:.3f}",
+                "withheld" if reason else r.position,
+            ]
+            writer.writerow([*line, reason] if public else line)
+
+
 def run_compare(
     repo_root: Path, raw: Path, audit: Path, prediction_path: Path | None = None
 ) -> dict[str, object]:
-    """Write prediction_check.tsv and prediction_check.json beside the audit."""
+    """Write prediction_check.tsv and prediction_check.json beside the audit.
+
+    Both are internal: the JSON names Sheaf, and the table holds every
+    observed figure. prediction_check_public.tsv keeps an observed figure
+    only where the audit's counts_public.tsv publishes every count behind it.
+    """
     prediction = read_prediction(prediction_path or repo_root / PREDICTION)
     if prediction.get("window") != "confirmatory":
         raise PredictionError("the comparison is for the confirmatory prediction")
@@ -256,29 +329,20 @@ def run_compare(
         read_rows(raw / "flows" / group), definitions.min_flow_to_limit_ratio
     )
     sheaf = sheaf_fleet(raw, periods.near_limit)
-    with (audit / "prediction_check.tsv").open(
-        "w", encoding="utf-8", newline=""
-    ) as handle:
-        writer = csv.writer(handle, delimiter="\t")
-        writer.writerow(
-            ["run", "figure", "low", "central", "high", "observed", "position"]
-        )
-        for r in rows:
-            writer.writerow(
-                [
-                    r.run,
-                    r.figure,
-                    f"{r.low:.3f}",
-                    f"{r.central:.3f}",
-                    f"{r.high:.3f}",
-                    "" if r.observed is None else f"{r.observed:.3f}",
-                    r.position,
-                ]
-            )
+    _write_rows(audit / "prediction_check.tsv", [(r, None) for r in rows])
+    public_file = audit / PUBLIC_FILE
+    public_target = audit / PUBLIC_CHECK
+    if public_file.exists():
+        _write_rows(public_target, public_rows(rows, read_public(public_file)))
+        public_note = PUBLIC_CHECK
+    else:
+        public_target.unlink(missing_ok=True)
+        public_note = f"not written: the audit wrote no {PUBLIC_FILE}"
     result: dict[str, object] = {
         "format_version": FORMAT_VERSION,
         "prediction": PREDICTION.as_posix(),
         "positions": {f"{r.run} {r.figure}": r.position for r in rows},
+        "public": public_note,
         "sheaf": {
             "unit": SHEAF,
             "first_day_offering": None

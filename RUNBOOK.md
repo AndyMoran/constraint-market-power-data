@@ -76,6 +76,8 @@ python -m cmpd.prediction --raw data/raw/confirmatory --audit data/interim/event
 
 The options come before the command. Both stop if the folder holds no forecast rows, so a mistyped path cannot give an empty audit. `prices` fetches Elexon's acceptance prices for each candidate half-hour and resumes like the pull. `run` writes the counts for every run and `run_info.json`, which holds the commit and one hash over the inputs; `tracked_files_differ_from_commit` must be false. `prediction` writes `prediction_check.tsv`: each count and test share against the second prediction's 90% interval, for Enfield inside and outside. It also writes `prediction_check.json`, with Sheaf's first day offering, which shows which scenario's fleet held.
 
+Only two of the audit's files are public. `counts_public.tsv` holds every run's counts with PLAN §10's floors already applied: a withheld count has an empty value and its reason. `prediction_check_public.tsv` shows an observed figure only where every count behind it is published there. Everything else in the folder (`summary.json`, the `_t_p_b.csv` rows, `prediction_check.tsv` and `.json`, `run_info.json`) is internal. `run_info.json` must say `"public_counts": "counts_public.tsv"`; if it says "not written", the raw folder has no saved BM unit list, so the audit had no lead parties to count. Re-run the pull, which fetches the list, then `run` again.
+
 In the audit's `summary.json`, `e4_declared_basis_t_p_b` counts how each battery's E4 energy was found: `mdo`, `mel_half_hour` before adoption, or `mdo_missing`, where E4 cannot be tested.
 
 ## 5. Rerun the baseline (deviation D1)
@@ -95,6 +97,5 @@ The first folder is the early run's output at `v1.0-baseline`. If it is no longe
 
 ## Known gaps, still to close before 1 April 2027
 
-- **The event audit applies no disclosure rule in code.** The config's `event_audit.disclosure` block (three gas portfolios, three battery lead parties, peaker counts only with three peaker portfolios) is not read by `cmpd.event_audit`. `PIPELINE_RULES.md` §18 needs it in code before any count is published.
 - **NESO's in-merit cross-check** (§5.7) has never been built. NESO's skip files covered December 2024 to August 2026 when last listed. If they reach the confirmatory window, the cross-check is owed; otherwise its absence is reported.
 - **MNZT before the window.** E2 reads MNZT records saved for the window only, as in the method window. A gas unit whose MNZT was last set before 6 November 2026 counts as cannot be tested. The method window had the same limit; the second prediction's E2 cannot-be-tested share (0.38) allows for it.

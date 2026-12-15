@@ -17,6 +17,7 @@ from cmpd.prediction import (
     compare,
     derive_counts,
     main,
+    public_rows,
     read_prediction,
     sheaf_fleet,
 )
@@ -162,3 +163,41 @@ def test_main_writes_the_table_and_the_sheaf_line(tmp_path: Path) -> None:
     table = (audit / "prediction_check.tsv").read_text(encoding="utf-8").splitlines()
     assert table[0].split("\t")[-1] == "position"
     assert len(table) == 1 + 20
+    assert result["public"].startswith("not written")
+    assert not (audit / "prediction_check_public.tsv").exists()
+    public = ["run\tcount\tvalue\twithheld_because"]
+    for run in ("primary_enfield_inside", "primary_enfield_outside"):
+        public += [
+            f"{run}\tnear_limit\t250\t",
+            f"{run}\tevents t_p\t100\t",
+            f"{run}\theadline ruled_out t_p\t\tfewer than 3 gas portfolios",
+        ]
+    (audit / "counts_public.tsv").write_text("\n".join(public) + "\n", "utf-8")
+    assert main(["--raw", str(raw), "--audit", str(audit)], ROOT, io.StringIO()) == 0
+    lines = (audit / "prediction_check_public.tsv").read_text("utf-8").splitlines()
+    assert lines[0].split("\t")[-1] == "withheld_because"
+    rows = {tuple(r.split("\t")[:2]): r.split("\t") for r in lines[1:]}
+    assert rows[("primary_enfield_inside", "events_t_p")][5:7] == ["100.000", "inside"]
+    assert rows[("primary_enfield_inside", "unexplained_headline")][5:7] == [
+        "",
+        "withheld",
+    ]
+
+
+def test_public_rows_need_every_count_behind_a_figure() -> None:
+    rows = compare(
+        read_prediction(ROOT / PREDICTION),
+        [_summary("primary_enfield_inside"), _summary("primary_enfield_outside")],
+    )
+    run = "primary_enfield_inside"
+    counts = {(run, "E1 ruled_out t_p"): 70, (run, "events t_p"): None}
+    got = {
+        r.figure: (r.observed, why)
+        for r, why in public_rows(rows, counts)
+        if r.run == run
+    }
+    assert got["E1_ruled_out_share"] == (
+        None,
+        "withheld in counts_public.tsv (PLAN §10)",
+    )
+    assert got["gas_energy_below_tolerance_per_event"][0] is None

@@ -6,7 +6,9 @@ A cell is published only if it cannot identify a portfolio:
 - a peaker-slice result needs at least `min_peaker_portfolios` peaker
   portfolios, whatever the gas count;
 - a result for k portfolios jointly pivotal needs k + `joint_extra` gas
-  portfolios.
+  portfolios;
+- an event-audit count needs `min_battery_lead_parties` battery lead
+  parties among the batteries it counts, where the rules set one.
 
 Then complementary suppression: where cells add up to a published total, a
 withheld cell could be recovered by subtraction. For every such sum, if
@@ -37,6 +39,7 @@ class Cell:
     gas_portfolios: int
     peaker_portfolios: int | None = None  # set for peaker-slice cells
     joint_k: int | None = None  # set for jointly pivotal cells
+    battery_lead_parties: int | None = None  # set for event-audit cells
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,12 @@ def own_reason(cell: Cell, rules: DisclosureRules) -> str:
         and cell.peaker_portfolios < rules.min_peaker_portfolios
     ):
         return f"fewer than {rules.min_peaker_portfolios} peaker portfolios"
+    if cell.battery_lead_parties is not None:
+        floor = rules.min_battery_lead_parties
+        if floor is None:
+            raise DisclosureError(f"{cell.name}: no battery lead-party floor set")
+        if cell.battery_lead_parties < floor:
+            return f"fewer than {floor} battery lead parties"
     if cell.joint_k is not None:
         needed = cell.joint_k + rules.joint_extra_gas_portfolios
         if cell.gas_portfolios < needed:
