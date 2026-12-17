@@ -11,7 +11,8 @@ Done once, any time before the window closes.
 1. **Code complete.** `main` holds every patch up to the last one in §14 before 1 April 2027. `pytest -q` passes. The tree is clean.
 2. **MDO rehearsal: done.** Run on 14 December 2026 over 25 June to 4 November 2026 (`cmpd.declaration_check`). Every adopted battery had an MDO at gate closure in 84% of half-hours for SEIMPPR23 and 48% for FLOWSTH, because a few batteries declared none for days at a time. Deviation D3 bounds those gaps (§8 item 7, §14).
 3. **NESO replies.** A reply that arrived after the freeze is reported beside the results and not applied (§8 item 6). The SEIMP cross-check keeps its `PROVISIONAL: GROUP MAPPING` label unless NESO has confirmed the mapping in writing. NESO's open questions on the October repeated hour and the August duplicates touch no confirmatory day. The days with no rows, 11 to 13 November 2026, are missing data under §5.1.
-4. **Disk.** At least 15 GB free. The baseline's raw data took 6.8 GB; the confirmatory pull makes about twice as many requests, since it adds MDO and MDB from 25 June 2026.
+4. **Exploratory checks X1 and X2** (`predictions/exploratory_checks.md`, registered 17 December 2026): the code patch is pushed before 1 April 2027. If it is not, the checks are not run on this window.
+5. **Disk.** At least 15 GB free. The baseline's raw data took 6.8 GB; the confirmatory pull makes about twice as many requests, since it adds MDO and MDB from 25 June 2026.
 
 ## 1. Tag the code (1 April 2027)
 
@@ -95,7 +96,12 @@ The first folder is the early run's output at `v1.0-baseline`. If it is no longe
 2. Archive `data/raw/confirmatory/` as for the baseline: tar.xz, SHA256SUMS and the inputs manifest, as a new Zenodo dataset linked to the freeze DOI.
 3. Write up in May 2027 (§13). Every figure comes from these files. Each number says what it is conditional on (`WRITING.md` rule 17).
 
+## 7. Exploratory checks (after §6)
+
+Run X1 (gas as a group, battery energy limited across consecutive half-hours) and X2 (where battery headroom went) exactly as `predictions/exploratory_checks.md` defines them. Label every figure exploratory. They change nothing in §3 or §4. Only their public files may be shared, under PLAN §10.
+
 ## Known gaps, still to close before 1 April 2027
 
 - **NESO's in-merit cross-check** (§5.7) has never been built. NESO's skip files covered December 2024 to August 2026 when last listed. If they reach the confirmatory window, the cross-check is owed; otherwise its absence is reported.
 - **MNZT before the window.** E2 reads MNZT records saved for the window only, as in the method window. A gas unit whose MNZT was last set before 6 November 2026 counts as cannot be tested. The method window had the same limit; the second prediction's E2 cannot-be-tested share (0.38) allows for it.
+- **Exploratory checks X1 and X2** are registered (`predictions/exploratory_checks.md`) but not yet coded.
